@@ -1,0 +1,23 @@
+{
+  "formatVersion": 2,
+  "id": "bgm_boss",
+  "title": {
+    "en": "Crimson Moon",
+    "zh-CN": "绯红之月",
+    "zh-TW": "Crimson Moon",
+    "ja": "緋色の月",
+    "ko": "Crimson Moon"
+  },
+  "path": "audio/bgm/boss_theme.wav",
+  "category": "music",
+  "volume": 0.8500000238418579,
+  "loop": true,
+  "fadeInTicks": 30.0,
+  "fadeOutTicks": 30.0,
+  "styleTags": [
+    "boss",
+    "spell"
+  ],
+  "loopStartTick": 0,
+  "durationTicks": 0
+}

@@ -1,0 +1,25 @@
+{
+  "formatVersion": 1,
+  "id": "zero_count",
+  "name": "Zero Count",
+  "loop": false,
+  "emitters": [
+    {
+      "id": "emitter-a",
+      "type": "ring",
+      "startTick": 0,
+      "duration": 120,
+      "interval": 6,
+      "count": 0,
+      "aim": "none",
+      "bullet": {
+        "sprite": "bullet_orb_red",
+        "color": [1.0, 0.35, 0.35, 1.0],
+        "size": 12.0,
+        "hitbox": 2.6,
+        "grazeRadius": 10.0,
+        "lifetime": 420
+      }
+    }
+  ]
+}

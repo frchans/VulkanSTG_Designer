@@ -1,0 +1,28 @@
+{
+  "formatVersion": 2,
+  "id": "drift_a",
+  "name": {
+    "en": "Drift",
+    "zh-CN": "漂移",
+    "zh-TW": "漂移",
+    "ja": "ドリフト",
+    "ko": "드리프트"
+  },
+  "kind": "sinusoidal",
+  "speedExpression": "2.6",
+  "angleExpression": "90 + 25 * sin(t * 0.05)",
+  "accelExpression": "",
+  "xExpression": "",
+  "yExpression": "",
+  "sizeExpression": "",
+  "latexSource": "v(t) = 2.6,  \\theta(t) = 90 + 25\\sin(0.05t)",
+  "variables": [
+    "t",
+    "speed",
+    "angle",
+    "x",
+    "y",
+    "playerX",
+    "playerY"
+  ]
+}

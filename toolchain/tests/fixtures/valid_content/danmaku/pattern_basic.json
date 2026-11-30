@@ -1,0 +1,35 @@
+{
+  "formatVersion": 1,
+  "id": "pattern_basic",
+  "name": "Basic Ring",
+  "loop": false,
+  "emitters": [
+    {
+      "id": "emitter-a",
+      "type": "ring",
+      "startTick": 0,
+      "duration": 120,
+      "interval": 6,
+      "count": 12,
+      "angle": 0.0,
+      "spread": 360.0,
+      "speed": 2.6,
+      "speedJitter": 0.0,
+      "angleJitter": 0.0,
+      "accel": 0.0,
+      "maxSpeed": 0.0,
+      "angularVelocity": 0.0,
+      "aim": "none",
+      "spinPerWave": 6.0,
+      "origin": [0.0, 0.0],
+      "bullet": {
+        "sprite": "bullet_orb_red",
+        "color": [1.0, 0.35, 0.35, 1.0],
+        "size": 12.0,
+        "hitbox": 2.6,
+        "grazeRadius": 10.0,
+        "lifetime": 420
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "formatVersion": 2,
+  "id": "main_font",
+  "name": {
+    "en": "Main Font",
+    "zh-CN": "主字体",
+    "zh-TW": "主字體",
+    "ja": "メインフォント",
+    "ko": "메인 폰트"
+  },
+  "family": "Sans",
+  "file": "",
+  "pixelSize": 24.0,
+  "weight": 400,
+  "italic": false,
+  "pixelArt": false,
+  "lineHeight": 1.25,
+  "letterSpacing": 0.0,
+  "locales": [
+    "en",
+    "zh-CN",
+    "zh-TW",
+    "ja",
+    "ko"
+  ],
+  "usages": [
+    "ui",
+    "hud",
+    "story",
+    "ending",
+    "splash"
+  ],
+  "fallbackId": ""
+}

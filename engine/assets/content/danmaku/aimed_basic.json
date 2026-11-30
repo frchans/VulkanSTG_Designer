@@ -1,0 +1,56 @@
+{
+  "formatVersion": 2,
+  "id": "aimed_basic",
+  "name": {
+    "en": "Aimed Basics",
+    "ja": "狙い撃ちの基本",
+    "ko": "조준 기본",
+    "zh-CN": "追踪基础弹",
+    "zh-TW": "追蹤基礎彈"
+  },
+  "loop": false,
+  "emitters": [
+    {
+      "id": "aimed-fan",
+      "type": "aimed",
+      "startTick": 0,
+      "duration": 120,
+      "interval": 40,
+      "count": 3,
+      "angle": 0.0,
+      "spread": 24.0,
+      "speed": 2.4,
+      "speedJitter": 0.15,
+      "angleJitter": 2.0,
+      "accel": 0.0,
+      "maxSpeed": 0.0,
+      "angularVelocity": 0.0,
+      "aim": "player",
+      "spinPerWave": 4.0,
+      "aimSpread": 3.0,
+      "aimLeadTicks": 6,
+      "origin": [
+        0.0,
+        12.0
+      ],
+      "bullet": {
+        "sprite": "bullet_orb_red",
+        "color": [
+          1.0,
+          0.35,
+          0.35,
+          1.0
+        ],
+        "size": 12.0,
+        "hitbox": 2.6,
+        "grazeRadius": 10.0,
+        "lifetime": 420,
+        "shapeId": "orb_red"
+      },
+      "shapeId": "orb_red",
+      "motionId": "",
+      "laserId": "",
+      "advancedId": ""
+    }
+  ]
+}

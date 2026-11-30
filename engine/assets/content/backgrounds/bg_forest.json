@@ -1,0 +1,73 @@
+{
+  "formatVersion": 2,
+  "id": "bg_forest",
+  "name": {
+    "en": "Scarlet Forest",
+    "ja": "緋色の森",
+    "ko": "스칼렛 숲",
+    "zh-CN": "绯红森林",
+    "zh-TW": "緋紅森林"
+  },
+  "topColor": [
+    0.03,
+    0.02,
+    0.08,
+    1.0
+  ],
+  "bottomColor": [
+    0.1,
+    0.04,
+    0.16,
+    1.0
+  ],
+  "starCount": 90,
+  "starSpeed": 18.0,
+  "starColor": [
+    1.0,
+    0.9,
+    0.8,
+    0.7
+  ],
+  "layers": [
+    {
+      "texture": "bg_clouds",
+      "scroll": [
+        0.0,
+        6.0
+      ],
+      "repeat": true,
+      "alpha": 0.45,
+      "tint": [
+        0.8,
+        0.4,
+        0.8,
+        1.0
+      ],
+      "scale": 1.0,
+      "offset": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "texture": "bg_trees",
+      "scroll": [
+        0.0,
+        18.0
+      ],
+      "repeat": true,
+      "alpha": 0.85,
+      "tint": [
+        0.7,
+        0.5,
+        0.9,
+        1.0
+      ],
+      "scale": 1.0,
+      "offset": [
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

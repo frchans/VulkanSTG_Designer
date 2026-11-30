@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "id": "sfx_shot",
+  "title": {
+    "en": "Shot",
+    "zh-CN": "射击",
+    "zh-TW": "Shot",
+    "ja": "ショット",
+    "ko": "Shot"
+  },
+  "path": "audio/sfx/shot.wav",
+  "category": "sfx",
+  "volume": 0.6000000238418579,
+  "loop": false,
+  "fadeInTicks": 0.0,
+  "fadeOutTicks": 0.0,
+  "styleTags": [],
+  "loopStartTick": 0,
+  "durationTicks": 0
+}

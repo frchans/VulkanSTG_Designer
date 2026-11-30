@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "id": "bg_forest",
+  "name": "Forest",
+  "topColor": [0.03, 0.02, 0.08, 1.0],
+  "bottomColor": [0.10, 0.04, 0.16, 1.0],
+  "layers": []
+}

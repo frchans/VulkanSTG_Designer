@@ -1,0 +1,174 @@
+{
+  "formatVersion": 2,
+  "id": "stage_01",
+  "name": {
+    "en": "Stage 1: Nightfall",
+    "zh-CN": "第一关：夜幕降临",
+    "zh-TW": "第一關：夜幕降臨",
+    "ja": "ステージ1：夜の訪れ",
+    "ko": "스테이지 1: 밤의 도래"
+  },
+  "background": "bg_night",
+  "music": "bgm_night",
+  "bossMusic": "bgm_boss",
+  "bgmStyle": "calm",
+  "length": 3600,
+  "playerSpawn": [
+    480.0,
+    640.0
+  ],
+  "storyScene": "",
+  "endingId": "ending_clear",
+  "events": [
+    {
+      "tick": 60,
+      "type": "dialogue",
+      "dialogue": "intro"
+    },
+    {
+      "tick": 180,
+      "type": "wave",
+      "wave": {
+        "sprite": "enemy_fairy",
+        "pattern": "pattern_intro",
+        "count": 5,
+        "spawnInterval": 30,
+        "hp": 20,
+        "path": "left_to_right",
+        "start": [
+          80.0,
+          160.0
+        ],
+        "end": [
+          880.0,
+          160.0
+        ],
+        "speed": 1.2000000476837158,
+        "dropItem": "point",
+        "music": "",
+        "sfx": ""
+      }
+    },
+    {
+      "tick": 600,
+      "type": "wave",
+      "wave": {
+        "sprite": "enemy_fairy",
+        "pattern": "pattern_intro",
+        "count": 6,
+        "spawnInterval": 24,
+        "hp": 24,
+        "path": "right_to_left",
+        "start": [
+          880.0,
+          200.0
+        ],
+        "end": [
+          80.0,
+          200.0
+        ],
+        "speed": 1.2000000476837158,
+        "dropItem": "point",
+        "music": "",
+        "sfx": ""
+      }
+    },
+    {
+      "tick": 1000,
+      "type": "wave",
+      "wave": {
+        "sprite": "enemy_fairy",
+        "pattern": "pattern_intro",
+        "count": 4,
+        "spawnInterval": 40,
+        "hp": 30,
+        "path": "sine_left",
+        "start": [
+          880.0,
+          260.0
+        ],
+        "end": [
+          80.0,
+          260.0
+        ],
+        "speed": 1.2000000476837158,
+        "dropItem": "power",
+        "music": "",
+        "sfx": ""
+      }
+    },
+    {
+      "tick": 1500,
+      "type": "music",
+      "music": "bgm_battle"
+    },
+    {
+      "tick": 1800,
+      "type": "boss",
+      "boss": {
+        "characterId": "boss",
+        "sprite": "boss_night",
+        "name": {
+          "en": "The Night Empress",
+          "zh-CN": "夜之女皇",
+          "zh-TW": "夜之女皇",
+          "ja": "夜の女帝",
+          "ko": "밤의 여제"
+        },
+        "hp": 2400,
+        "dialogue": "boss_intro",
+        "enter": [
+          480.0,
+          160.0
+        ],
+        "music": "bgm_boss",
+        "bgmStyle": "boss",
+        "phases": [
+          {
+            "hp": 800,
+            "duration": 1200,
+            "pattern": "pattern_boss",
+            "spellCard": "boss_spell",
+            "label": {
+              "en": "Spell Card: Crimson Moon",
+              "zh-CN": "符卡：绯红之月",
+              "zh-TW": "Spell Card: Crimson Moon",
+              "ja": "スペルカード：緋色の月",
+              "ko": "Spell Card: Crimson Moon"
+            }
+          },
+          {
+            "hp": 900,
+            "duration": 1500,
+            "pattern": "pattern_boss",
+            "spellCard": "boss_spell",
+            "label": {
+              "en": "Spell Card: Nightfall",
+              "zh-CN": "符卡：夜幕降临",
+              "zh-TW": "Spell Card: Nightfall",
+              "ja": "スペルカード：夜の訪れ",
+              "ko": "Spell Card: Nightfall"
+            }
+          },
+          {
+            "hp": 700,
+            "duration": 1200,
+            "pattern": "pattern_boss",
+            "spellCard": "boss_spell",
+            "label": {
+              "en": "Spell Card: Final Dawn",
+              "zh-CN": "符卡：终末黎明",
+              "zh-TW": "Spell Card: Final Dawn",
+              "ja": "スペルカード：最後の夜明け",
+              "ko": "Spell Card: Final Dawn"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tick": 3400,
+      "type": "clear"
+    }
+  ]
+}

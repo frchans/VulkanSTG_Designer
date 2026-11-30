@@ -1,0 +1,161 @@
+{
+  "formatVersion": 2,
+  "id": "game_over",
+  "title": {
+    "en": "Game Over",
+    "zh-CN": "游戏结束",
+    "zh-TW": "遊戲結束",
+    "ja": "ゲームオーバー",
+    "ko": "게임 오버"
+  },
+  "kind": "game_over",
+  "background": "bg_night",
+  "music": "bgm_battle",
+  "ambience": "",
+  "elements": [
+    {
+      "id": "game_over_title",
+      "kind": "label",
+      "text": {
+        "en": "Game Over",
+        "zh-CN": "游戏结束",
+        "zh-TW": "遊戲結束",
+        "ja": "ゲームオーバー",
+        "ko": "게임 오버"
+      },
+      "texture": "",
+      "rect": [
+        280.0,
+        240.0,
+        400.0,
+        90.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 44.0,
+      "zOrder": 2,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "game_over_hint",
+      "kind": "label",
+      "text": {
+        "en": "Press Z / Enter to return to the title",
+        "zh-CN": "按 Z / 回车返回标题画面",
+        "zh-TW": "按 Z / Enter 返回標題畫面",
+        "ja": "Z / Enter キーでタイトルへ戻る",
+        "ko": "Z / Enter 키로 타이틀 화면으로 돌아가기"
+      },
+      "texture": "",
+      "rect": [
+        200.0,
+        380.0,
+        560.0,
+        40.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 14.0,
+      "zOrder": 2,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "game_over_back",
+      "kind": "button",
+      "text": {
+        "en": "Return to Title",
+        "zh-CN": "返回标题",
+        "zh-TW": "返回標題",
+        "ja": "タイトルへ戻る",
+        "ko": "타이틀로 돌아가기"
+      },
+      "texture": "",
+      "rect": [
+        330.0,
+        460.0,
+        300.0,
+        56.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 18.0,
+      "zOrder": 2,
+      "visible": true,
+      "action": "back",
+      "actionTarget": "title",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    }
+  ],
+  "autoAdvanceTicks": 0,
+  "nextScreen": "title",
+  "skipAction": "confirm",
+  "fadeInTicks": 20.0,
+  "fadeOutTicks": 20.0,
+  "drawGameWorld": false
+}

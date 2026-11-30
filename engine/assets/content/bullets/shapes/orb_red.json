@@ -1,0 +1,26 @@
+{
+  "formatVersion": 2,
+  "id": "orb_red",
+  "name": {
+    "en": "Red Orb",
+    "ja": "赤いオーブ",
+    "ko": "붉은 오브",
+    "zh-CN": "红色光弹",
+    "zh-TW": "紅色光彈"
+  },
+  "kind": "circle",
+  "texture": "bullet_orb_red",
+  "color": [
+    1.0,
+    0.35,
+    0.35,
+    1.0
+  ],
+  "radius": 7.0,
+  "outline": 0.0,
+  "additive": false,
+  "sides": 6,
+  "innerRadius": 0.0,
+  "points": [],
+  "generatorExpression": ""
+}

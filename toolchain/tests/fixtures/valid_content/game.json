@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "id": "vstg_fixture",
+  "title": "Vulkan STG Fixture",
+  "logicalWidth": 960,
+  "logicalHeight": 720,
+  "tickRate": 60,
+  "characters": ["player"],
+  "stages": ["stage1"]
+}

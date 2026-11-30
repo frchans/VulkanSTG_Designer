@@ -1,0 +1,30 @@
+{
+  "formatVersion": 2,
+  "id": "laser_thin",
+  "name": {
+    "en": "Thin Laser",
+    "ja": "細レーザー",
+    "ko": "얇은 레이저",
+    "zh-CN": "细激光",
+    "zh-TW": "細雷射"
+  },
+  "kind": "rotating",
+  "width": 14.0,
+  "length": 520.0,
+  "warmupTicks": 30,
+  "activeTicks": 150,
+  "cooldownTicks": 60,
+  "rotateSpeed": 1.5,
+  "lengthSpeed": 0.0,
+  "hitboxEnabled": true,
+  "grazeEnabled": true,
+  "texture": "",
+  "color": [
+    1.0,
+    0.3,
+    0.6,
+    0.9
+  ],
+  "warmupAlpha": 0.25,
+  "motionId": "drift"
+}

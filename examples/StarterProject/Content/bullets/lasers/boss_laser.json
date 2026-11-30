@@ -1,0 +1,30 @@
+{
+  "formatVersion": 2,
+  "id": "boss_laser",
+  "name": {
+    "en": "Crimson Laser",
+    "zh-CN": "绯红激光",
+    "zh-TW": "緋紅雷射",
+    "ja": "緋色のレーザー",
+    "ko": "진홍 레이저"
+  },
+  "kind": "rotating",
+  "width": 16.0,
+  "length": 520.0,
+  "warmupTicks": 30,
+  "activeTicks": 120,
+  "cooldownTicks": 60,
+  "rotateSpeed": 0.800000011920929,
+  "lengthSpeed": 4.0,
+  "hitboxEnabled": true,
+  "grazeEnabled": true,
+  "texture": "",
+  "color": [
+    1.0,
+    0.30000001192092896,
+    0.6000000238418579,
+    0.8999999761581421
+  ],
+  "warmupAlpha": 0.25,
+  "motionId": "drift_a"
+}

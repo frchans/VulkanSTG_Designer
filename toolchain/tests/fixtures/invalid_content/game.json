@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "id": "bad_game",
+  "title": "Broken Content",
+  "logicalWidth": 960,
+  "logicalHeight": 720,
+  "tickRate": 60,
+  "characters": ["ghost"],
+  "stages": ["stage1"]
+}

@@ -1,0 +1,22 @@
+{
+  "formatVersion": 2,
+  "id": "bgm_battle",
+  "title": {
+    "en": "Battle at the Shrine",
+    "zh-CN": "神社之战",
+    "zh-TW": "Battle at the Shrine",
+    "ja": "神社の戦い",
+    "ko": "Battle at the Shrine"
+  },
+  "path": "audio/bgm/battle_theme.wav",
+  "category": "music",
+  "volume": 0.800000011920929,
+  "loop": true,
+  "fadeInTicks": 30.0,
+  "fadeOutTicks": 30.0,
+  "styleTags": [
+    "battle"
+  ],
+  "loopStartTick": 0,
+  "durationTicks": 0
+}

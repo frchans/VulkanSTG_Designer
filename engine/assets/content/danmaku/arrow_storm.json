@@ -1,0 +1,98 @@
+{
+  "formatVersion": 2,
+  "id": "arrow_storm",
+  "name": {
+    "en": "Arrow Storm",
+    "ja": "矢の嵐",
+    "ko": "화살 폭풍",
+    "zh-CN": "箭雨风暴",
+    "zh-TW": "箭雨風暴"
+  },
+  "loop": false,
+  "emitters": [
+    {
+      "id": "arrow-fan",
+      "type": "fan",
+      "startTick": 0,
+      "duration": 240,
+      "interval": 18,
+      "count": 7,
+      "angle": 0.0,
+      "spread": 70.0,
+      "speed": 3.0,
+      "speedJitter": 0.3,
+      "angleJitter": 3.0,
+      "accel": 0.004,
+      "maxSpeed": 4.0,
+      "angularVelocity": 0.0,
+      "aim": "player",
+      "spinPerWave": 2.0,
+      "aimSpread": 5.0,
+      "aimLeadTicks": 10,
+      "origin": [
+        0.0,
+        10.0
+      ],
+      "bullet": {
+        "sprite": "bullet_arrow_pink",
+        "color": [
+          1.0,
+          0.55,
+          0.85,
+          1.0
+        ],
+        "size": 16.0,
+        "hitbox": 2.4,
+        "grazeRadius": 12.0,
+        "lifetime": 360,
+        "shapeId": "star_gold"
+      },
+      "shapeId": "star_gold",
+      "motionId": "drift",
+      "laserId": "",
+      "advancedId": ""
+    },
+    {
+      "id": "arrow-random",
+      "type": "random",
+      "startTick": 60,
+      "duration": 180,
+      "interval": 12,
+      "count": 5,
+      "angle": 0.0,
+      "spread": 140.0,
+      "speed": 2.2,
+      "speedJitter": 0.4,
+      "angleJitter": 0.0,
+      "accel": 0.0,
+      "maxSpeed": 0.0,
+      "angularVelocity": 0.0,
+      "aim": "player",
+      "spinPerWave": 0.0,
+      "aimSpread": 0.0,
+      "aimLeadTicks": 0,
+      "origin": [
+        0.0,
+        0.0
+      ],
+      "bullet": {
+        "sprite": "bullet_orb_purple",
+        "color": [
+          0.75,
+          0.4,
+          1.0,
+          1.0
+        ],
+        "size": 11.0,
+        "hitbox": 2.4,
+        "grazeRadius": 9.0,
+        "lifetime": 360,
+        "shapeId": ""
+      },
+      "shapeId": "",
+      "motionId": "",
+      "laserId": "",
+      "advancedId": ""
+    }
+  ]
+}

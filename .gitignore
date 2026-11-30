@@ -1,0 +1,47 @@
+# =============================================================================
+# VulkanSTG_Designer — repository ignore rules
+# =============================================================================
+
+# ---- Build outputs ----------------------------------------------------------
+build/
+Builds/
+cmake-build-*/
+out/
+CMakeUserPresets.json
+compile_commands.json
+CMakeCache.txt
+CMakeFiles/
+*.o
+*.obj
+*.a
+*.lib
+*.dylib
+*.so
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.log
+
+# ---- IDE / editors ----------------------------------------------------------
+.idea/
+.vscode/
+*.user
+*.swp
+*.swo
+.cache/
+
+# ---- macOS ------------------------------------------------------------------
+.DS_Store
+UserInterfaceState.*
+._*
+
+# ---- Generated caches and build artifacts ----------------------------------
+# Cache/ is regenerable (font atlases, thumbnails, compiler caches).
+Cache/
+*.vstgpack
+*.vstgreplay
+
+# ---- Python tooling ----------------------------------------------------------
+__pycache__/
+*.pyc

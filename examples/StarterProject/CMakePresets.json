@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 20, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "debug",
+      "displayName": "Debug",
+      "description": "Debug build (Ninja, builds into Builds/debug)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/Builds/debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "VSTG_ENGINE_DIR": "$env{VSTG_ENGINE_DIR}"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release",
+      "description": "Release build (Ninja, builds into Builds/release)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/Builds/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "VSTG_ENGINE_DIR": "$env{VSTG_ENGINE_DIR}"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" }
+  ]
+}

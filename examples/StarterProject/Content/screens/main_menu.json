@@ -1,0 +1,253 @@
+{
+  "formatVersion": 2,
+  "id": "main_menu",
+  "title": {
+    "en": "Main Menu",
+    "zh-CN": "主菜单",
+    "zh-TW": "主選單",
+    "ja": "メインメニュー",
+    "ko": "메인 메뉴"
+  },
+  "kind": "main_menu",
+  "background": "bg_night",
+  "music": "bgm_night",
+  "ambience": "",
+  "elements": [
+    {
+      "id": "menu_header",
+      "kind": "label",
+      "text": {
+        "en": "Main Menu",
+        "zh-CN": "主菜单",
+        "zh-TW": "主選單",
+        "ja": "メインメニュー",
+        "ko": "메인 메뉴"
+      },
+      "texture": "",
+      "rect": [
+        280.0,
+        200.0,
+        400.0,
+        60.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 30.0,
+      "zOrder": 3,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "menu_start",
+      "kind": "button",
+      "text": {
+        "en": "Start Game",
+        "zh-CN": "开始游戏",
+        "zh-TW": "開始遊戲",
+        "ja": "ゲーム開始",
+        "ko": "게임 시작"
+      },
+      "texture": "",
+      "rect": [
+        330.0,
+        330.0,
+        300.0,
+        56.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 22.0,
+      "zOrder": 2,
+      "visible": true,
+      "action": "start_game",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "menu_story",
+      "kind": "button",
+      "text": {
+        "en": "Story",
+        "zh-CN": "剧情",
+        "zh-TW": "劇情",
+        "ja": "ストーリー",
+        "ko": "스토리"
+      },
+      "texture": "",
+      "rect": [
+        330.0,
+        410.0,
+        300.0,
+        56.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 22.0,
+      "zOrder": 2,
+      "visible": true,
+      "action": "show_story",
+      "actionTarget": "main_story",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "menu_quit",
+      "kind": "button",
+      "text": {
+        "en": "Quit",
+        "zh-CN": "退出",
+        "zh-TW": "離開",
+        "ja": "終了",
+        "ko": "종료"
+      },
+      "texture": "",
+      "rect": [
+        330.0,
+        490.0,
+        300.0,
+        56.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 22.0,
+      "zOrder": 2,
+      "visible": true,
+      "action": "quit",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "menu_hint",
+      "kind": "label",
+      "text": {
+        "en": "Up / Down: choose    Z / Enter: confirm",
+        "zh-CN": "上 / 下：选择    Z / 回车：确认",
+        "zh-TW": "上 / 下：選擇    Z / Enter：確認",
+        "ja": "上 / 下：選択    Z / Enter：決定",
+        "ko": "위 / 아래: 선택    Z / Enter: 확인"
+      },
+      "texture": "",
+      "rect": [
+        180.0,
+        620.0,
+        600.0,
+        40.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 12.0,
+      "zOrder": 1,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    }
+  ],
+  "autoAdvanceTicks": 0,
+  "nextScreen": "",
+  "skipAction": "cancel",
+  "fadeInTicks": 10.0,
+  "fadeOutTicks": 10.0,
+  "drawGameWorld": false
+}

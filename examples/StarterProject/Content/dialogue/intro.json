@@ -1,0 +1,45 @@
+{
+  "formatVersion": 2,
+  "id": "intro",
+  "name": {
+    "en": "Stage Intro",
+    "zh-CN": "关卡开场",
+    "zh-TW": "關卡開場",
+    "ja": "ステージ導入",
+    "ko": "스테이지 도입"
+  },
+  "lines": [
+    {
+      "speaker": "Reimu",
+      "portrait": "portrait_player",
+      "side": "left",
+      "text": {
+        "en": "The shrine is quiet tonight. Too quiet...",
+        "zh-CN": "今晚的神社很安静。安静得有些异常……",
+        "zh-TW": "The shrine is quiet tonight. Too quiet...",
+        "ja": "今夜の神社は静かだ。静かすぎる……",
+        "ko": "The shrine is quiet tonight. Too quiet..."
+      },
+      "duration": 0,
+      "fontId": "main_font",
+      "voiceId": "",
+      "expression": "determined"
+    },
+    {
+      "speaker": "The Night Empress",
+      "portrait": "portrait_boss",
+      "side": "right",
+      "text": {
+        "en": "Come, shrine maiden. Let us settle this under the crimson moon.",
+        "zh-CN": "来吧，巫女。就在这绯红之月下做个了断。",
+        "zh-TW": "Come, shrine maiden. Let us settle this under the crimson moon.",
+        "ja": "来なさい、巫女。緋色の月の下で決着をつけましょう。",
+        "ko": "Come, shrine maiden. Let us settle this under the crimson moon."
+      },
+      "duration": 0,
+      "fontId": "main_font",
+      "voiceId": "",
+      "expression": "normal"
+    }
+  ]
+}

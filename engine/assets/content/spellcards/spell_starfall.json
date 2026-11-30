@@ -1,0 +1,49 @@
+{
+  "formatVersion": 2,
+  "id": "spell_starfall",
+  "name": {
+    "en": "Scarlet Sign \"Starfall\"",
+    "ja": "紅符「スターフォール」",
+    "ko": "홍부「스타폴」",
+    "zh-CN": "红符「星落」",
+    "zh-TW": "紅符「星落」"
+  },
+  "owner": {
+    "en": "Remilia Scarlet",
+    "ja": "レミリア・スカーレット",
+    "ko": "레밀리아 스칼렛",
+    "zh-CN": "蕾米莉亚·斯卡雷特",
+    "zh-TW": "蕾米莉亞·斯卡蕾特"
+  },
+  "characterId": "remilia",
+  "patternId": "arrow_storm",
+  "durationTicks": 1800,
+  "hp": 1200,
+  "bonus": 1000000,
+  "timeOut": false,
+  "backgroundTexture": "",
+  "backgroundTint": [
+    0.4,
+    0.2,
+    0.7,
+    0.55
+  ],
+  "portraitExpression": "smile",
+  "effectKind": "combined",
+  "flashStrength": 0.8,
+  "flashTicks": 30,
+  "shakeStrength": 6.0,
+  "shakeTicks": 40,
+  "tint": [
+    1.0,
+    0.7,
+    0.85,
+    1.0
+  ],
+  "tintAlpha": 0.15,
+  "slowdownTicks": 40,
+  "overlayTexture": "",
+  "startSfx": "sfx_hit",
+  "declareVoice": "",
+  "bgmStyle": "spell"
+}

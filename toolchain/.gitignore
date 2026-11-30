@@ -1,0 +1,40 @@
+# Build directories
+build/
+build-*/
+cmake-build-*/
+out/
+bin/
+lib/
+install/
+
+# CMake / IDE generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+compile_commands.json
+.cache/
+.clangd/
+.idea/
+.vscode/
+
+# Build artifacts (never commit archives, replays or compiled shaders)
+*.vstgpack
+*.vstgreplay
+*.vstgreplay.json
+*.spv
+*.spv.hpp
+
+# Generated shader embed headers (users may choose to commit these)
+*_spv.hpp
+triangle_vert.hpp
+
+# Local shader compiler cache / temp output
+vstg-shader-*/
+vstg-process-*.log
+*.tmp
+
+# OS junk
+.DS_Store
+Thumbs.db

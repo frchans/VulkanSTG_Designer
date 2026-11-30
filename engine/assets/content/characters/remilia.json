@@ -1,0 +1,77 @@
+{
+  "formatVersion": 2,
+  "id": "remilia",
+  "name": {
+    "en": "Remilia Scarlet",
+    "ja": "レミリア・スカーレット",
+    "ko": "레밀리아 스칼렛",
+    "zh-CN": "蕾米莉亚·斯卡雷特",
+    "zh-TW": "蕾米莉亞·斯卡蕾特"
+  },
+  "role": "boss",
+  "sprite": "boss_remilia",
+  "focusSprite": "",
+  "speed": 1.8,
+  "focusSpeed": 1.0,
+  "hitbox": 12.0,
+  "lives": 1,
+  "bombs": 0,
+  "defaultFont": "font_ui",
+  "nameColor": [
+    1.0,
+    0.6,
+    0.75,
+    1.0
+  ],
+  "portraits": [
+    {
+      "id": "normal",
+      "label": {
+        "en": "Normal",
+        "ja": "通常",
+        "ko": "보통",
+        "zh-CN": "普通",
+        "zh-TW": "普通"
+      },
+      "texture": "portrait_remilia",
+      "frames": [
+        {
+          "texture": "portrait_remilia",
+          "durationTicks": 120
+        },
+        {
+          "texture": "portrait_remilia",
+          "durationTicks": 6
+        }
+      ],
+      "loop": true,
+      "scale": 1.0,
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "anchorX": 0.5,
+      "anchorY": 1.0
+    },
+    {
+      "id": "smile",
+      "label": {
+        "en": "Smile",
+        "ja": "微笑み",
+        "ko": "미소",
+        "zh-CN": "微笑",
+        "zh-TW": "微笑"
+      },
+      "texture": "portrait_remilia",
+      "frames": [],
+      "loop": false,
+      "scale": 1.0,
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "anchorX": 0.5,
+      "anchorY": 1.0
+    }
+  ]
+}

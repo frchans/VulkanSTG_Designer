@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "id": "bad_side",
+  "lines": [
+    {
+      "speaker": "Player",
+      "portrait": "portrait_player",
+      "side": "center",
+      "text": "This side does not exist.",
+      "duration": 90
+    }
+  ]
+}

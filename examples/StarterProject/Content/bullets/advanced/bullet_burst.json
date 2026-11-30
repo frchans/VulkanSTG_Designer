@@ -1,0 +1,30 @@
+{
+  "formatVersion": 2,
+  "id": "bullet_burst",
+  "name": {
+    "en": "Burst Bullet",
+    "zh-CN": "爆裂弹",
+    "zh-TW": "爆裂彈",
+    "ja": "バースト弾",
+    "ko": "버스트 탄"
+  },
+  "shapeId": "bullet_orb",
+  "motionId": "drift_a",
+  "aim": "player",
+  "aimSpread": 12.0,
+  "aimLeadTicks": 6,
+  "count": 5,
+  "spread": 24.0,
+  "speed": 2.4000000953674316,
+  "accel": 0.009999999776482582,
+  "maxSpeed": 4.0,
+  "angularVelocity": 0.5,
+  "lifetime": 300,
+  "hitbox": 2.5999999046325684,
+  "grazeRadius": 10.0,
+  "splitShapeId": "bullet_orb",
+  "splitAtTick": 90,
+  "splitCount": 4,
+  "splitSpeed": 2.0,
+  "splitSpread": 360.0
+}

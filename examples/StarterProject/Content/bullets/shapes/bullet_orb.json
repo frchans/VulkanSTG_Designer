@@ -1,0 +1,26 @@
+{
+  "formatVersion": 2,
+  "id": "bullet_orb",
+  "name": {
+    "en": "Night Orb",
+    "zh-CN": "夜幕弹",
+    "zh-TW": "Night Orb",
+    "ja": "夜の球",
+    "ko": "Night Orb"
+  },
+  "kind": "circle",
+  "texture": "",
+  "color": [
+    1.0,
+    0.4000000059604645,
+    0.6000000238418579,
+    1.0
+  ],
+  "radius": 7.0,
+  "outline": 1.5,
+  "additive": true,
+  "sides": 6,
+  "innerRadius": 0.0,
+  "points": [],
+  "generatorExpression": ""
+}

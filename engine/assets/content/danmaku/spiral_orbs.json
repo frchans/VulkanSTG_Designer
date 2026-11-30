@@ -1,0 +1,98 @@
+{
+  "formatVersion": 2,
+  "id": "spiral_orbs",
+  "name": {
+    "en": "Spiral Orbs",
+    "ja": "螺旋の宝珠",
+    "ko": "나선 구슬",
+    "zh-CN": "螺旋光弹",
+    "zh-TW": "螺旋光彈"
+  },
+  "loop": false,
+  "emitters": [
+    {
+      "id": "spiral-red",
+      "type": "ring",
+      "startTick": 0,
+      "duration": 180,
+      "interval": 6,
+      "count": 12,
+      "angle": 0.0,
+      "spread": 360.0,
+      "speed": 2.6,
+      "speedJitter": 0.0,
+      "angleJitter": 0.0,
+      "accel": 0.0,
+      "maxSpeed": 0.0,
+      "angularVelocity": 0.0,
+      "aim": "none",
+      "spinPerWave": 6.0,
+      "aimSpread": 0.0,
+      "aimLeadTicks": 0,
+      "origin": [
+        0.0,
+        0.0
+      ],
+      "bullet": {
+        "sprite": "bullet_orb_red",
+        "color": [
+          1.0,
+          0.35,
+          0.35,
+          1.0
+        ],
+        "size": 12.0,
+        "hitbox": 2.6,
+        "grazeRadius": 10.0,
+        "lifetime": 420,
+        "shapeId": ""
+      },
+      "shapeId": "orb_red",
+      "motionId": "",
+      "laserId": "",
+      "advancedId": ""
+    },
+    {
+      "id": "spiral-blue",
+      "type": "ring",
+      "startTick": 30,
+      "duration": 150,
+      "interval": 9,
+      "count": 8,
+      "angle": 45.0,
+      "spread": 360.0,
+      "speed": 1.9,
+      "speedJitter": 0.2,
+      "angleJitter": 0.0,
+      "accel": 0.01,
+      "maxSpeed": 3.2,
+      "angularVelocity": 0.0,
+      "aim": "none",
+      "spinPerWave": -9.0,
+      "aimSpread": 0.0,
+      "aimLeadTicks": 0,
+      "origin": [
+        0.0,
+        0.0
+      ],
+      "bullet": {
+        "sprite": "bullet_orb_blue",
+        "color": [
+          0.45,
+          0.7,
+          1.0,
+          1.0
+        ],
+        "size": 10.0,
+        "hitbox": 2.2,
+        "grazeRadius": 9.0,
+        "lifetime": 480,
+        "shapeId": "orb_red"
+      },
+      "shapeId": "",
+      "motionId": "drift",
+      "laserId": "",
+      "advancedId": ""
+    }
+  ]
+}

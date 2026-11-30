@@ -1,0 +1,34 @@
+{
+  "formatVersion": 2,
+  "id": "vstg_demo",
+  "title": {
+    "en": "Vulkan STG Demo",
+    "ja": "Vulkan STG デモ",
+    "ko": "Vulkan STG 데모",
+    "zh-CN": "Vulkan STG 演示",
+    "zh-TW": "Vulkan STG 演示"
+  },
+  "logicalWidth": 960,
+  "logicalHeight": 720,
+  "tickRate": 60,
+  "defaultLocale": "en",
+  "locales": [
+    "en",
+    "zh-CN",
+    "zh-TW",
+    "ja",
+    "ko"
+  ],
+  "splashScreen": "splash",
+  "titleScreen": "title",
+  "story": "story_main",
+  "startupStage": "stage1",
+  "gameConfig": "default",
+  "characters": [
+    "reimu",
+    "remilia"
+  ],
+  "stages": [
+    "stage1"
+  ]
+}

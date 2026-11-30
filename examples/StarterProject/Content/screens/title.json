@@ -1,0 +1,161 @@
+{
+  "formatVersion": 2,
+  "id": "title",
+  "title": {
+    "en": "Starter Project",
+    "zh-CN": "Starter Project",
+    "zh-TW": "Starter Project",
+    "ja": "Starter Project",
+    "ko": "Starter Project"
+  },
+  "kind": "title",
+  "background": "bg_night",
+  "music": "bgm_night",
+  "ambience": "",
+  "elements": [
+    {
+      "id": "title_game_name",
+      "kind": "label",
+      "text": {
+        "en": "Starter Project",
+        "zh-CN": "Starter Project",
+        "zh-TW": "Starter Project",
+        "ja": "Starter Project",
+        "ko": "Starter Project"
+      },
+      "texture": "",
+      "rect": [
+        120.0,
+        150.0,
+        720.0,
+        110.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 52.0,
+      "zOrder": 1,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "title_subtitle",
+      "kind": "label",
+      "text": {
+        "en": "Nightfall at the Shrine",
+        "zh-CN": "神社的夜幕",
+        "zh-TW": "神社的夜幕",
+        "ja": "神社の夜",
+        "ko": "신사의 밤"
+      },
+      "texture": "",
+      "rect": [
+        120.0,
+        280.0,
+        720.0,
+        50.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 20.0,
+      "zOrder": 2,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "title_hint",
+      "kind": "label",
+      "text": {
+        "en": "Z / Enter: select    X: back    Esc: pause",
+        "zh-CN": "Z / 回车：确认    X：返回    Esc：暂停",
+        "zh-TW": "Z / Enter：確認    X：返回    Esc：暫停",
+        "ja": "Z / Enter：決定    X：戻る    Esc：一時停止",
+        "ko": "Z / Enter: 선택    X: 뒤로    Esc: 일시정지"
+      },
+      "texture": "",
+      "rect": [
+        180.0,
+        640.0,
+        600.0,
+        40.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 12.0,
+      "zOrder": 3,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    }
+  ],
+  "autoAdvanceTicks": 0,
+  "nextScreen": "main_menu",
+  "skipAction": "confirm",
+  "fadeInTicks": 20.0,
+  "fadeOutTicks": 10.0,
+  "drawGameWorld": false
+}

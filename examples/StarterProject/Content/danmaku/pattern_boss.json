@@ -1,0 +1,140 @@
+{
+  "formatVersion": 2,
+  "id": "pattern_boss",
+  "name": {
+    "en": "Nightfall Barrage",
+    "zh-CN": "夜幕弹幕",
+    "zh-TW": "夜幕彈幕",
+    "ja": "夜の弾幕",
+    "ko": "밤의 탄막"
+  },
+  "loop": true,
+  "emitters": [
+    {
+      "id": "emitter_ring",
+      "type": "ring",
+      "startTick": 0,
+      "duration": 270,
+      "interval": 90,
+      "count": 24,
+      "angle": 0.0,
+      "spread": 360.0,
+      "speed": 2.200000047683716,
+      "speedJitter": 0.3499999940395355,
+      "angleJitter": 4.0,
+      "accel": 0.0,
+      "maxSpeed": 0.0,
+      "angularVelocity": 1.2000000476837158,
+      "aim": "none",
+      "spinPerWave": 6.0,
+      "aimSpread": 0.0,
+      "aimLeadTicks": 0,
+      "origin": [
+        480.0,
+        180.0
+      ],
+      "shapeId": "bullet_orb",
+      "motionId": "drift_a",
+      "laserId": "",
+      "advancedId": "",
+      "bullet": {
+        "sprite": "bullet_orb",
+        "color": [
+          1.0,
+          0.3499999940395355,
+          0.6499999761581421,
+          1.0
+        ],
+        "size": 12.0,
+        "hitbox": 2.5999999046325684,
+        "grazeRadius": 10.0,
+        "lifetime": 420,
+        "shapeId": "bullet_orb"
+      }
+    },
+    {
+      "id": "emitter_laser",
+      "type": "laser",
+      "startTick": 0,
+      "duration": 240,
+      "interval": 120,
+      "count": 4,
+      "angle": 0.0,
+      "spread": 90.0,
+      "speed": 0.0,
+      "speedJitter": 0.3499999940395355,
+      "angleJitter": 4.0,
+      "accel": 0.0,
+      "maxSpeed": 0.0,
+      "angularVelocity": 0.0,
+      "aim": "none",
+      "spinPerWave": 6.0,
+      "aimSpread": 0.0,
+      "aimLeadTicks": 0,
+      "origin": [
+        480.0,
+        180.0
+      ],
+      "shapeId": "bullet_orb",
+      "motionId": "drift_a",
+      "laserId": "boss_laser",
+      "advancedId": "",
+      "bullet": {
+        "sprite": "bullet_orb",
+        "color": [
+          1.0,
+          0.30000001192092896,
+          0.6000000238418579,
+          1.0
+        ],
+        "size": 12.0,
+        "hitbox": 2.5999999046325684,
+        "grazeRadius": 10.0,
+        "lifetime": 420,
+        "shapeId": "bullet_orb"
+      }
+    },
+    {
+      "id": "emitter_advanced",
+      "type": "spiral",
+      "startTick": 0,
+      "duration": 240,
+      "interval": 24,
+      "count": 8,
+      "angle": 0.0,
+      "spread": 360.0,
+      "speed": 2.4000000953674316,
+      "speedJitter": 0.3499999940395355,
+      "angleJitter": 4.0,
+      "accel": 0.0,
+      "maxSpeed": 0.0,
+      "angularVelocity": 0.0,
+      "aim": "player_lead",
+      "spinPerWave": 6.0,
+      "aimSpread": 0.0,
+      "aimLeadTicks": 0,
+      "origin": [
+        480.0,
+        180.0
+      ],
+      "shapeId": "bullet_orb",
+      "motionId": "drift_a",
+      "laserId": "",
+      "advancedId": "bullet_burst",
+      "bullet": {
+        "sprite": "bullet_orb",
+        "color": [
+          0.550000011920929,
+          0.8500000238418579,
+          1.0,
+          1.0
+        ],
+        "size": 12.0,
+        "hitbox": 2.5999999046325684,
+        "grazeRadius": 10.0,
+        "lifetime": 420,
+        "shapeId": "bullet_orb"
+      }
+    }
+  ]
+}

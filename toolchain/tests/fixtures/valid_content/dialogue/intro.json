@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "id": "intro",
+  "lines": [
+    {
+      "speaker": "Player",
+      "portrait": "portrait_player",
+      "side": "left",
+      "text": "The forest reeks of gunpowder...",
+      "duration": 150
+    },
+    {
+      "speaker": "Rival",
+      "portrait": "portrait_rival",
+      "side": "right",
+      "text": "Then clear a path.",
+      "duration": 120
+    }
+  ]
+}

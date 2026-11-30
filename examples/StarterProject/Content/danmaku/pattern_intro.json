@@ -1,0 +1,98 @@
+{
+  "formatVersion": 2,
+  "id": "pattern_intro",
+  "name": {
+    "en": "Opening Fan",
+    "zh-CN": "开场扇弹",
+    "zh-TW": "開場扇彈",
+    "ja": "開幕扇",
+    "ko": "오프닝 팬"
+  },
+  "loop": false,
+  "emitters": [
+    {
+      "id": "emitter_fan",
+      "type": "fan",
+      "startTick": 0,
+      "duration": 180,
+      "interval": 8,
+      "count": 9,
+      "angle": 90.0,
+      "spread": 80.0,
+      "speed": 2.799999952316284,
+      "speedJitter": 0.3499999940395355,
+      "angleJitter": 4.0,
+      "accel": 0.0,
+      "maxSpeed": 0.0,
+      "angularVelocity": 0.0,
+      "aim": "none",
+      "spinPerWave": 6.0,
+      "aimSpread": 0.0,
+      "aimLeadTicks": 0,
+      "origin": [
+        480.0,
+        130.0
+      ],
+      "shapeId": "bullet_orb",
+      "motionId": "drift_a",
+      "laserId": "",
+      "advancedId": "",
+      "bullet": {
+        "sprite": "bullet_orb",
+        "color": [
+          1.0,
+          0.4000000059604645,
+          0.550000011920929,
+          1.0
+        ],
+        "size": 12.0,
+        "hitbox": 2.5999999046325684,
+        "grazeRadius": 10.0,
+        "lifetime": 420,
+        "shapeId": "bullet_orb"
+      }
+    },
+    {
+      "id": "emitter_aimed",
+      "type": "aimed",
+      "startTick": 0,
+      "duration": 120,
+      "interval": 20,
+      "count": 3,
+      "angle": 90.0,
+      "spread": 12.0,
+      "speed": 3.200000047683716,
+      "speedJitter": 0.3499999940395355,
+      "angleJitter": 4.0,
+      "accel": 0.0,
+      "maxSpeed": 0.0,
+      "angularVelocity": 0.0,
+      "aim": "player",
+      "spinPerWave": 6.0,
+      "aimSpread": 10.0,
+      "aimLeadTicks": 8,
+      "origin": [
+        480.0,
+        130.0
+      ],
+      "shapeId": "bullet_orb",
+      "motionId": "drift_a",
+      "laserId": "",
+      "advancedId": "",
+      "bullet": {
+        "sprite": "bullet_orb",
+        "color": [
+          0.6000000238418579,
+          0.800000011920929,
+          1.0,
+          1.0
+        ],
+        "size": 12.0,
+        "hitbox": 2.5999999046325684,
+        "grazeRadius": 10.0,
+        "lifetime": 420,
+        "shapeId": "bullet_orb"
+      }
+    }
+  ]
+}

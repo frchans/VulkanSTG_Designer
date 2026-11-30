@@ -1,0 +1,173 @@
+{
+  "formatVersion": 2,
+  "id": "default",
+  "title": {
+    "en": "Default Configuration",
+    "ja": "既定の設定",
+    "ko": "기본 설정",
+    "zh-CN": "默认配置",
+    "zh-TW": "預設配置"
+  },
+  "logicalWidth": 960,
+  "logicalHeight": 720,
+  "resolutionMode": "letterbox",
+  "resolutionPresets": [
+    {
+      "label": {
+        "en": "960 x 720",
+        "zh-CN": "960 x 720"
+      },
+      "width": 960,
+      "height": 720,
+      "simulateHighDpi": false
+    },
+    {
+      "label": {
+        "en": "1280 x 960",
+        "zh-CN": "1280 x 960"
+      },
+      "width": 1280,
+      "height": 960,
+      "simulateHighDpi": false
+    },
+    {
+      "label": {
+        "en": "1920 x 1440",
+        "zh-CN": "1920 x 1440"
+      },
+      "width": 1920,
+      "height": 1440,
+      "simulateHighDpi": true
+    }
+  ],
+  "vsync": true,
+  "frameRateLimit": 0,
+  "integerScaling": false,
+  "masterVolume": 0.9,
+  "musicVolume": 0.8,
+  "sfxVolume": 0.9,
+  "voiceVolume": 1.0,
+  "bgmCrossFade": true,
+  "bgmFadeTicks": 60,
+  "bgmStyles": [
+    {
+      "style": "calm",
+      "trackId": "bgm_stage1",
+      "fadeTicks": 90,
+      "priority": 0,
+      "requireFlag": ""
+    },
+    {
+      "style": "boss",
+      "trackId": "bgm_boss",
+      "fadeTicks": 60,
+      "priority": 10,
+      "requireFlag": ""
+    },
+    {
+      "style": "spell",
+      "trackId": "bgm_boss",
+      "fadeTicks": 20,
+      "priority": 20,
+      "requireFlag": ""
+    }
+  ],
+  "keyBindings": [
+    {
+      "action": "up",
+      "primary": 87,
+      "secondary": 0
+    },
+    {
+      "action": "down",
+      "primary": 83,
+      "secondary": 0
+    },
+    {
+      "action": "left",
+      "primary": 65,
+      "secondary": 0
+    },
+    {
+      "action": "right",
+      "primary": 68,
+      "secondary": 0
+    },
+    {
+      "action": "shoot",
+      "primary": 90,
+      "secondary": 0
+    },
+    {
+      "action": "bomb",
+      "primary": 88,
+      "secondary": 0
+    },
+    {
+      "action": "focus",
+      "primary": 16,
+      "secondary": 0
+    },
+    {
+      "action": "pause",
+      "primary": 27,
+      "secondary": 0
+    },
+    {
+      "action": "confirm",
+      "primary": 13,
+      "secondary": 90
+    },
+    {
+      "action": "cancel",
+      "primary": 8,
+      "secondary": 0
+    },
+    {
+      "action": "skip",
+      "primary": 9,
+      "secondary": 0
+    }
+  ],
+  "allowPlayerRebinding": true,
+  "arrowKeyMode": 0,
+  "startingLives": 3,
+  "startingBombs": 3,
+  "defaultDifficulty": "Normal",
+  "showHitbox": true,
+  "hitboxVisualScale": 1.0,
+  "continueCount": 3,
+  "splashScreen": "splash",
+  "titleScreen": "title",
+  "story": "story_main",
+  "startupStage": "stage1",
+  "endingScreen": "",
+  "defaultFont": "font_ui",
+  "layout": {
+    "preset": "touhou_classic",
+    "playfield": {
+      "x": 0,
+      "y": 0,
+      "width": 960,
+      "height": 720
+    },
+    "sidebarVisible": true,
+    "sidebar": {
+      "x": 960,
+      "y": 0,
+      "width": 320,
+      "height": 720
+    },
+    "sidebarColor": [
+      0.06,
+      0.05,
+      0.08,
+      1.0
+    ],
+    "sidebarTexture": "",
+    "sidebarTitle": {},
+    "hudOverlayScreen": "",
+    "drawSidebarHud": true,
+    "showFrameBorder": false
+  }
+}

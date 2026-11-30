@@ -1,0 +1,345 @@
+{
+  "formatVersion": 2,
+  "id": "hud",
+  "title": {
+    "en": "Heads-up Display",
+    "zh-CN": "抬头显示",
+    "zh-TW": "抬頭顯示",
+    "ja": "HUD",
+    "ko": "HUD"
+  },
+  "kind": "hud",
+  "background": "",
+  "music": "",
+  "ambience": "",
+  "elements": [
+    {
+      "id": "hud_label_score",
+      "kind": "label",
+      "text": {
+        "en": "Score",
+        "zh-CN": "得分",
+        "zh-TW": "得分",
+        "ja": "スコア",
+        "ko": "점수"
+      },
+      "texture": "",
+      "rect": [
+        24.0,
+        14.0,
+        120.0,
+        24.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 12.0,
+      "zOrder": 4,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "hud_value_score",
+      "kind": "label",
+      "text": {
+        "en": "0",
+        "zh-CN": "0",
+        "zh-TW": "0",
+        "ja": "0",
+        "ko": "0"
+      },
+      "texture": "",
+      "rect": [
+        96.0,
+        14.0,
+        180.0,
+        24.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 12.0,
+      "zOrder": 4,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "hud_label_lives",
+      "kind": "label",
+      "text": {
+        "en": "Lives",
+        "zh-CN": "残机",
+        "zh-TW": "殘機",
+        "ja": "残機",
+        "ko": "목숨"
+      },
+      "texture": "",
+      "rect": [
+        24.0,
+        42.0,
+        120.0,
+        24.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 12.0,
+      "zOrder": 4,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "hud_bar_lives",
+      "kind": "bar",
+      "text": {
+        "en": "",
+        "zh-CN": "",
+        "zh-TW": "",
+        "ja": "",
+        "ko": ""
+      },
+      "texture": "",
+      "rect": [
+        24.0,
+        66.0,
+        160.0,
+        10.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 12.0,
+      "zOrder": 4,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.44999998807907104,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "hud_label_bombs",
+      "kind": "label",
+      "text": {
+        "en": "Bombs",
+        "zh-CN": "符卡",
+        "zh-TW": "符卡",
+        "ja": "スペルカード",
+        "ko": "폭탄"
+      },
+      "texture": "",
+      "rect": [
+        24.0,
+        86.0,
+        120.0,
+        24.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 12.0,
+      "zOrder": 4,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "hud_label_graze",
+      "kind": "label",
+      "text": {
+        "en": "Graze",
+        "zh-CN": "擦弹",
+        "zh-TW": "擦彈",
+        "ja": "グレイズ",
+        "ko": "그레이즈"
+      },
+      "texture": "",
+      "rect": [
+        24.0,
+        114.0,
+        120.0,
+        24.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 12.0,
+      "zOrder": 4,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "hud_bar_boss",
+      "kind": "bar",
+      "text": {
+        "en": "",
+        "zh-CN": "",
+        "zh-TW": "",
+        "ja": "",
+        "ko": ""
+      },
+      "texture": "",
+      "rect": [
+        240.0,
+        20.0,
+        480.0,
+        12.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 12.0,
+      "zOrder": 5,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.8500000238418579,
+        0.30000001192092896,
+        0.6499999761581421,
+        1.0
+      ]
+    }
+  ],
+  "autoAdvanceTicks": 0,
+  "nextScreen": "",
+  "skipAction": "none",
+  "fadeInTicks": 0.0,
+  "fadeOutTicks": 0.0,
+  "drawGameWorld": true
+}

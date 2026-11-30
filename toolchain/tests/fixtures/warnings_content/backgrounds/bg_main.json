@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "id": "bg_main",
+  "name": "Main Background",
+  "topColor": [0.05, 0.05, 0.1, 1.0],
+  "bottomColor": [0.1, 0.05, 0.2, 1.0],
+  "layers": []
+}

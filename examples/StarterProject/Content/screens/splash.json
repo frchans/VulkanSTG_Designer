@@ -1,0 +1,161 @@
+{
+  "formatVersion": 2,
+  "id": "splash",
+  "title": {
+    "en": "Splash",
+    "zh-CN": "启动画面",
+    "zh-TW": "啟動畫面",
+    "ja": "スプラッシュ",
+    "ko": "시작 화면"
+  },
+  "kind": "splash",
+  "background": "bg_night",
+  "music": "bgm_night",
+  "ambience": "",
+  "elements": [
+    {
+      "id": "splash_title",
+      "kind": "label",
+      "text": {
+        "en": "Starter Project",
+        "zh-CN": "Starter Project",
+        "zh-TW": "Starter Project",
+        "ja": "Starter Project",
+        "ko": "Starter Project"
+      },
+      "texture": "",
+      "rect": [
+        180.0,
+        220.0,
+        600.0,
+        90.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 42.0,
+      "zOrder": 1,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "splash_subtitle",
+      "kind": "label",
+      "text": {
+        "en": "A Vulkan STG Project",
+        "zh-CN": "一个 Vulkan STG 项目",
+        "zh-TW": "一個 Vulkan STG 專案",
+        "ja": "Vulkan STG プロジェクト",
+        "ko": "Vulkan STG 프로젝트"
+      },
+      "texture": "",
+      "rect": [
+        180.0,
+        320.0,
+        600.0,
+        40.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 16.0,
+      "zOrder": 2,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    },
+    {
+      "id": "splash_hint",
+      "kind": "label",
+      "text": {
+        "en": "Press Z / Enter",
+        "zh-CN": "按 Z / 回车键开始",
+        "zh-TW": "按 Z / Enter 鍵開始",
+        "ja": "Z / Enter キーで開始",
+        "ko": "Z / Enter 키로 시작"
+      },
+      "texture": "",
+      "rect": [
+        280.0,
+        600.0,
+        400.0,
+        40.0
+      ],
+      "rotation": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textColor": [
+        1.0,
+        0.9599999785423279,
+        0.8999999761581421,
+        0.949999988079071
+      ],
+      "fontId": "main_font",
+      "fontSize": 16.0,
+      "zOrder": 3,
+      "visible": true,
+      "action": "none",
+      "actionTarget": "",
+      "visibleFlag": "",
+      "name": "",
+      "value": 1.0,
+      "barColor": [
+        0.949999988079071,
+        0.3499999940395355,
+        0.550000011920929,
+        1.0
+      ]
+    }
+  ],
+  "autoAdvanceTicks": 180,
+  "nextScreen": "title",
+  "skipAction": "confirm",
+  "fadeInTicks": 30.0,
+  "fadeOutTicks": 20.0,
+  "drawGameWorld": false
+}

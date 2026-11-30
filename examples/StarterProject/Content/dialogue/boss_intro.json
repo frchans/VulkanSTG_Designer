@@ -1,0 +1,45 @@
+{
+  "formatVersion": 2,
+  "id": "boss_intro",
+  "name": {
+    "en": "Boss Intro",
+    "zh-CN": "Boss 登场",
+    "zh-TW": "Boss 登場",
+    "ja": "ボス登場",
+    "ko": "보스 등장"
+  },
+  "lines": [
+    {
+      "speaker": "The Night Empress",
+      "portrait": "portrait_boss",
+      "side": "right",
+      "text": {
+        "en": "You have come far, little shrine maiden. Now witness the nightfall!",
+        "zh-CN": "你走得够远了，小巫女。现在，见证夜幕降临吧！",
+        "zh-TW": "You have come far, little shrine maiden. Now witness the nightfall!",
+        "ja": "よくぞ参りました、小さな巫女よ。さあ、夜の訪れを目に焼き付けなさい！",
+        "ko": "You have come far, little shrine maiden. Now witness the nightfall!"
+      },
+      "duration": 0,
+      "fontId": "main_font",
+      "voiceId": "",
+      "expression": "angry"
+    },
+    {
+      "speaker": "Reimu",
+      "portrait": "portrait_player",
+      "side": "left",
+      "text": {
+        "en": "I'll be back at the shrine before sunrise.",
+        "zh-CN": "我会在日出前回到神社。",
+        "zh-TW": "I'll be back at the shrine before sunrise.",
+        "ja": "日の出までに神社へ戻るわ。",
+        "ko": "I'll be back at the shrine before sunrise."
+      },
+      "duration": 0,
+      "fontId": "main_font",
+      "voiceId": "",
+      "expression": "determined"
+    }
+  ]
+}

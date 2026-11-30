@@ -1,0 +1,25 @@
+{
+  "formatVersion": 1,
+  "id": "stage1",
+  "name": "Broken Stage",
+  "background": "missing_bg",
+  "length": 1800,
+  "playerSpawn": [480, 640],
+  "events": [
+    { "tick": 60, "type": "dialogue", "dialogue": "missing_dialogue" },
+    {
+      "tick": 120,
+      "type": "wave",
+      "wave": {
+        "sprite": "enemy_fairy",
+        "pattern": "missing_pattern",
+        "count": 5,
+        "spawnInterval": 24,
+        "hp": 30,
+        "path": "left_to_right",
+        "start": [80, 160]
+      }
+    },
+    { "tick": 1700, "type": "clear" }
+  ]
+}

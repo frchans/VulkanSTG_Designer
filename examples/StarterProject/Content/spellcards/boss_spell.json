@@ -1,0 +1,49 @@
+{
+  "formatVersion": 2,
+  "id": "boss_spell",
+  "name": {
+    "en": "Spell Card: Crimson Moon",
+    "zh-CN": "符卡：绯红之月",
+    "zh-TW": "符卡：緋紅之月",
+    "ja": "スペルカード：緋色の月",
+    "ko": "스펠 카드: 진홍의 달"
+  },
+  "owner": {
+    "en": "The Night Empress",
+    "zh-CN": "夜之女皇",
+    "zh-TW": "夜之女皇",
+    "ja": "夜の女帝",
+    "ko": "밤의 여제"
+  },
+  "characterId": "boss",
+  "patternId": "pattern_boss",
+  "durationTicks": 1200,
+  "hp": 800,
+  "bonus": 2000000,
+  "timeOut": false,
+  "backgroundTexture": "",
+  "backgroundTint": [
+    0.4000000059604645,
+    0.20000000298023224,
+    0.699999988079071,
+    0.550000011920929
+  ],
+  "portraitExpression": "angry",
+  "effectKind": "flash",
+  "flashStrength": 0.800000011920929,
+  "flashTicks": 30,
+  "shakeStrength": 6.0,
+  "shakeTicks": 40,
+  "tint": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "tintAlpha": 0.0,
+  "slowdownTicks": 0,
+  "overlayTexture": "",
+  "startSfx": "sfx_shot",
+  "declareVoice": "",
+  "bgmStyle": "spell"
+}

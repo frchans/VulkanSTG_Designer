@@ -1,0 +1,34 @@
+{
+  "formatVersion": 2,
+  "id": "starter_project",
+  "title": {
+    "en": "Starter Project",
+    "zh-CN": "Starter Project",
+    "zh-TW": "Starter Project",
+    "ja": "Starter Project",
+    "ko": "Starter Project"
+  },
+  "logicalWidth": 960,
+  "logicalHeight": 720,
+  "tickRate": 60,
+  "defaultLocale": "en",
+  "locales": [
+    "en",
+    "zh-CN",
+    "zh-TW",
+    "ja",
+    "ko"
+  ],
+  "splashScreen": "splash",
+  "titleScreen": "title",
+  "story": "main_story",
+  "startupStage": "stage_01",
+  "gameConfig": "default",
+  "characters": [
+    "player",
+    "boss"
+  ],
+  "stages": [
+    "stage_01"
+  ]
+}

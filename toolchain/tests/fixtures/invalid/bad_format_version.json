@@ -1,0 +1,10 @@
+{
+  "formatVersion": 3,
+  "id": "bad_format",
+  "title": "Wrong Version",
+  "logicalWidth": 960,
+  "logicalHeight": 720,
+  "tickRate": 60,
+  "characters": [],
+  "stages": []
+}

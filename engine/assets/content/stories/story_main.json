@@ -1,0 +1,174 @@
+{
+  "formatVersion": 2,
+  "id": "story_main",
+  "title": {
+    "en": "The Scarlet Mist",
+    "ja": "緋色の霧",
+    "ko": "스칼렛 안개",
+    "zh-CN": "绯红之雾",
+    "zh-TW": "緋紅之霧"
+  },
+  "startScene": "scene_intro",
+  "scenes": [
+    {
+      "id": "scene_intro",
+      "name": {
+        "en": "Prologue",
+        "ja": "プロローグ",
+        "ko": "프롤로그",
+        "zh-CN": "序章",
+        "zh-TW": "序章"
+      },
+      "backgroundId": "bg_forest",
+      "musicId": "bgm_stage1",
+      "nodes": [
+        {
+          "kind": "line",
+          "speakerId": "reimu",
+          "expression": "normal",
+          "side": "left",
+          "text": {
+            "en": "The scarlet mist will not clear by itself.",
+            "ja": "緋色の霧はひとりでに晴れはしない。",
+            "ko": "스칼렛 안개는 스스로 걷히지 않아.",
+            "zh-CN": "绯红的雾气不会自己散去的。",
+            "zh-TW": "緋紅的霧氣不會自己散去的。"
+          },
+          "fontId": "font_ui",
+          "autoAdvanceTicks": 150,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "",
+          "waitTicks": 30
+        },
+        {
+          "kind": "line",
+          "speakerId": "remilia",
+          "expression": "smile",
+          "side": "right",
+          "text": {
+            "en": "Then let us have a little game, shrine maiden.",
+            "ja": "ならば小さな遊戯を楽しみましょう、巫女さん。",
+            "ko": "그럼 작은 놀이를 즐겨 보자꾸나, 무녀.",
+            "zh-CN": "那就来玩个小游戏吧，巫女。",
+            "zh-TW": "那就來玩個小遊戲吧，巫女。"
+          },
+          "fontId": "font_ui",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "",
+          "waitTicks": 30
+        },
+        {
+          "kind": "choice",
+          "speakerId": "",
+          "expression": "",
+          "side": "center",
+          "text": {
+            "en": "What will you do?",
+            "ja": "どうする？",
+            "ko": "어떻게 할까?",
+            "zh-CN": "你会怎么做？",
+            "zh-TW": "你會怎麼做？"
+          },
+          "fontId": "font_ui",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [
+            {
+              "text": {
+                "en": "Accept the challenge",
+                "ja": "挑戦を受ける",
+                "ko": "도전을 받아들인다",
+                "zh-CN": "接受挑战",
+                "zh-TW": "接受挑戰"
+              },
+              "targetScene": "scene_intro",
+              "setFlag": "chose_fight",
+              "requireFlag": ""
+            },
+            {
+              "text": {
+                "en": "Walk away",
+                "ja": "立ち去る",
+                "ko": "돌아선다",
+                "zh-CN": "转身离开",
+                "zh-TW": "轉身離開"
+              },
+              "targetScene": "scene_intro",
+              "setFlag": "chose_retreat",
+              "requireFlag": ""
+            }
+          ],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "",
+          "waitTicks": 30
+        },
+        {
+          "kind": "ending",
+          "speakerId": "",
+          "expression": "",
+          "side": "center",
+          "text": {},
+          "fontId": "",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "ending_good",
+          "waitTicks": 30
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "ending_good",
+      "title": {
+        "en": "A Scarlet Dawn",
+        "ja": "緋色の夜明け",
+        "ko": "스칼렛 새벽",
+        "zh-CN": "绯红黎明",
+        "zh-TW": "緋紅黎明"
+      },
+      "description": {
+        "en": "The mist fades and the forest breathes again.",
+        "ja": "霧は晴れ、森は再び息をする。",
+        "ko": "안개가 걷히고 숲이 다시 숨을 쉰다.",
+        "zh-CN": "雾气散去，森林重新呼吸。",
+        "zh-TW": "霧氣散去，森林重新呼吸。"
+      },
+      "condition": "",
+      "sceneId": "",
+      "screenId": "",
+      "musicId": "bgm_stage1",
+      "backgroundId": "bg_forest",
+      "imageTexture": "",
+      "trueEnding": false,
+      "sortOrder": 1
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "id": "stage1",
+  "name": "Scarlet Forest",
+  "background": "bg_forest",
+  "length": 1800,
+  "playerSpawn": [480, 640],
+  "events": [
+    { "tick": 60, "type": "dialogue", "dialogue": "intro" },
+    {
+      "tick": 120,
+      "type": "wave",
+      "wave": {
+        "sprite": "enemy_fairy",
+        "pattern": "pattern_basic",
+        "count": 5,
+        "spawnInterval": 24,
+        "hp": 30,
+        "path": "left_to_right",
+        "start": [80, 160],
+        "dropItem": "point"
+      }
+    },
+    { "tick": 1700, "type": "clear" }
+  ]
+}

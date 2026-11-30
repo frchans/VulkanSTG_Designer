@@ -1,0 +1,217 @@
+{
+  "formatVersion": 2,
+  "id": "stage1",
+  "name": {
+    "en": "Scarlet Forest",
+    "ja": "緋色の森",
+    "ko": "스칼렛 숲",
+    "zh-CN": "绯红森林",
+    "zh-TW": "緋紅森林"
+  },
+  "background": "bg_forest",
+  "music": "bgm_stage1",
+  "bossMusic": "bgm_boss",
+  "bgmStyle": "calm",
+  "length": 5400,
+  "playerSpawn": [
+    480.0,
+    640.0
+  ],
+  "storyScene": "stage1_intro",
+  "endingId": "ending_good",
+  "events": [
+    {
+      "tick": 60,
+      "type": "dialogue",
+      "dialogue": "stage1_intro"
+    },
+    {
+      "tick": 120,
+      "type": "wave",
+      "wave": {
+        "sprite": "enemy_fairy",
+        "pattern": "aimed_basic",
+        "count": 5,
+        "spawnInterval": 24,
+        "hp": 30,
+        "path": "left_to_right",
+        "start": [
+          80.0,
+          160.0
+        ],
+        "end": [
+          880.0,
+          160.0
+        ],
+        "speed": 1.6,
+        "dropItem": "point",
+        "music": "bgm_stage1",
+        "sfx": ""
+      }
+    },
+    {
+      "tick": 420,
+      "type": "wave",
+      "wave": {
+        "sprite": "enemy_fairy",
+        "pattern": "aimed_basic",
+        "count": 5,
+        "spawnInterval": 20,
+        "hp": 36,
+        "path": "right_to_left",
+        "start": [
+          880.0,
+          200.0
+        ],
+        "end": [
+          80.0,
+          200.0
+        ],
+        "speed": 1.7,
+        "dropItem": "power",
+        "music": "bgm_stage1",
+        "sfx": ""
+      }
+    },
+    {
+      "tick": 720,
+      "type": "wave",
+      "wave": {
+        "sprite": "enemy_fairy",
+        "pattern": "spiral_orbs",
+        "count": 3,
+        "spawnInterval": 30,
+        "hp": 60,
+        "path": "sine_left",
+        "start": [
+          880.0,
+          260.0
+        ],
+        "end": [
+          80.0,
+          300.0
+        ],
+        "speed": 1.4,
+        "dropItem": "point",
+        "music": "",
+        "sfx": ""
+      }
+    },
+    {
+      "tick": 1100,
+      "type": "wave",
+      "wave": {
+        "sprite": "enemy_fairy",
+        "pattern": "aimed_basic",
+        "count": 6,
+        "spawnInterval": 16,
+        "hp": 40,
+        "path": "top_center",
+        "start": [
+          480.0,
+          -40.0
+        ],
+        "end": [
+          480.0,
+          240.0
+        ],
+        "speed": 1.8,
+        "dropItem": "point",
+        "music": "",
+        "sfx": ""
+      }
+    },
+    {
+      "tick": 1500,
+      "type": "wave",
+      "wave": {
+        "sprite": "enemy_fairy",
+        "pattern": "spiral_orbs",
+        "count": 4,
+        "spawnInterval": 26,
+        "hp": 80,
+        "path": "left_to_right",
+        "start": [
+          -40.0,
+          200.0
+        ],
+        "end": [
+          880.0,
+          240.0
+        ],
+        "speed": 1.5,
+        "dropItem": "power",
+        "music": "bgm_stage1",
+        "sfx": "sfx_hit"
+      }
+    },
+    {
+      "tick": 2400,
+      "type": "boss",
+      "boss": {
+        "characterId": "remilia",
+        "sprite": "boss_remilia",
+        "name": {
+          "en": "Remilia",
+          "ja": "レミリア",
+          "ko": "레밀리아",
+          "zh-CN": "蕾米莉亚",
+          "zh-TW": "蕾米莉亞"
+        },
+        "hp": 3000,
+        "dialogue": "boss_intro",
+        "enter": [
+          480.0,
+          180.0
+        ],
+        "music": "bgm_boss",
+        "bgmStyle": "boss",
+        "phases": [
+          {
+            "hp": 1000,
+            "duration": 1200,
+            "pattern": "spiral_orbs",
+            "spellCard": "",
+            "label": {
+              "en": "Non-spell",
+              "ja": "非スペル",
+              "ko": "비스펠",
+              "zh-CN": "非符卡",
+              "zh-TW": "非符卡"
+            }
+          },
+          {
+            "hp": 1200,
+            "duration": 1500,
+            "pattern": "arrow_storm",
+            "spellCard": "spell_starfall",
+            "label": {
+              "en": "Scarlet Sign \"Starfall\"",
+              "ja": "紅符「スターフォール」",
+              "ko": "홍부「스타폴」",
+              "zh-CN": "红符「星落」",
+              "zh-TW": "紅符「星落」"
+            }
+          },
+          {
+            "hp": 800,
+            "duration": 1800,
+            "pattern": "finale",
+            "spellCard": "",
+            "label": {
+              "en": "Finale",
+              "ja": "終曲",
+              "ko": "피날레",
+              "zh-CN": "终曲",
+              "zh-TW": "終曲"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tick": 5200,
+      "type": "clear"
+    }
+  ]
+}

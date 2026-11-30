@@ -1,0 +1,308 @@
+{
+  "formatVersion": 2,
+  "id": "main_story",
+  "title": {
+    "en": "Main Story",
+    "zh-CN": "主线故事",
+    "zh-TW": "主線故事",
+    "ja": "メインストーリー",
+    "ko": "메인 스토리"
+  },
+  "startScene": "prologue",
+  "scenes": [
+    {
+      "id": "prologue",
+      "name": {
+        "en": "Prologue",
+        "zh-CN": "序章",
+        "zh-TW": "序章",
+        "ja": "プロローグ",
+        "ko": "프롤로그"
+      },
+      "backgroundId": "bg_night",
+      "musicId": "bgm_night",
+      "nodes": [
+        {
+          "kind": "line",
+          "speakerId": "",
+          "expression": "normal",
+          "side": "center",
+          "text": {
+            "en": "The shrine is quiet tonight. Too quiet...",
+            "zh-CN": "今晚的神社很安静。安静得有些异常……",
+            "zh-TW": "The shrine is quiet tonight. Too quiet...",
+            "ja": "今夜の神社は静かだ。静かすぎる……",
+            "ko": "The shrine is quiet tonight. Too quiet..."
+          },
+          "fontId": "main_font",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "",
+          "waitTicks": 30
+        },
+        {
+          "kind": "line",
+          "speakerId": "player",
+          "expression": "determined",
+          "side": "left",
+          "text": {
+            "en": "Something is gathering over the old well.",
+            "zh-CN": "古井之上，有什么东西正在聚集。",
+            "zh-TW": "Something is gathering over the old well.",
+            "ja": "古い井戸の上に、何かが集まっている。",
+            "ko": "Something is gathering over the old well."
+          },
+          "fontId": "main_font",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "",
+          "waitTicks": 30
+        },
+        {
+          "kind": "line",
+          "speakerId": "boss",
+          "expression": "angry",
+          "side": "right",
+          "text": {
+            "en": "Come, shrine maiden. Let us settle this under the crimson moon.",
+            "zh-CN": "来吧，巫女。就在这绯红之月下做个了断。",
+            "zh-TW": "Come, shrine maiden. Let us settle this under the crimson moon.",
+            "ja": "来なさい、巫女。緋色の月の下で決着をつけましょう。",
+            "ko": "Come, shrine maiden. Let us settle this under the crimson moon."
+          },
+          "fontId": "main_font",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "",
+          "waitTicks": 30
+        },
+        {
+          "kind": "jump",
+          "speakerId": "",
+          "expression": "normal",
+          "side": "center",
+          "text": {
+            "en": "",
+            "zh-CN": "",
+            "zh-TW": "",
+            "ja": "",
+            "ko": ""
+          },
+          "fontId": "main_font",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "departure",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "",
+          "waitTicks": 30
+        }
+      ]
+    },
+    {
+      "id": "departure",
+      "name": {
+        "en": "Departure",
+        "zh-CN": "出发",
+        "zh-TW": "出發",
+        "ja": "出発",
+        "ko": "출발"
+      },
+      "backgroundId": "bg_night",
+      "musicId": "bgm_battle",
+      "nodes": [
+        {
+          "kind": "line",
+          "speakerId": "player",
+          "expression": "determined",
+          "side": "left",
+          "text": {
+            "en": "Here I go. The night ends now!",
+            "zh-CN": "出发吧。就在今夜做个了结！",
+            "zh-TW": "Here I go. The night ends now!",
+            "ja": "行くわよ。今夜で終わりにする！",
+            "ko": "Here I go. The night ends now!"
+          },
+          "fontId": "main_font",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "",
+          "waitTicks": 30
+        },
+        {
+          "kind": "end",
+          "speakerId": "",
+          "expression": "normal",
+          "side": "center",
+          "text": {
+            "en": "",
+            "zh-CN": "",
+            "zh-TW": "",
+            "ja": "",
+            "ko": ""
+          },
+          "fontId": "main_font",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "",
+          "waitTicks": 30
+        }
+      ]
+    },
+    {
+      "id": "epilogue",
+      "name": {
+        "en": "Epilogue",
+        "zh-CN": "终章",
+        "zh-TW": "終章",
+        "ja": "エピローグ",
+        "ko": "에필로그"
+      },
+      "backgroundId": "bg_night",
+      "musicId": "bgm_night",
+      "nodes": [
+        {
+          "kind": "line",
+          "speakerId": "",
+          "expression": "normal",
+          "side": "center",
+          "text": {
+            "en": "The crimson moon fades. Dawn breaks over the shrine.",
+            "zh-CN": "绯红之月褪去，黎明照亮了神社。",
+            "zh-TW": "The crimson moon fades. Dawn breaks over the shrine.",
+            "ja": "緋色の月が消え、夜明けが神社を照らす。",
+            "ko": "The crimson moon fades. Dawn breaks over the shrine."
+          },
+          "fontId": "main_font",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "",
+          "waitTicks": 30
+        },
+        {
+          "kind": "line",
+          "speakerId": "player",
+          "expression": "determined",
+          "side": "left",
+          "text": {
+            "en": "Next time, I'll finish this before dawn.",
+            "zh-CN": "下次，我会在天亮之前解决。",
+            "zh-TW": "Next time, I'll finish this before dawn.",
+            "ja": "次は夜明け前に終わらせるわ。",
+            "ko": "Next time, I'll finish this before dawn."
+          },
+          "fontId": "main_font",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "",
+          "waitTicks": 30
+        },
+        {
+          "kind": "ending",
+          "speakerId": "",
+          "expression": "normal",
+          "side": "center",
+          "text": {
+            "en": "",
+            "zh-CN": "",
+            "zh-TW": "",
+            "ja": "",
+            "ko": ""
+          },
+          "fontId": "main_font",
+          "autoAdvanceTicks": 0,
+          "voiceId": "",
+          "backgroundId": "",
+          "musicId": "",
+          "effectId": "",
+          "choices": [],
+          "targetScene": "",
+          "setFlag": "",
+          "requireFlag": "",
+          "endingId": "ending_clear",
+          "waitTicks": 30
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "ending_clear",
+      "title": {
+        "en": "Dawn After the Night",
+        "zh-CN": "夜明之后",
+        "zh-TW": "夜明之後",
+        "ja": "夜明けの後",
+        "ko": "밤이 지난 새벽"
+      },
+      "description": {
+        "en": "The night ends and the shrine returns to peace. Thank you for playing!",
+        "zh-CN": "长夜结束，神社恢复了平静。感谢游玩！",
+        "zh-TW": "長夜結束，神社恢復了平靜。感謝遊玩！",
+        "ja": "夜が終わり、神社に平和が戻った。プレイありがとうございました！",
+        "ko": "밤이 끝나고 신사에 평화가 돌아왔습니다. 플레이해 주셔서 감사합니다!"
+      },
+      "condition": "",
+      "sceneId": "epilogue",
+      "screenId": "ending",
+      "musicId": "bgm_night",
+      "backgroundId": "bg_night",
+      "imageTexture": "",
+      "trueEnding": true,
+      "sortOrder": 0
+    }
+  ]
+}

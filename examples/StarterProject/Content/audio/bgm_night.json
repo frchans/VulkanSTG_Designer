@@ -1,0 +1,22 @@
+{
+  "formatVersion": 2,
+  "id": "bgm_night",
+  "title": {
+    "en": "Night Shrine",
+    "zh-CN": "夜色神社",
+    "zh-TW": "Night Shrine",
+    "ja": "夜の神社",
+    "ko": "Night Shrine"
+  },
+  "path": "audio/bgm/night_theme.wav",
+  "category": "music",
+  "volume": 0.800000011920929,
+  "loop": true,
+  "fadeInTicks": 30.0,
+  "fadeOutTicks": 30.0,
+  "styleTags": [
+    "calm"
+  ],
+  "loopStartTick": 0,
+  "durationTicks": 0
+}

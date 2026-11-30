@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "projectId": "93f7b172-a206-4c0a-ad52-45e2ce7dddbd",
+  "name": {
+    "en": "Starter Project",
+    "zh-CN": "Starter Project",
+    "zh-TW": "Starter Project",
+    "ja": "Starter Project",
+    "ko": "Starter Project"
+  },
+  "engineVersion": "2.0.0",
+  "contentRoot": "Content",
+  "sourceRoot": "Source",
+  "buildRoot": "Builds",
+  "cacheRoot": "Cache",
+  "enginePath": "../../engine",
+  "vendoredEngine": false,
+  "defaultLocale": "en",
+  "locales": [
+    "en",
+    "zh-CN",
+    "zh-TW",
+    "ja",
+    "ko"
+  ],
+  "gameManifest": "Content/game.json",
+  "buildPreset": "release"
+}

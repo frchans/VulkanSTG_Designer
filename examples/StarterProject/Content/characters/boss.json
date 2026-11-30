@@ -1,0 +1,68 @@
+{
+  "formatVersion": 2,
+  "id": "boss",
+  "name": {
+    "en": "The Night Empress",
+    "zh-CN": "夜之女皇",
+    "zh-TW": "夜之女皇",
+    "ja": "夜の女帝",
+    "ko": "밤의 여제"
+  },
+  "role": "boss",
+  "sprite": "boss_night",
+  "focusSprite": "boss_night",
+  "speed": 0.0,
+  "focusSpeed": 0.0,
+  "hitbox": 3.0,
+  "lives": 1,
+  "bombs": 0,
+  "defaultFont": "main_font",
+  "nameColor": [
+    0.8999999761581421,
+    0.6000000238418579,
+    1.0,
+    1.0
+  ],
+  "portraits": [
+    {
+      "id": "normal",
+      "label": {
+        "en": "Calm",
+        "zh-CN": "平静",
+        "zh-TW": "Calm",
+        "ja": "平静",
+        "ko": "Calm"
+      },
+      "texture": "portrait_boss",
+      "frames": [],
+      "loop": false,
+      "scale": 1.0,
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "anchorX": 0.5,
+      "anchorY": 1.0
+    },
+    {
+      "id": "angry",
+      "label": {
+        "en": "Angry",
+        "zh-CN": "愤怒",
+        "zh-TW": "Angry",
+        "ja": "激怒",
+        "ko": "Angry"
+      },
+      "texture": "portrait_boss",
+      "frames": [],
+      "loop": false,
+      "scale": 1.0,
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "anchorX": 0.5,
+      "anchorY": 1.0
+    }
+  ]
+}
