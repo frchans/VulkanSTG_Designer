@@ -17,45 +17,60 @@ class QLineEdit;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class AssetDatabase;
+    class LanguageManager;
 
-class AssetDatabase;
-class LanguageManager;
+    class ProjectPanel : public QWidget
+    {
+        Q_OBJECT
 
-class ProjectPanel : public QWidget {
-    Q_OBJECT
+    public:
+        ProjectPanel(LanguageManager *i18n, AssetDatabase *assets, QWidget *parent = nullptr);
 
-public:
-    ProjectPanel(LanguageManager* i18n, AssetDatabase* assets, QWidget* parent = nullptr);
+        void setAssets(AssetDatabase *assets);
 
-    void setAssets(AssetDatabase* assets);
-    void refresh();
-    void retranslate();
-    void expandAll();
-    void selectDocument(vstg::data::DocumentType type, const QString& id);
+        void refresh();
 
-signals:
-    void documentActivated(vstg::data::DocumentType type, const QString& id);
-    void createDocumentRequested(vstg::data::DocumentType type);
-    void deleteDocumentRequested(vstg::data::DocumentType type, const QString& id);
-    void duplicateDocumentRequested(vstg::data::DocumentType type, const QString& id);
-    void importRequested(const QString& kind);  // "texture", "audio", "font"
-    void copyIdRequested(const QString& id);
-    void documentRenamed(vstg::data::DocumentType type, const QString& oldId,
-                         const QString& newId);
+        void retranslate();
 
-private:
-    void rebuildTree();
-    void filter(const QString& text);
-    void showContextMenu(const QPoint& position);
-    void renameDocument(vstg::data::DocumentType type, const QString& id);
-    [[nodiscard]] QString typeLabel(vstg::data::DocumentType type) const;
+        void expandAll();
 
-    LanguageManager* i18n_{nullptr};
-    AssetDatabase* assets_{nullptr};
-    QLineEdit* search_{nullptr};
-    QTreeWidget* tree_{nullptr};
-    QString lastFilter_;
-};
+        void selectDocument(vstg::data::DocumentType type, const QString &id);
 
+        signals:
+
+
+        void documentActivated(vstg::data::DocumentType type, const QString &id);
+
+        void createDocumentRequested(vstg::data::DocumentType type);
+
+        void deleteDocumentRequested(vstg::data::DocumentType type, const QString &id);
+
+        void duplicateDocumentRequested(vstg::data::DocumentType type, const QString &id);
+
+        void importRequested(const QString &kind); // "texture", "audio", "font"
+        void copyIdRequested(const QString &id);
+
+        void documentRenamed(vstg::data::DocumentType type, const QString &oldId,
+                             const QString &newId);
+
+    private:
+        void rebuildTree();
+
+        void filter(const QString &text);
+
+        void showContextMenu(const QPoint &position);
+
+        void renameDocument(vstg::data::DocumentType type, const QString &id);
+
+        [[nodiscard]] QString typeLabel(vstg::data::DocumentType type) const;
+
+        LanguageManager *i18n_{nullptr};
+        AssetDatabase *assets_{nullptr};
+        QLineEdit *search_{nullptr};
+        QTreeWidget *tree_{nullptr};
+        QString lastFilter_;
+    };
 } // namespace vstg::designer

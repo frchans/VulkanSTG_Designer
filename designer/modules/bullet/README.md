@@ -8,21 +8,21 @@ shell through `createBulletModule()` in `BulletModule.hpp`.
 
 ## Layout
 
-| File | Responsibility |
-| --- | --- |
-| `BulletModule.*` | module shell: document browser wiring, open/create/clone/delete, dirty state, save, actions, retranslate, preview scene ownership |
-| `BulletDocumentPanel.*` | left-hand type combo + document list + New/Clone/Delete |
-| `MathMotionEditor.*` | **core requirement**: plain-expression and LaTeX authoring for the six `BulletMotion` slots, live validation, curve plot, C++ output, presets, self-test |
-| `CurvePlot.*` | custom-painted sampled-curve widget (auto Y scale, tick grid, error state) |
-| `ShapeEditor.*` | `BulletShape` kind/texture/colour/outline/hull + mathexpr hull generator + texture import |
-| `LaserEditor.*` | `LaserSpec` fields + warmup/active/cooldown lifecycle strip + motion reference |
-| `AdvancedBulletEditor.*` | `AdvancedBulletSpec` fields (aim, lead, fan, split) |
-| `SpellCardEditor.*` | `SpellCard` fields (card data, background/portrait, effect parameters, audio) |
-| `BulletPreviewScene.*` | the single `PreviewScene`; switches engine `BulletPreview` modes (shape/motion/laser/spellcard) and runs the module's own advanced-bullet simulation |
-| `AdvancedBulletSim.*` | deterministic advanced-bullet simulation (aim/lead/fan/accel/angular velocity/lifetime/split), seek-replayable |
-| `LocalizedTextEdit.*` | compact per-locale `LocalizedText` editor (five shipped locales) |
-| `TexturePicker.*` | project texture combo + `Import texture…` (calls `Project::importTexture`, refreshes the asset index and canvas) |
-| `BulletEditorSupport.*` | shared editor host (services/callbacks), `BulletUi` i18n binder, reference-combo/colour helpers |
+| File                     | Responsibility                                                                                                                                           |
+|--------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `BulletModule.*`         | module shell: document browser wiring, open/create/clone/delete, dirty state, save, actions, retranslate, preview scene ownership                        |
+| `BulletDocumentPanel.*`  | left-hand type combo + document list + New/Clone/Delete                                                                                                  |
+| `MathMotionEditor.*`     | **core requirement**: plain-expression and LaTeX authoring for the six `BulletMotion` slots, live validation, curve plot, C++ output, presets, self-test |
+| `CurvePlot.*`            | custom-painted sampled-curve widget (auto Y scale, tick grid, error state)                                                                               |
+| `ShapeEditor.*`          | `BulletShape` kind/texture/colour/outline/hull + mathexpr hull generator + texture import                                                                |
+| `LaserEditor.*`          | `LaserSpec` fields + warmup/active/cooldown lifecycle strip + motion reference                                                                           |
+| `AdvancedBulletEditor.*` | `AdvancedBulletSpec` fields (aim, lead, fan, split)                                                                                                      |
+| `SpellCardEditor.*`      | `SpellCard` fields (card data, background/portrait, effect parameters, audio)                                                                            |
+| `BulletPreviewScene.*`   | the single `PreviewScene`; switches engine `BulletPreview` modes (shape/motion/laser/spellcard) and runs the module's own advanced-bullet simulation     |
+| `AdvancedBulletSim.*`    | deterministic advanced-bullet simulation (aim/lead/fan/accel/angular velocity/lifetime/split), seek-replayable                                           |
+| `LocalizedTextEdit.*`    | compact per-locale `LocalizedText` editor (five shipped locales)                                                                                         |
+| `TexturePicker.*`        | project texture combo + `Import texture…` (calls `Project::importTexture`, refreshes the asset index and canvas)                                         |
+| `BulletEditorSupport.*`  | shared editor host (services/callbacks), `BulletUi` i18n binder, reference-combo/colour helpers                                                          |
 
 ## Math and LaTeX authoring
 
@@ -67,8 +67,8 @@ document:
   `splitCount` bullets with `splitShapeId`/`splitSpeed`/`splitSpread`.
   `seek()` replays from tick 0, so scrubbing is deterministic.
 
-The inspector's **Preview sandbox** section controls target enabled, player
-(target) position, enemy (source) position, a moving-target toggle that makes
+The inspector's **Preview sandbox** section controls target enabled, player (target) position, enemy (source) position,
+a moving-target toggle that makes
 `PlayerLead` visible, grid and motion trails. Edits reload the preview
 immediately and force a canvas frame (`CanvasManager::seekToTick`).
 

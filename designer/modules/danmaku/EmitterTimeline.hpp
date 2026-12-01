@@ -18,37 +18,41 @@
 
 class QPushButton;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class DanmakuModule;
+    class ThemeManager;
+    class TimelineWidget;
 
-class DanmakuModule;
-class ThemeManager;
-class TimelineWidget;
+    class EmitterTimelinePanel final : public QWidget
+    {
+        Q_OBJECT
 
-class EmitterTimelinePanel final : public QWidget {
-    Q_OBJECT
+    public:
+        explicit EmitterTimelinePanel(DanmakuModule *module, ThemeManager *theme,
+                                      QWidget *parent = nullptr);
 
-public:
-    explicit EmitterTimelinePanel(DanmakuModule* module, ThemeManager* theme,
-                                  QWidget* parent = nullptr);
+        void rebuild();
 
-    void rebuild();
-    void retranslate();
-    void setPlayhead(int tick);
+        void retranslate();
 
-private:
-    void createUi();
-    void showContextMenu(int eventId, const QPoint& globalPos);
-    void updateCommandEnabled();
+        void setPlayhead(int tick);
 
-    DanmakuModule* module_{nullptr};
-    ThemeManager* theme_{nullptr};
-    TimelineModel model_{};
-    TimelineWidget* view_{nullptr};
-    QPushButton* addButton_{nullptr};
-    QPushButton* cloneButton_{nullptr};
-    QPushButton* removeButton_{nullptr};
-    QPushButton* upButton_{nullptr};
-    QPushButton* downButton_{nullptr};
-};
+    private:
+        void createUi();
 
+        void showContextMenu(int eventId, const QPoint &globalPos);
+
+        void updateCommandEnabled();
+
+        DanmakuModule *module_{nullptr};
+        ThemeManager *theme_{nullptr};
+        TimelineModel model_{};
+        TimelineWidget *view_{nullptr};
+        QPushButton *addButton_{nullptr};
+        QPushButton *cloneButton_{nullptr};
+        QPushButton *removeButton_{nullptr};
+        QPushButton *upButton_{nullptr};
+        QPushButton *downButton_{nullptr};
+    };
 } // namespace vstg::designer

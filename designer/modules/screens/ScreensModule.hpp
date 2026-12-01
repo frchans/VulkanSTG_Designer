@@ -32,101 +32,139 @@ class QTimer;
 class QUndoStack;
 class QWidget;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class ScreenElementPanel;
+    class ScreenListPanel;
+    class ScreenPreviewScene;
+    class ScreenPropertiesPanel;
 
-class ScreenElementPanel;
-class ScreenListPanel;
-class ScreenPreviewScene;
-class ScreenPropertiesPanel;
+    [[nodiscard]] std::unique_ptr<EditorModule> createScreensModule();
 
-[[nodiscard]] std::unique_ptr<EditorModule> createScreensModule();
+    class ScreensModule final : public EditorModule
+    {
+        Q_OBJECT
 
-class ScreensModule final : public EditorModule {
-    Q_OBJECT
+    public:
+        explicit ScreensModule(QObject *parent = nullptr);
 
-public:
-    explicit ScreensModule(QObject* parent = nullptr);
-    ~ScreensModule() override;
+        ~ScreensModule() override;
 
-    // Identity
-    [[nodiscard]] QString id() const override;
-    [[nodiscard]] QString titleKey() const override;
-    [[nodiscard]] QString iconText() const override;
-    [[nodiscard]] int order() const override;
-    [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
+        // Identity
+        [[nodiscard]] QString id() const override;
 
-    // Lifecycle
-    void initialize(EditorContext& context) override;
-    void retranslate() override;
+        [[nodiscard]] QString titleKey() const override;
 
-    // Documents
-    bool openDocument(vstg::data::DocumentType type, const QString& id) override;
+        [[nodiscard]] QString iconText() const override;
 
-    // Docks
-    QWidget* inspectorWidget() override;
-    QWidget* extraPanelWidget() override;
-    [[nodiscard]] QString inspectorTitleKey() const override;
-    [[nodiscard]] QString extraPanelTitleKey() const override;
+        [[nodiscard]] int order() const override;
 
-    // Actions / preview
-    QList<QAction*> moduleActions() override;
-    PreviewScene* previewScene() override;
+        [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
 
-    // Activation / project
-    void onActivated() override;
-    void onDeactivated() override;
-    void onProjectOpened() override;
-    void onProjectClosed() override;
+        // Lifecycle
+        void initialize(EditorContext &context) override;
 
-    // Dirty state
-    [[nodiscard]] bool hasUnsavedChanges() const override;
-    bool saveCurrentDocument(QString* error = nullptr) override;
-    [[nodiscard]] QString currentDocumentName() const override;
+        void retranslate() override;
 
-private:
-    void ensureWidgets();
-    void wireWidgets();
-    void defineActions();
-    [[nodiscard]] bool ensureActiveForEdit();
-    void refreshProjectState();
-    void openScreen(const QString& id);
-    void clearCurrent();
-    void markDirty(bool structural);
-    void scheduleListLabelRefresh();
-    void applyLogicalSize();
-    // Canvas direct manipulation.
-    void onCanvasElementPicked(int index);
-    void onCanvasElementDoubleClicked(int index);
-    void onCanvasElementDragCommitted(int index, const vstg::Rect& beforeRect);
-    void bindUndoActions();
-    void unbindUndoActions();
-    void applyScreenSnapshot(const QString& id, const vstg::data::ScreenSpec& snapshot);
-    void pushScreenSnapshot(const QString& text, const vstg::data::ScreenSpec& before,
-                            const vstg::data::ScreenSpec& after);
-    [[nodiscard]] vstg::data::ScreenSpec* currentScreenDoc();
-    [[nodiscard]] QSize logicalSize() const;
-    [[nodiscard]] QString preferredScreenId() const;
-    void registerOpenDocument(const QString& id);
-    void loadSettings();
-    void saveSettings();
-    void updateStatus(const QString& message);
+        // Documents
+        bool openDocument(vstg::data::DocumentType type, const QString &id) override;
 
-    Project* project_{nullptr};
-    QString currentId_{};
-    QSet<QString> dirtyIds_{};
-    QList<QAction*> actions_{};
+        // Docks
+        QWidget *inspectorWidget() override;
 
-    QSplitter* inspectorPage_{nullptr};
-    ScreenListPanel* listPanel_{nullptr};
-    ScreenPropertiesPanel* propertiesPanel_{nullptr};
-    ScreenElementPanel* elementPanel_{nullptr};
-    std::unique_ptr<ScreenPreviewScene> preview_;
-    QTimer* labelRefreshTimer_{nullptr};
-    QUndoStack* undoStack_{nullptr};
-    QMetaObject::Connection undoConnection_{};
-    QMetaObject::Connection redoConnection_{};
-    bool active_{false};
-    bool initialized_{false};
-};
+        QWidget *extraPanelWidget() override;
 
+        [[nodiscard]] QString inspectorTitleKey() const override;
+
+        [[nodiscard]] QString extraPanelTitleKey() const override;
+
+        // Actions / preview
+        QList<QAction *> moduleActions() override;
+
+        PreviewScene *previewScene() override;
+
+        // Activation / project
+        void onActivated() override;
+
+        void onDeactivated() override;
+
+        void onProjectOpened() override;
+
+        void onProjectClosed() override;
+
+        // Dirty state
+        [[nodiscard]] bool hasUnsavedChanges() const override;
+
+        bool saveCurrentDocument(QString *error = nullptr) override;
+
+        [[nodiscard]] QString currentDocumentName() const override;
+
+    private:
+        void ensureWidgets();
+
+        void wireWidgets();
+
+        void defineActions();
+
+        [[nodiscard]] bool ensureActiveForEdit();
+
+        void refreshProjectState();
+
+        void openScreen(const QString &id);
+
+        void clearCurrent();
+
+        void markDirty(bool structural);
+
+        void scheduleListLabelRefresh();
+
+        void applyLogicalSize();
+
+        // Canvas direct manipulation.
+        void onCanvasElementPicked(int index);
+
+        void onCanvasElementDoubleClicked(int index);
+
+        void onCanvasElementDragCommitted(int index, const vstg::Rect &beforeRect);
+
+        void bindUndoActions();
+
+        void unbindUndoActions();
+
+        void applyScreenSnapshot(const QString &id, const vstg::data::ScreenSpec &snapshot);
+
+        void pushScreenSnapshot(const QString &text, const vstg::data::ScreenSpec &before,
+                                const vstg::data::ScreenSpec &after);
+
+        [[nodiscard]] vstg::data::ScreenSpec *currentScreenDoc();
+
+        [[nodiscard]] QSize logicalSize() const;
+
+        [[nodiscard]] QString preferredScreenId() const;
+
+        void registerOpenDocument(const QString &id);
+
+        void loadSettings();
+
+        void saveSettings();
+
+        void updateStatus(const QString &message);
+
+        Project *project_{nullptr};
+        QString currentId_{};
+        QSet<QString> dirtyIds_{};
+        QList<QAction *> actions_{};
+
+        QSplitter *inspectorPage_{nullptr};
+        ScreenListPanel *listPanel_{nullptr};
+        ScreenPropertiesPanel *propertiesPanel_{nullptr};
+        ScreenElementPanel *elementPanel_{nullptr};
+        std::unique_ptr<ScreenPreviewScene> preview_;
+        QTimer *labelRefreshTimer_{nullptr};
+        QUndoStack *undoStack_{nullptr};
+        QMetaObject::Connection undoConnection_{};
+        QMetaObject::Connection redoConnection_{};
+        bool active_{false};
+        bool initialized_{false};
+    };
 } // namespace vstg::designer

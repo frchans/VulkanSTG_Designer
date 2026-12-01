@@ -12,21 +12,21 @@ Stage Editor and the demo game) and contains **no** SFML/SDL/Godot/Cocos/bgfx:
 rendering is a purpose-built 2D Vulkan renderer, and GLFW is used only for the
 window, keyboard and Vulkan surface.
 
-| Title screen | Gameplay | Editor host (ImGui) |
-|---|---|---|
+| Title screen                         | Gameplay                                   | Editor host (ImGui)                                       |
+|--------------------------------------|--------------------------------------------|-----------------------------------------------------------|
 | ![Title](docs/screenshots/title.png) | ![Gameplay](docs/screenshots/gameplay.png) | ![ToolApplication](docs/screenshots/tool_application.png) |
 
 ## Targets
 
-| CMake target | Alias | Contents | Dependencies |
-|---|---|---|---|
-| `vstg_core` | `vstg::core` | math, RNG, CRC32, JSON content database, replay codec, deterministic STG simulation | none (no Vulkan/GLFW) |
-| `vstg_engine` | `vstg::engine` | Vulkan 2D renderer, GLFW window/input, sprite batching, bitmap font, asset manager, `Application` game host, `GameRenderer`, `DanmakuPreview` | Vulkan, GLFW |
-| `vstg_engine_tools` | `vstg::engine_tools` | optional Vulkan + GLFW + Dear ImGui editor host (`ToolApplication`, `tools::ui`) | `vstg_engine`, vendored ImGui 1.91.9b |
-| `vstg_engine_demo` | — | reference demo executable (menu, playable stage, auto-demo, HUD, replay record/playback, screenshots) | `vstg_engine` |
-| `vstg_core_tests` | — | ctest suite for CRC/replay/content/simulation determinism (no display needed) | `vstg_core` |
-| `vstg_engine_tests` | — | ctest suite for `DanmakuPreview` stepping/integration/restart (no display needed) | `vstg_engine` |
-| `vstg_tools_link_test` | — | ctest link/compile test for `vstg_engine_tools` + ImGui headers | `vstg_engine_tools` |
+| CMake target           | Alias                | Contents                                                                                                                                      | Dependencies                          |
+|------------------------|----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------|
+| `vstg_core`            | `vstg::core`         | math, RNG, CRC32, JSON content database, replay codec, deterministic STG simulation                                                           | none (no Vulkan/GLFW)                 |
+| `vstg_engine`          | `vstg::engine`       | Vulkan 2D renderer, GLFW window/input, sprite batching, bitmap font, asset manager, `Application` game host, `GameRenderer`, `DanmakuPreview` | Vulkan, GLFW                          |
+| `vstg_engine_tools`    | `vstg::engine_tools` | optional Vulkan + GLFW + Dear ImGui editor host (`ToolApplication`, `tools::ui`)                                                              | `vstg_engine`, vendored ImGui 1.91.9b |
+| `vstg_engine_demo`     | —                    | reference demo executable (menu, playable stage, auto-demo, HUD, replay record/playback, screenshots)                                         | `vstg_engine`                         |
+| `vstg_core_tests`      | —                    | ctest suite for CRC/replay/content/simulation determinism (no display needed)                                                                 | `vstg_core`                           |
+| `vstg_engine_tests`    | —                    | ctest suite for `DanmakuPreview` stepping/integration/restart (no display needed)                                                             | `vstg_engine`                         |
+| `vstg_tools_link_test` | —                    | ctest link/compile test for `vstg_engine_tools` + ImGui headers                                                                               | `vstg_engine_tools`                   |
 
 The public headers under `include/vstg/` are the contract used by the two editor
 applications. Raw Vulkan types never appear in them; `Renderer2D` and
@@ -34,14 +34,14 @@ applications. Raw Vulkan types never appear in them; `Renderer2D` and
 
 ## Requirements
 
-| | Minimum |
-|---|---|
-| Compiler | C++17 (AppleClang 14+, GCC 11+, MSVC 19.3+ / VS 2022) |
-| CMake | 3.20 |
-| Build tool | Ninja recommended, Make/Visual Studio work |
-| GPU API | Vulkan 1.1 loader + headers; **macOS needs MoltenVK** |
-| Window | GLFW 3.3+ (system package preferred; 3.4 fetched automatically if missing) |
-| Optional | `glslc`/`glslangValidator` only when regenerating embedded SPIR-V; Python 3 + Pillow only when regenerating the sample art |
+|            | Minimum                                                                                                                    |
+|------------|----------------------------------------------------------------------------------------------------------------------------|
+| Compiler   | C++17 (AppleClang 14+, GCC 11+, MSVC 19.3+ / VS 2022)                                                                      |
+| CMake      | 3.20                                                                                                                       |
+| Build tool | Ninja recommended, Make/Visual Studio work                                                                                 |
+| GPU API    | Vulkan 1.1 loader + headers; **macOS needs MoltenVK**                                                                      |
+| Window     | GLFW 3.3+ (system package preferred; 3.4 fetched automatically if missing)                                                 |
+| Optional   | `glslc`/`glslangValidator` only when regenerating embedded SPIR-V; Python 3 + Pillow only when regenerating the sample art |
 
 Everything needed at runtime is vendored in `third_party/` (stb_image,
 nlohmann/json, Dear ImGui, a BSD 5x7 bitmap font); no network access is needed
@@ -105,15 +105,15 @@ build\Release\vstg_engine_demo.exe
 
 ### CMake options
 
-| Option | Default (top-level) | Meaning |
-|---|---|---|
-| `VSTG_BUILD_TOOLS` | `ON` | Build the ImGui editor host library (`vstg_engine_tools`) |
-| `VSTG_BUILD_EXAMPLES` | `ON` | Build `vstg_engine_demo` (+ the tool-host smoke example) |
-| `VSTG_BUILD_TESTS` | `ON` | Build the CTest suite |
-| `VSTG_INSTALL` | `ON` | Generate install rules for the engine package |
-| `VSTG_BUILD_SHARED` | `OFF` | Build shared libraries instead of static |
-| `VSTG_USE_SYSTEM_DEPS` | `ON` | Prefer system GLFW over FetchContent |
-| `VSTG_FETCH_DEPS` | `ON` | Allow the GLFW FetchContent fallback |
+| Option                 | Default (top-level) | Meaning                                                   |
+|------------------------|---------------------|-----------------------------------------------------------|
+| `VSTG_BUILD_TOOLS`     | `ON`                | Build the ImGui editor host library (`vstg_engine_tools`) |
+| `VSTG_BUILD_EXAMPLES`  | `ON`                | Build `vstg_engine_demo` (+ the tool-host smoke example)  |
+| `VSTG_BUILD_TESTS`     | `ON`                | Build the CTest suite                                     |
+| `VSTG_INSTALL`         | `ON`                | Generate install rules for the engine package             |
+| `VSTG_BUILD_SHARED`    | `OFF`               | Build shared libraries instead of static                  |
+| `VSTG_USE_SYSTEM_DEPS` | `ON`                | Prefer system GLFW over FetchContent                      |
+| `VSTG_FETCH_DEPS`      | `ON`                | Allow the GLFW FetchContent fallback                      |
 
 When consumed with `add_subdirectory()`, tools/examples/tests/install default to
 `OFF`; the editors explicitly enable tools:
@@ -302,8 +302,8 @@ regenerated with `python3 tools/embed_shaders.py` when `glslc` is available.
 
 ## Determinism model
 
-* Fixed 60 Hz ticks; wall-clock time only drives presentation
-  (`Application` uses a fixed-step accumulator with capped catch-up).
+* Fixed 60 Hz ticks; wall-clock time only drives presentation (`Application` uses a fixed-step accumulator with capped
+  catch-up).
 * All randomness comes from a seeded PCG32 owned by `GameSession`
   (`SessionConfig::seed`); replay playback re-seeds identically.
 * Per tick order (documented in `src/stg/GameSession.cpp`): dialogue update →
@@ -335,8 +335,8 @@ reserved) followed by 8-byte input records, always little-endian regardless of
 host endianness. Invalid magic/version/header size/tick rate/payload size/CRC/
 reserved bytes/ids are rejected with clear messages. Helpers:
 `replay::encodeReplay`, `loadReplay`, `loadReplayFromMemory`, `saveReplay`,
-`Recorder` and `Player`. `Application` provides recording convenience methods
-(`startReplayRecording`, `recordInput`, `stopReplayRecording`); the demo records
+`Recorder` and `Player`. `Application` provides recording convenience methods (`startReplayRecording`, `recordInput`,
+`stopReplayRecording`); the demo records
 automatically and can replay its own file. Replays never contain simulation or
 GPU state, only seed + inputs, so they are tiny and portable.
 
@@ -379,8 +379,8 @@ lifetime/culling behaviour.
 With validation layers installed, `Application`/`ToolApplication` enable
 `VK_LAYER_KHRONOS_validation` when present and build with the MoltenVK
 portability instance flags; a missing validation layer is a warning, never a
-hard failure. The demo and tool-host smoke tests run validation-clean on macOS
-(MoltenVK), including swapchain resize and minimise/restore.
+hard failure. The demo and tool-host smoke tests run validation-clean on macOS (MoltenVK), including swapchain resize
+and minimise/restore.
 
 ## Architecture at a glance
 
@@ -412,10 +412,10 @@ third_party/          vendored stb, nlohmann/json, Dear ImGui, 5x7 font
 * `AssetManager::clearCache()` only clears name lookups; GPU textures live until
   the renderer shuts down (documented memory trade-off for handle stability).
 * `GameSession::seekToTick()` re-simulates from tick 0 with neutral input, so
-  scrubbing a 5400-tick stage costs O(ticks); fine for editor scrubbing, not for
+  scrubbing a 5400-tick stage costs O (ticks); fine for editor scrubbing, not for
   per-frame seeking at huge stage lengths.
-* `DanmakuPreview::setPattern()` always restarts the simulation
-  (`preserveRunningState` preserves the play flag); editors may throttle
+* `DanmakuPreview::setPattern()` always restarts the simulation (`preserveRunningState` preserves the play flag);
+  editors may throttle
   pattern updates while dragging, or future versions can add state-preserving
   hot reload.
 * The replay format has no JSON sidecar writer yet (format allows one; tools may

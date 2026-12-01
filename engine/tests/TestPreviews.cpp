@@ -24,323 +24,326 @@
 using namespace vstg;
 using namespace vstg::data;
 
-namespace {
-
-// ---------------------------------------------------------------------------
-// Fixture: a small in-memory project with one document of every type the
-// previews need. No filesystem/Vulkan access is required for the state tests.
-// ---------------------------------------------------------------------------
-struct Fixture {
-    ContentDatabase db;
-
-    Fixture() {
-        db.insert(ContentDatabase::makeDefaultCharacter("reimu", CharacterRole::Player));
-        db.insert(ContentDatabase::makeDefaultCharacter("remilia", CharacterRole::Boss));
-
-        Background background;
-        background.id = "bg_test";
-        background.name = LocalizedText{"Test Background"};
-        background.starCount = 12;
-        db.insert(background);
-
-        db.insert(ContentDatabase::makeDefaultDialogue("dialogue_test"));
-
-        DanmakuPattern pattern = ContentDatabase::makeDefaultPattern("pattern_test");
-        pattern.loop = true;
-        db.insert(pattern);
-
-        Stage stage = ContentDatabase::makeDefaultStage("stage_test");
-        stage.length = 600;
-        stage.background = "bg_test";
-        stage.events.clear();
-        {
-            StageEvent event;
-            event.tick = 30;
-            event.type = StageEventType::Dialogue;
-            event.dialogue = "dialogue_test";
-            stage.events.push_back(event);
-        }
-        {
-            StageEvent event;
-            event.tick = 60;
-            event.type = StageEventType::Wave;
-            event.wave.pattern = "pattern_test";
-            event.wave.count = 3;
-            event.wave.spawnInterval = 10;
-            event.wave.hp = 20;
-            event.wave.path = EnemyPath::LeftToRight;
-            event.wave.start = Vec2f{80.0f, 160.0f};
-            event.wave.end = Vec2f{880.0f, 160.0f};
-            event.wave.speed = 1.5f;
-            event.wave.dropItem = "point";
-            stage.events.push_back(event);
-        }
-        {
-            StageEvent event;
-            event.tick = 240;
-            event.type = StageEventType::Boss;
-            event.boss.characterId = "remilia";
-            event.boss.sprite = "boss_remilia";
-            event.boss.hp = 1000;
-            event.boss.enter = Vec2f{480.0f, 180.0f};
-            BossPhaseSpec phase;
-            phase.hp = 500;
-            phase.duration = 120;
-            phase.pattern = "pattern_test";
-            phase.label = LocalizedText{"Phase"};
-            event.boss.phases.push_back(phase);
-            stage.events.push_back(event);
-        }
-        {
-            StageEvent event;
-            event.tick = 560;
-            event.type = StageEventType::Clear;
-            stage.events.push_back(event);
-        }
-        db.insert(stage);
-
-        ScreenSpec splash;
-        splash.id = "splash_test";
-        splash.kind = ScreenKind::Splash;
-        splash.background = "bg_test";
-        splash.autoAdvanceTicks = 180;
-        splash.fadeInTicks = 30.0f;
-        splash.fadeOutTicks = 30.0f;
-        splash.nextScreen = "title_test";
-        {
-            UiElement panel;
-            panel.id = "el-panel";
-            panel.kind = UiElementKind::Panel;
-            panel.rect = Rect{60.0f, 60.0f, 840.0f, 600.0f};
-            panel.color = Color{0.05f, 0.03f, 0.10f, 0.55f};
-            panel.zOrder = -10;
-            splash.elements.push_back(panel);
-            UiElement label;
-            label.id = "el-label";
-            label.kind = UiElementKind::Label;
-            label.text = LocalizedText{"VULKAN STG"};
-            label.rect = Rect{180.0f, 220.0f, 600.0f, 80.0f};
-            label.fontSize = 64.0f;
-            label.textColor = Color{1.0f, 0.93f, 1.0f, 1.0f};
-            label.fontId = "font_test";
-            label.zOrder = 10;
-            splash.elements.push_back(label);
-            UiElement button;
-            button.id = "el-button";
-            button.kind = UiElementKind::Button;
-            button.text = LocalizedText{"START"};
-            button.rect = Rect{380.0f, 360.0f, 200.0f, 48.0f};
-            button.zOrder = 20;
-            splash.elements.push_back(button);
-            UiElement image;
-            image.id = "el-image";
-            image.kind = UiElementKind::Image;
-            image.texture = "missing_texture";
-            image.rect = Rect{700.0f, 100.0f, 120.0f, 120.0f};
-            image.zOrder = 5;
-            splash.elements.push_back(image);
-            UiElement bar;
-            bar.id = "el-bar";
-            bar.kind = UiElementKind::Bar;
-            bar.rect = Rect{300.0f, 450.0f, 360.0f, 18.0f};
-            bar.value = 0.5f;
-            bar.zOrder = 30;
-            splash.elements.push_back(bar);
-        }
-        db.insert(splash);
-
-        ScreenSpec title;
-        title.id = "title_test";
-        title.kind = ScreenKind::Title;
-        title.drawGameWorld = true;
-        title.autoAdvanceTicks = 0;
-        db.insert(title);
-
-        FontSpec font = ContentDatabase::makeDefaultFont("font_test");
-        font.file = "fonts/test-font-does-not-exist.ttf";
-        db.insert(font);
-
-        Story story;
-        story.id = "story_test";
-        story.title = LocalizedText{"Test Story"};
-        story.startScene = "scene_a";
-        StoryScene scene;
-        scene.id = "scene_a";
-        scene.backgroundId = "bg_test";
-        {
-            StoryNode line;
-            line.kind = StoryNodeKind::Line;
-            line.speakerId = "reimu";
-            line.expression = "normal";
-            line.side = Side::Left;
-            line.text = LocalizedText{"Hello world!"};
-            line.text.set("zh-CN", "你好，世界！");
-            line.fontId = "font_test";
-            line.autoAdvanceTicks = 0;
-            scene.nodes.push_back(line);
-            StoryNode second;
-            second.kind = StoryNodeKind::Line;
-            second.speakerId = "remilia";
-            second.expression = "smile";
-            second.side = Side::Right;
-            second.text = LocalizedText{"Then let us begin."};
-            second.fontId = "font_test";
-            second.autoAdvanceTicks = 10;
-            scene.nodes.push_back(second);
-            StoryNode choice;
-            choice.kind = StoryNodeKind::Choice;
-            choice.text = LocalizedText{"What will you do?"};
-            StoryChoice accept;
-            accept.text = LocalizedText{"Accept the challenge"};
-            accept.text.set("zh-CN", "接受挑战");
-            choice.choices.push_back(accept);
-            StoryChoice walk;
-            walk.text = LocalizedText{"Walk away"};
-            walk.text.set("zh-CN", "转身离开");
-            choice.choices.push_back(walk);
-            scene.nodes.push_back(choice);
-            StoryNode endingNode;
-            endingNode.kind = StoryNodeKind::Ending;
-            endingNode.endingId = "ending_good";
-            scene.nodes.push_back(endingNode);
-        }
-        story.scenes.push_back(scene);
-        StoryScene after;
-        after.id = "scene_b";
-        after.backgroundId = "bg_test";
-        {
-            StoryNode line;
-            line.kind = StoryNodeKind::Line;
-            line.speakerId = "reimu";
-            line.text = LocalizedText{"Afterwards..."};
-            after.nodes.push_back(line);
-        }
-        story.scenes.push_back(after);
-        EndingSpec ending;
-        ending.id = "ending_good";
-        ending.title = LocalizedText{"A Scarlet Dawn"};
-        ending.description = LocalizedText{"The mist fades and the forest breathes again."};
-        ending.backgroundId = "bg_test";
-        ending.sceneId = "scene_b";
-        ending.trueEnding = true;
-        story.endings.push_back(ending);
-        db.insert(story);
-
-        BulletShape shape = ContentDatabase::makeDefaultShape("shape_test");
-        db.insert(shape);
-        BulletMotion motion = ContentDatabase::makeDefaultMotion("motion_test");
-        db.insert(motion);
-        LaserSpec laser = ContentDatabase::makeDefaultLaser("laser_test");
-        laser.warmupTicks = 10;
-        laser.activeTicks = 30;
-        laser.cooldownTicks = 10;
-        db.insert(laser);
-
-        DanmakuPattern sim;
-        sim.id = "pattern_sim";
-        sim.name = LocalizedText{"Sim Pattern"};
-        EmitterSpec ring;
-        ring.id = "ring";
-        ring.type = EmitterType::Ring;
-        ring.startTick = 0;
-        ring.duration = 6;
-        ring.interval = 6;
-        ring.count = 4;
-        ring.spread = 360.0f;
-        ring.speed = 2.0f;
-        ring.bullet.sprite = "bullet_orb_red";
-        ring.bullet.size = 10.0f;
-        ring.bullet.lifetime = 300;
-        sim.emitters.push_back(ring);
-        db.insert(sim);
-
-        SpellCard spell = ContentDatabase::makeDefaultSpellCard("spell_test");
-        spell.patternId = "pattern_sim";
-        spell.durationTicks = 300;
-        db.insert(spell);
-    }
-};
-
-[[nodiscard]] bool contains(const std::string& text, std::string_view needle) {
-    return text.find(needle) != std::string::npos;
-}
-
-// First TTF/OTF that the font stack can actually load. Returns an empty path
-// when the machine has none, so font-dependent tests skip gracefully.
-[[nodiscard]] std::filesystem::path findSystemFont(gfx::FontLibrary& fonts, int pixelSize) {
-    std::vector<std::filesystem::path> candidates;
-    if (const char* environment = std::getenv("VSTG_TEST_FONT");
-        environment != nullptr && *environment != '\0') {
-        candidates.emplace_back(environment);
-    }
-#ifdef VSTG_TEST_ASSET_DIR
+namespace
+{
+    // ---------------------------------------------------------------------------
+    // Fixture: a small in-memory project with one document of every type the
+    // previews need. No filesystem/Vulkan access is required for the state tests.
+    // ---------------------------------------------------------------------------
+    struct Fixture
     {
-        const std::filesystem::path assetFontDir =
-            std::filesystem::path(VSTG_TEST_ASSET_DIR) / "fonts";
-        std::error_code error;
-        if (std::filesystem::is_directory(assetFontDir, error)) {
-            for (const auto& entry : std::filesystem::directory_iterator(assetFontDir, error)) {
-                const std::string extension = entry.path().extension().string();
-                if (extension == ".ttf" || extension == ".otf") {
-                    candidates.push_back(entry.path());
+        ContentDatabase db;
+
+        Fixture()
+        {
+            db.insert(ContentDatabase::makeDefaultCharacter("reimu", CharacterRole::Player));
+            db.insert(ContentDatabase::makeDefaultCharacter("remilia", CharacterRole::Boss));
+
+            Background background;
+            background.id = "bg_test";
+            background.name = LocalizedText{"Test Background"};
+            background.starCount = 12;
+            db.insert(background);
+
+            db.insert(ContentDatabase::makeDefaultDialogue("dialogue_test"));
+
+            DanmakuPattern pattern = ContentDatabase::makeDefaultPattern("pattern_test");
+            pattern.loop = true;
+            db.insert(pattern);
+
+            Stage stage = ContentDatabase::makeDefaultStage("stage_test");
+            stage.length = 600;
+            stage.background = "bg_test";
+            stage.events.clear();
+            {
+                StageEvent event;
+                event.tick = 30;
+                event.type = StageEventType::Dialogue;
+                event.dialogue = "dialogue_test";
+                stage.events.push_back(event);
+            }
+            {
+                StageEvent event;
+                event.tick = 60;
+                event.type = StageEventType::Wave;
+                event.wave.pattern = "pattern_test";
+                event.wave.count = 3;
+                event.wave.spawnInterval = 10;
+                event.wave.hp = 20;
+                event.wave.path = EnemyPath::LeftToRight;
+                event.wave.start = Vec2f{80.0f, 160.0f};
+                event.wave.end = Vec2f{880.0f, 160.0f};
+                event.wave.speed = 1.5f;
+                event.wave.dropItem = "point";
+                stage.events.push_back(event);
+            }
+            {
+                StageEvent event;
+                event.tick = 240;
+                event.type = StageEventType::Boss;
+                event.boss.characterId = "remilia";
+                event.boss.sprite = "boss_remilia";
+                event.boss.hp = 1000;
+                event.boss.enter = Vec2f{480.0f, 180.0f};
+                BossPhaseSpec phase;
+                phase.hp = 500;
+                phase.duration = 120;
+                phase.pattern = "pattern_test";
+                phase.label = LocalizedText{"Phase"};
+                event.boss.phases.push_back(phase);
+                stage.events.push_back(event);
+            }
+            {
+                StageEvent event;
+                event.tick = 560;
+                event.type = StageEventType::Clear;
+                stage.events.push_back(event);
+            }
+            db.insert(stage);
+
+            ScreenSpec splash;
+            splash.id = "splash_test";
+            splash.kind = ScreenKind::Splash;
+            splash.background = "bg_test";
+            splash.autoAdvanceTicks = 180;
+            splash.fadeInTicks = 30.0f;
+            splash.fadeOutTicks = 30.0f;
+            splash.nextScreen = "title_test";
+            {
+                UiElement panel;
+                panel.id = "el-panel";
+                panel.kind = UiElementKind::Panel;
+                panel.rect = Rect{60.0f, 60.0f, 840.0f, 600.0f};
+                panel.color = Color{0.05f, 0.03f, 0.10f, 0.55f};
+                panel.zOrder = -10;
+                splash.elements.push_back(panel);
+                UiElement label;
+                label.id = "el-label";
+                label.kind = UiElementKind::Label;
+                label.text = LocalizedText{"VULKAN STG"};
+                label.rect = Rect{180.0f, 220.0f, 600.0f, 80.0f};
+                label.fontSize = 64.0f;
+                label.textColor = Color{1.0f, 0.93f, 1.0f, 1.0f};
+                label.fontId = "font_test";
+                label.zOrder = 10;
+                splash.elements.push_back(label);
+                UiElement button;
+                button.id = "el-button";
+                button.kind = UiElementKind::Button;
+                button.text = LocalizedText{"START"};
+                button.rect = Rect{380.0f, 360.0f, 200.0f, 48.0f};
+                button.zOrder = 20;
+                splash.elements.push_back(button);
+                UiElement image;
+                image.id = "el-image";
+                image.kind = UiElementKind::Image;
+                image.texture = "missing_texture";
+                image.rect = Rect{700.0f, 100.0f, 120.0f, 120.0f};
+                image.zOrder = 5;
+                splash.elements.push_back(image);
+                UiElement bar;
+                bar.id = "el-bar";
+                bar.kind = UiElementKind::Bar;
+                bar.rect = Rect{300.0f, 450.0f, 360.0f, 18.0f};
+                bar.value = 0.5f;
+                bar.zOrder = 30;
+                splash.elements.push_back(bar);
+            }
+            db.insert(splash);
+
+            ScreenSpec title;
+            title.id = "title_test";
+            title.kind = ScreenKind::Title;
+            title.drawGameWorld = true;
+            title.autoAdvanceTicks = 0;
+            db.insert(title);
+
+            FontSpec font = ContentDatabase::makeDefaultFont("font_test");
+            font.file = "fonts/test-font-does-not-exist.ttf";
+            db.insert(font);
+
+            Story story;
+            story.id = "story_test";
+            story.title = LocalizedText{"Test Story"};
+            story.startScene = "scene_a";
+            StoryScene scene;
+            scene.id = "scene_a";
+            scene.backgroundId = "bg_test";
+            {
+                StoryNode line;
+                line.kind = StoryNodeKind::Line;
+                line.speakerId = "reimu";
+                line.expression = "normal";
+                line.side = Side::Left;
+                line.text = LocalizedText{"Hello world!"};
+                line.text.set("zh-CN", "你好，世界！");
+                line.fontId = "font_test";
+                line.autoAdvanceTicks = 0;
+                scene.nodes.push_back(line);
+                StoryNode second;
+                second.kind = StoryNodeKind::Line;
+                second.speakerId = "remilia";
+                second.expression = "smile";
+                second.side = Side::Right;
+                second.text = LocalizedText{"Then let us begin."};
+                second.fontId = "font_test";
+                second.autoAdvanceTicks = 10;
+                scene.nodes.push_back(second);
+                StoryNode choice;
+                choice.kind = StoryNodeKind::Choice;
+                choice.text = LocalizedText{"What will you do?"};
+                StoryChoice accept;
+                accept.text = LocalizedText{"Accept the challenge"};
+                accept.text.set("zh-CN", "接受挑战");
+                choice.choices.push_back(accept);
+                StoryChoice walk;
+                walk.text = LocalizedText{"Walk away"};
+                walk.text.set("zh-CN", "转身离开");
+                choice.choices.push_back(walk);
+                scene.nodes.push_back(choice);
+                StoryNode endingNode;
+                endingNode.kind = StoryNodeKind::Ending;
+                endingNode.endingId = "ending_good";
+                scene.nodes.push_back(endingNode);
+            }
+            story.scenes.push_back(scene);
+            StoryScene after;
+            after.id = "scene_b";
+            after.backgroundId = "bg_test";
+            {
+                StoryNode line;
+                line.kind = StoryNodeKind::Line;
+                line.speakerId = "reimu";
+                line.text = LocalizedText{"Afterwards..."};
+                after.nodes.push_back(line);
+            }
+            story.scenes.push_back(after);
+            EndingSpec ending;
+            ending.id = "ending_good";
+            ending.title = LocalizedText{"A Scarlet Dawn"};
+            ending.description = LocalizedText{"The mist fades and the forest breathes again."};
+            ending.backgroundId = "bg_test";
+            ending.sceneId = "scene_b";
+            ending.trueEnding = true;
+            story.endings.push_back(ending);
+            db.insert(story);
+
+            BulletShape shape = ContentDatabase::makeDefaultShape("shape_test");
+            db.insert(shape);
+            BulletMotion motion = ContentDatabase::makeDefaultMotion("motion_test");
+            db.insert(motion);
+            LaserSpec laser = ContentDatabase::makeDefaultLaser("laser_test");
+            laser.warmupTicks = 10;
+            laser.activeTicks = 30;
+            laser.cooldownTicks = 10;
+            db.insert(laser);
+
+            DanmakuPattern sim;
+            sim.id = "pattern_sim";
+            sim.name = LocalizedText{"Sim Pattern"};
+            EmitterSpec ring;
+            ring.id = "ring";
+            ring.type = EmitterType::Ring;
+            ring.startTick = 0;
+            ring.duration = 6;
+            ring.interval = 6;
+            ring.count = 4;
+            ring.spread = 360.0f;
+            ring.speed = 2.0f;
+            ring.bullet.sprite = "bullet_orb_red";
+            ring.bullet.size = 10.0f;
+            ring.bullet.lifetime = 300;
+            sim.emitters.push_back(ring);
+            db.insert(sim);
+
+            SpellCard spell = ContentDatabase::makeDefaultSpellCard("spell_test");
+            spell.patternId = "pattern_sim";
+            spell.durationTicks = 300;
+            db.insert(spell);
+        }
+    };
+
+    [[nodiscard]] bool contains(const std::string &text, std::string_view needle)
+    {
+        return text.find(needle) != std::string::npos;
+    }
+
+    // First TTF/OTF that the font stack can actually load. Returns an empty path
+    // when the machine has none, so font-dependent tests skip gracefully.
+    [[nodiscard]] std::filesystem::path findSystemFont(gfx::FontLibrary &fonts, int pixelSize)
+    {
+        std::vector<std::filesystem::path> candidates;
+        if (const char *environment = std::getenv("VSTG_TEST_FONT");
+            environment != nullptr && *environment != '\0') { candidates.emplace_back(environment); }
+#ifdef VSTG_TEST_ASSET_DIR
+        {
+            const std::filesystem::path assetFontDir =
+                    std::filesystem::path(VSTG_TEST_ASSET_DIR) / "fonts";
+            std::error_code error;
+            if (std::filesystem::is_directory(assetFontDir, error))
+            {
+                for (const auto &entry: std::filesystem::directory_iterator(assetFontDir, error))
+                {
+                    const std::string extension = entry.path().extension().string();
+                    if (extension == ".ttf" || extension == ".otf") { candidates.push_back(entry.path()); }
                 }
             }
         }
-    }
 #endif
-    static const char* const known[] = {
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
-        "/System/Library/Fonts/Geneva.ttf",
-        "/System/Library/Fonts/Monaco.ttf",
-        "/System/Library/Fonts/Supplemental/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-    };
-    for (const char* path : known) {
-        std::error_code error;
-        if (std::filesystem::is_regular_file(path, error)) {
-            candidates.emplace_back(path);
+        static const char *const known[] = {
+            "/System/Library/Fonts/Supplemental/Arial.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+            "/System/Library/Fonts/Geneva.ttf",
+            "/System/Library/Fonts/Monaco.ttf",
+            "/System/Library/Fonts/Supplemental/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        };
+        for (const char *path: known)
+        {
+            std::error_code error;
+            if (std::filesystem::is_regular_file(path, error)) { candidates.emplace_back(path); }
         }
-    }
-    for (const std::filesystem::path& candidate : candidates) {
-        if (fonts.load(candidate, pixelSize) != nullptr) {
-            return candidate;
+        for (const std::filesystem::path &candidate: candidates)
+        {
+            if (fonts.load(candidate, pixelSize) != nullptr) { return candidate; }
         }
+        return {};
     }
-    return {};
-}
 
-// Calls draw() the way the Designer Canvas does: between beginFrame/endFrame.
-// With an uninitialized Renderer2D both are safe no-ops, so the whole call is
-// headless while still honoring the engine's frame contract.
-template <typename Preview>
-void drawHeadless(Preview& preview, gfx::Renderer2D& renderer, gfx::AssetManager& assets,
-                  gfx::FontLibrary& fonts, const preview::PreviewOptions& options) {
-    renderer.beginFrame(Color{0.0f, 0.0f, 0.0f, 1.0f});
-    preview.draw(renderer, assets, fonts, options);
-    renderer.endFrame();
-}
+    // Calls draw() the way the Designer Canvas does: between beginFrame/endFrame.
+    // With an uninitialized Renderer2D both are safe no-ops, so the whole call is
+    // headless while still honoring the engine's frame contract.
+    template<typename Preview>
+    void drawHeadless(Preview &preview, gfx::Renderer2D &renderer, gfx::AssetManager &assets,
+                      gfx::FontLibrary &fonts, const preview::PreviewOptions &options)
+    {
+        renderer.beginFrame(Color{0.0f, 0.0f, 0.0f, 1.0f});
+        preview.draw(renderer, assets, fonts, options);
+        renderer.endFrame();
+    }
 
-void checkExprError(const char* expression, const preview::ExprVariables& variables,
-                    std::string_view expectedError) {
-    const preview::ExprResult result = preview::evaluateExpression(expression, variables);
-    VSTG_CHECK_FALSE(result.ok);
-    VSTG_CHECK_NEAR(result.value, 0.0, 1.0e-6);
-    VSTG_CHECK_FALSE(result.error.empty());
-    VSTG_CHECK(contains(result.error, expectedError));
-}
-
+    void checkExprError(const char *expression, const preview::ExprVariables &variables,
+                        std::string_view expectedError)
+    {
+        const preview::ExprResult result = preview::evaluateExpression(expression, variables);
+        VSTG_CHECK_FALSE(result.ok);
+        VSTG_CHECK_NEAR(result.value, 0.0, 1.0e-6);
+        VSTG_CHECK_FALSE(result.error.empty());
+        VSTG_CHECK(contains(result.error, expectedError));
+    }
 } // namespace
 
 // ===========================================================================
 // ExprEval — safe expression evaluation (BulletMotion authoring)
 // ===========================================================================
 
-VSTG_TEST(PreviewExprEvalArithmetic) {
+VSTG_TEST (PreviewExprEvalArithmetic)
+{
     const preview::ExprVariables variables{};
-    const struct {
-        const char* expression;
+    const struct
+    {
+        const char *expression;
         float expected;
     } cases[] = {
         {"1 + 2*3", 7.0f},
@@ -355,11 +358,13 @@ VSTG_TEST(PreviewExprEvalArithmetic) {
         {"1.5e-1", 0.15f},
         {"  7  ", 7.0f},
     };
-    for (const auto& item : cases) {
+    for (const auto &item: cases)
+    {
         const preview::ExprResult result =
-            preview::evaluateExpression(item.expression, variables);
+                preview::evaluateExpression(item.expression, variables);
         VSTG_CHECK_TRUE(result.ok);
-        if (!result.ok) {
+        if (!result.ok)
+        {
             std::printf("expression '%s' failed: %s\n", item.expression, result.error.c_str());
             continue;
         }
@@ -367,15 +372,17 @@ VSTG_TEST(PreviewExprEvalArithmetic) {
     }
 }
 
-VSTG_TEST(PreviewExprEvalVariablesAndFunctions) {
+VSTG_TEST (PreviewExprEvalVariablesAndFunctions)
+{
     preview::ExprVariables variables{};
     variables.t = 2.0f;
     variables.speed = 3.0f;
     variables.angle = 30.0f;
     variables.playerX = 100.0f;
-    const auto evaluate = [&](std::string_view expression) {
+    const auto evaluate = [&](std::string_view expression)
+    {
         const preview::ExprResult result =
-            preview::evaluateExpression(expression, variables);
+                preview::evaluateExpression(expression, variables);
         VSTG_CHECK_TRUE(result.ok);
         return result.value;
     };
@@ -398,7 +405,8 @@ VSTG_TEST(PreviewExprEvalVariablesAndFunctions) {
     VSTG_CHECK_NEAR(evaluate("pi"), 3.14159265, 1.0e-5);
 }
 
-VSTG_TEST(PreviewExprEvalErrors) {
+VSTG_TEST (PreviewExprEvalErrors)
+{
     preview::ExprVariables variables{};
     variables.t = 0.0f;
     checkExprError("", variables, "empty");
@@ -425,7 +433,8 @@ VSTG_TEST(PreviewExprEvalErrors) {
 // StagePreview — full stage simulation scenes
 // ===========================================================================
 
-VSTG_TEST(PreviewStageSetStageValidation) {
+VSTG_TEST (PreviewStageSetStageValidation)
+{
     Fixture fixture;
     preview::StagePreview stage;
     std::string error;
@@ -471,7 +480,8 @@ VSTG_TEST(PreviewStageSetStageValidation) {
     VSTG_CHECK_EQ(stage.session()->config().characterId, std::string("reimu"));
 }
 
-VSTG_TEST(PreviewStageSeekAdvanceDeterminism) {
+VSTG_TEST (PreviewStageSeekAdvanceDeterminism)
+{
     Fixture fixture;
     preview::StagePreview seekPreview;
     preview::StagePreview advancePreview;
@@ -521,7 +531,8 @@ VSTG_TEST(PreviewStageSeekAdvanceDeterminism) {
     VSTG_CHECK_EQ(advancePreview.session()->stateHash(), scripted);
 }
 
-VSTG_TEST(PreviewStageStatusAndOverlays) {
+VSTG_TEST (PreviewStageStatusAndOverlays)
+{
     Fixture fixture;
     preview::StagePreview stage;
     std::string error;
@@ -550,7 +561,8 @@ VSTG_TEST(PreviewStageStatusAndOverlays) {
     VSTG_CHECK_EQ(invalid.statusLine(), std::string("no stage preview"));
 }
 
-VSTG_TEST(PreviewStageDrawSmokeHeadless) {
+VSTG_TEST (PreviewStageDrawSmokeHeadless)
+{
     Fixture fixture;
     preview::StagePreview stage;
     std::string error;
@@ -581,7 +593,8 @@ VSTG_TEST(PreviewStageDrawSmokeHeadless) {
 // ScreenPreview — splash / title / menu scenes
 // ===========================================================================
 
-VSTG_TEST(PreviewScreenSetScreenAndElementIndexing) {
+VSTG_TEST (PreviewScreenSetScreenAndElementIndexing)
+{
     Fixture fixture;
     preview::ScreenPreview screen;
     std::string error;
@@ -617,7 +630,8 @@ VSTG_TEST(PreviewScreenSetScreenAndElementIndexing) {
     VSTG_CHECK_EQ(screen.statusLine(), std::string("no screen preview"));
 }
 
-VSTG_TEST(PreviewScreenTimers) {
+VSTG_TEST (PreviewScreenTimers)
+{
     Fixture fixture;
     preview::ScreenPreview screen;
     std::string error;
@@ -646,7 +660,8 @@ VSTG_TEST(PreviewScreenTimers) {
     VSTG_CHECK_EQ(screen.tick(), 525);
 }
 
-VSTG_TEST(PreviewScreenDrawSmokeHeadless) {
+VSTG_TEST (PreviewScreenDrawSmokeHeadless)
+{
     Fixture fixture;
     preview::ScreenPreview screen;
     std::string error;
@@ -674,7 +689,8 @@ VSTG_TEST(PreviewScreenDrawSmokeHeadless) {
 // StoryPreview — dialogue box, typewriter, choices, endings
 // ===========================================================================
 
-VSTG_TEST(PreviewStorySetStoryValidation) {
+VSTG_TEST (PreviewStorySetStoryValidation)
+{
     Fixture fixture;
     preview::StoryPreview story;
     std::string error;
@@ -723,7 +739,8 @@ VSTG_TEST(PreviewStorySetStoryValidation) {
     VSTG_CHECK_EQ(story.statusLine(), std::string("no story preview"));
 }
 
-VSTG_TEST(PreviewStoryTypewriterAndLineNavigation) {
+VSTG_TEST (PreviewStoryTypewriterAndLineNavigation)
+{
     Fixture fixture;
     preview::StoryPreview story;
     std::string error;
@@ -763,7 +780,8 @@ VSTG_TEST(PreviewStoryTypewriterAndLineNavigation) {
     VSTG_CHECK(contains(story.statusLine(), "reveal 0/12"));
 }
 
-VSTG_TEST(PreviewStoryChoices) {
+VSTG_TEST (PreviewStoryChoices)
+{
     Fixture fixture;
     preview::StoryPreview story;
     std::string error;
@@ -786,7 +804,8 @@ VSTG_TEST(PreviewStoryChoices) {
     VSTG_CHECK_TRUE(core::isValid(cjk));
 }
 
-VSTG_TEST(PreviewStoryDrawSmokeHeadless) {
+VSTG_TEST (PreviewStoryDrawSmokeHeadless)
+{
     Fixture fixture;
     preview::StoryPreview story;
     std::string error;
@@ -816,7 +835,8 @@ VSTG_TEST(PreviewStoryDrawSmokeHeadless) {
 // BulletPreview — pattern / shape / motion / laser / spell card sandbox
 // ===========================================================================
 
-VSTG_TEST(PreviewBulletPatternSimulation) {
+VSTG_TEST (PreviewBulletPatternSimulation)
+{
     Fixture fixture;
     preview::BulletPreview preview;
     std::string error;
@@ -867,7 +887,8 @@ VSTG_TEST(PreviewBulletPatternSimulation) {
     VSTG_CHECK_EQ(preview.bulletCount(), static_cast<std::size_t>(8));
 }
 
-VSTG_TEST(PreviewBulletDocumentSetters) {
+VSTG_TEST (PreviewBulletDocumentSetters)
+{
     Fixture fixture;
     preview::BulletPreview preview;
     std::string error;
@@ -926,7 +947,8 @@ VSTG_TEST(PreviewBulletDocumentSetters) {
     VSTG_CHECK_EQ(preview.statusLine(), std::string("no bullet preview"));
 }
 
-VSTG_TEST(PreviewBulletIdBasedModes) {
+VSTG_TEST (PreviewBulletIdBasedModes)
+{
     Fixture fixture;
     preview::BulletPreview preview;
     std::string error;
@@ -955,7 +977,8 @@ VSTG_TEST(PreviewBulletIdBasedModes) {
     VSTG_CHECK(preview.bulletCount() > static_cast<std::size_t>(0));
 }
 
-VSTG_TEST(PreviewBulletDrawSmokeHeadless) {
+VSTG_TEST (PreviewBulletDrawSmokeHeadless)
+{
     Fixture fixture;
     gfx::Renderer2D renderer;
     gfx::AssetManager assets;
@@ -996,12 +1019,14 @@ VSTG_TEST(PreviewBulletDrawSmokeHeadless) {
 // Font stack integration — CJK text must go through GameFont/FontLibrary
 // ===========================================================================
 
-VSTG_TEST(PreviewTextUsesGameFontWhenAvailable) {
+VSTG_TEST (PreviewTextUsesGameFontWhenAvailable)
+{
     gfx::Renderer2D renderer;
     gfx::AssetManager assets;
     gfx::FontLibrary fonts(renderer);
     const std::filesystem::path fontFile = findSystemFont(fonts, 32);
-    if (fontFile.empty()) {
+    if (fontFile.empty())
+    {
         std::printf("    (skipped: no loadable system TTF/OTF found)\n");
         return;
     }
@@ -1063,48 +1088,54 @@ VSTG_TEST(PreviewTextUsesGameFontWhenAvailable) {
 // Upgrade round — game screen layouts + canvas picking
 // ===========================================================================
 
-namespace {
-
-struct LayoutPresetExpectation {
-    const char* preset;
-    int canvasWidth;
-    int canvasHeight;
-    float playfieldX;
-    float playfieldY;
-    float playfieldW;
-    float playfieldH;
-    bool sidebarVisible;
-    float sidebarX;
-    float sidebarY;
-    float sidebarW;
-    float sidebarH;
-};
-
-[[nodiscard]] data::GameScreenLayout makePreset(const char* presetId) {
-    data::GameScreenLayout layout{};
-    data::applyScreenLayoutPreset(layout, presetId);
-    return layout;
-}
-
-[[nodiscard]] std::vector<LayoutPresetExpectation> presetExpectations() {
-    return {
-        {"full_canvas", 960, 720, 0.0f, 0.0f, 960.0f, 720.0f, false, 960.0f, 0.0f, 320.0f, 720.0f},
-        {"touhou_classic", 1280, 720, 0.0f, 0.0f, 960.0f, 720.0f, true, 960.0f, 0.0f, 320.0f,
-         720.0f},
-        {"touhou_wide", 1440, 720, 0.0f, 0.0f, 960.0f, 720.0f, true, 960.0f, 0.0f, 480.0f, 720.0f},
-        {"pc98_classic", 960, 860, 0.0f, 0.0f, 960.0f, 720.0f, true, 0.0f, 720.0f, 960.0f, 140.0f},
+namespace
+{
+    struct LayoutPresetExpectation
+    {
+        const char *preset;
+        int canvasWidth;
+        int canvasHeight;
+        float playfieldX;
+        float playfieldY;
+        float playfieldW;
+        float playfieldH;
+        bool sidebarVisible;
+        float sidebarX;
+        float sidebarY;
+        float sidebarW;
+        float sidebarH;
     };
-}
 
-[[nodiscard]] float stageMarkerX(const Rect& playfield, int tick, int length) {
-    const float position =
-        vstg::clamp(static_cast<float>(tick) / static_cast<float>(std::max(1, length)), 0.0f, 1.0f);
-    return playfield.x + position * playfield.w;
-}
+    [[nodiscard]] data::GameScreenLayout makePreset(const char *presetId)
+    {
+        data::GameScreenLayout layout{};
+        data::applyScreenLayoutPreset(layout, presetId);
+        return layout;
+    }
 
+    [[nodiscard]] std::vector<LayoutPresetExpectation> presetExpectations()
+    {
+        return {
+            {"full_canvas", 960, 720, 0.0f, 0.0f, 960.0f, 720.0f, false, 960.0f, 0.0f, 320.0f, 720.0f},
+            {
+                "touhou_classic", 1280, 720, 0.0f, 0.0f, 960.0f, 720.0f, true, 960.0f, 0.0f, 320.0f,
+                720.0f
+            },
+            {"touhou_wide", 1440, 720, 0.0f, 0.0f, 960.0f, 720.0f, true, 960.0f, 0.0f, 480.0f, 720.0f},
+            {"pc98_classic", 960, 860, 0.0f, 0.0f, 960.0f, 720.0f, true, 0.0f, 720.0f, 960.0f, 140.0f},
+        };
+    }
+
+    [[nodiscard]] float stageMarkerX(const Rect &playfield, int tick, int length)
+    {
+        const float position =
+                vstg::clamp(static_cast<float>(tick) / static_cast<float>(std::max(1, length)), 0.0f, 1.0f);
+        return playfield.x + position * playfield.w;
+    }
 } // namespace
 
-VSTG_TEST(PreviewStageLayoutPresets) {
+VSTG_TEST (PreviewStageLayoutPresets)
+{
     Fixture fixture;
     preview::StagePreview stage;
     std::string error;
@@ -1129,7 +1160,8 @@ VSTG_TEST(PreviewStageLayoutPresets) {
     options.drawHelpers = true;
     options.drawSafeArea = true;
 
-    for (const LayoutPresetExpectation& expected : presetExpectations()) {
+    for (const LayoutPresetExpectation &expected: presetExpectations())
+    {
         data::GameScreenLayout layout = makePreset(expected.preset);
         // setLayout before setStage must survive the document (re)load.
         stage.setLayout(layout);
@@ -1167,7 +1199,8 @@ VSTG_TEST(PreviewStageLayoutPresets) {
     VSTG_CHECK_TRUE(renderer.drawCalls() == 0);
 }
 
-VSTG_TEST(PreviewStageLayoutSidebarHudAndBorder) {
+VSTG_TEST (PreviewStageLayoutSidebarHudAndBorder)
+{
     Fixture fixture;
     preview::StagePreview stage;
     std::string error;
@@ -1200,7 +1233,8 @@ VSTG_TEST(PreviewStageLayoutSidebarHudAndBorder) {
     preview::PreviewOptions options;
     options.drawHelpers = true;
     options.drawSafeArea = true;
-    for (const char* locale : {"en", "zh-CN", "zh-TW", "ja", "ko"}) {
+    for (const char *locale: {"en", "zh-CN", "zh-TW", "ja", "ko"})
+    {
         options.locale = locale;
         stage.seek(100);
         drawHeadless(stage, renderer, assets, fonts, options);
@@ -1213,7 +1247,8 @@ VSTG_TEST(PreviewStageLayoutSidebarHudAndBorder) {
     VSTG_CHECK_TRUE(renderer.drawCalls() == 0);
 }
 
-VSTG_TEST(PreviewStagePickEventAt) {
+VSTG_TEST (PreviewStagePickEventAt)
+{
     Fixture fixture;
     preview::StagePreview stage;
     std::string error;
@@ -1222,11 +1257,12 @@ VSTG_TEST(PreviewStagePickEventAt) {
     const Rect playfield = metrics.playfield;
     const int length = stage.timelineLength();
     VSTG_REQUIRE(stage.stage() != nullptr);
-    const std::vector<data::StageEvent>& events = stage.stage()->events;
+    const std::vector<data::StageEvent> &events = stage.stage()->events;
     VSTG_REQUIRE(events.size() == 4);
 
     // Hits on the rendered marker strip.
-    for (std::size_t i = 0; i < events.size(); ++i) {
+    for (std::size_t i = 0; i < events.size(); ++i)
+    {
         const float x = stageMarkerX(playfield, events[i].tick, length);
         VSTG_CHECK_EQ(stage.pickEventAt(Vec2f{x, playfield.y + 5.0f}), static_cast<int>(i));
     }
@@ -1270,7 +1306,8 @@ VSTG_TEST(PreviewStagePickEventAt) {
     VSTG_CHECK_EQ(invalid.pickEventAt(Vec2f{480.0f, 10.0f}), -1);
 }
 
-VSTG_TEST(PreviewStageLayoutSizeMismatch) {
+VSTG_TEST (PreviewStageLayoutSizeMismatch)
+{
     Fixture fixture;
     preview::StagePreview stage;
     std::string error;
@@ -1296,7 +1333,8 @@ VSTG_TEST(PreviewStageLayoutSizeMismatch) {
     VSTG_CHECK_TRUE(renderer.drawCalls() == 0);
 }
 
-VSTG_TEST(PreviewScreenLayoutAndPicking) {
+VSTG_TEST (PreviewScreenLayoutAndPicking)
+{
     Fixture fixture;
     preview::ScreenPreview screen;
     std::string error;
@@ -1312,7 +1350,7 @@ VSTG_TEST(PreviewScreenLayoutAndPicking) {
     VSTG_CHECK_EQ(screen.pickElementAt(Vec2f{-20.0f, -20.0f}), -1);
 
     // Hidden elements are not pickable (the panel underneath wins).
-    data::ScreenSpec* splash = fixture.db.findScreen("splash_test");
+    data::ScreenSpec *splash = fixture.db.findScreen("splash_test");
     VSTG_REQUIRE(splash != nullptr);
     splash->elements[2].visible = false;
     VSTG_CHECK_EQ(screen.pickElementAt(Vec2f{480.0f, 400.0f}), 0);
@@ -1355,7 +1393,8 @@ VSTG_TEST(PreviewScreenLayoutAndPicking) {
     VSTG_REQUIRE(layoutScreen.setScreen(fixture.db, "splash_test", &error));
     layoutScreen.advance(40);
     drawHeadless(layoutScreen, renderer, assets, fonts, options);
-    for (const LayoutPresetExpectation& expected : presetExpectations()) {
+    for (const LayoutPresetExpectation &expected: presetExpectations())
+    {
         layoutScreen.setLayout(makePreset(expected.preset));
         VSTG_CHECK_EQ(layoutScreen.layoutMetrics().canvasWidth, expected.canvasWidth);
         drawHeadless(layoutScreen, renderer, assets, fonts, options);
@@ -1372,7 +1411,8 @@ VSTG_TEST(PreviewScreenLayoutAndPicking) {
     VSTG_CHECK_TRUE(renderer.drawCalls() == 0);
 }
 
-VSTG_TEST(PreviewStoryPickNodeAt) {
+VSTG_TEST (PreviewStoryPickNodeAt)
+{
     Fixture fixture;
     preview::StoryPreview story;
     std::string error;

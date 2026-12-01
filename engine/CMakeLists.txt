@@ -17,41 +17,41 @@
 #   VSTG_INSTALL             install rules + CMake package (ON when top level)
 # =============================================================================
 
-if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+if (CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     set(VSTG_IS_TOP_LEVEL ON)
-else()
+else ()
     set(VSTG_IS_TOP_LEVEL OFF)
-endif()
+endif ()
 
-if(VSTG_IS_TOP_LEVEL)
+if (VSTG_IS_TOP_LEVEL)
     cmake_minimum_required(VERSION 3.20)
     project(VulkanSTGEngine VERSION 2.0.0 LANGUAGES CXX)
-endif()
+endif ()
 
 set(VSTG_VERSION "2.0.0")
 set(VSTG_VERSION_MAJOR 2)
 
-if(NOT DEFINED VSTG_BUILD_TESTS)
+if (NOT DEFINED VSTG_BUILD_TESTS)
     option(VSTG_BUILD_TESTS "Build the ctest suite" ${VSTG_IS_TOP_LEVEL})
-endif()
-if(NOT DEFINED VSTG_BUILD_EXAMPLES)
+endif ()
+if (NOT DEFINED VSTG_BUILD_EXAMPLES)
     option(VSTG_BUILD_EXAMPLES "Build the standalone demo game" ${VSTG_IS_TOP_LEVEL})
-endif()
-if(NOT DEFINED VSTG_BUILD_GLFW_BACKEND)
+endif ()
+if (NOT DEFINED VSTG_BUILD_GLFW_BACKEND)
     option(VSTG_BUILD_GLFW_BACKEND "Build the GLFW window host used by standalone games" ON)
-endif()
-if(NOT DEFINED VSTG_BUILD_AUDIO)
+endif ()
+if (NOT DEFINED VSTG_BUILD_AUDIO)
     option(VSTG_BUILD_AUDIO "Build the audio playback backend (miniaudio)" ON)
-endif()
-if(NOT DEFINED VSTG_INSTALL)
+endif ()
+if (NOT DEFINED VSTG_INSTALL)
     option(VSTG_INSTALL "Generate install rules and the CMake package" ${VSTG_IS_TOP_LEVEL})
-endif()
-if(NOT DEFINED VSTG_USE_SYSTEM_DEPS)
+endif ()
+if (NOT DEFINED VSTG_USE_SYSTEM_DEPS)
     option(VSTG_USE_SYSTEM_DEPS "Prefer system Vulkan/GLFW over FetchContent" ON)
-endif()
-if(NOT DEFINED VSTG_FETCH_DEPS)
+endif ()
+if (NOT DEFINED VSTG_FETCH_DEPS)
     option(VSTG_FETCH_DEPS "Allow FetchContent fallbacks when system deps are missing" ON)
-endif()
+endif ()
 
 include(GNUInstallDirs)
 set(CMAKE_CXX_STANDARD 17)
@@ -60,32 +60,32 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # ---- Vulkan -----------------------------------------------------------------
 find_package(Vulkan QUIET)
-if(NOT Vulkan_FOUND)
-    if(VSTG_FETCH_DEPS)
+if (NOT Vulkan_FOUND)
+    if (VSTG_FETCH_DEPS)
         message(STATUS "VulkanSTGEngine: Vulkan SDK not found, fetching Vulkan-Headers")
         include(FetchContent)
         set(VULKAN_HEADERS_ENABLE_TESTS OFF CACHE BOOL "" FORCE)
         set(VULKAN_HEADERS_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
         FetchContent_Declare(VulkanHeaders
-            GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git
-            GIT_TAG v1.3.283)
+                GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git
+                GIT_TAG v1.3.283)
         FetchContent_MakeAvailable(VulkanHeaders)
         add_library(Vulkan::Vulkan INTERFACE IMPORTED)
         target_include_directories(Vulkan::Vulkan INTERFACE ${VulkanHeaders_SOURCE_DIR}/include)
-    else()
+    else ()
         message(FATAL_ERROR "VulkanSTGEngine: Vulkan headers not found (install the Vulkan SDK "
-                            "or pass -DVSTG_FETCH_DEPS=ON).")
-    endif()
-endif()
+                "or pass -DVSTG_FETCH_DEPS=ON).")
+    endif ()
+endif ()
 
 # ---- GLFW (optional; required by the standalone game host) -------------------
-if(VSTG_BUILD_GLFW_BACKEND)
-    if(VSTG_USE_SYSTEM_DEPS)
+if (VSTG_BUILD_GLFW_BACKEND)
+    if (VSTG_USE_SYSTEM_DEPS)
         find_package(glfw3 3.3 QUIET CONFIG)
-    endif()
-    if(TARGET glfw)
+    endif ()
+    if (TARGET glfw)
         set(VSTG_GLFW_TARGET glfw)
-    elseif(VSTG_FETCH_DEPS)
+    elseif (VSTG_FETCH_DEPS)
         message(STATUS "VulkanSTGEngine: GLFW not found, fetching glfw 3.4.0")
         include(FetchContent)
         set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -93,64 +93,64 @@ if(VSTG_BUILD_GLFW_BACKEND)
         set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
         set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
         FetchContent_Declare(glfw
-            GIT_REPOSITORY https://github.com/glfw/glfw.git
-            GIT_TAG 3.4.0)
+                GIT_REPOSITORY https://github.com/glfw/glfw.git
+                GIT_TAG 3.4.0)
         FetchContent_MakeAvailable(glfw)
         set(VSTG_GLFW_TARGET glfw)
-    else()
+    else ()
         message(STATUS "VulkanSTGEngine: GLFW backend disabled (glfw3 not found)")
         set(VSTG_BUILD_GLFW_BACKEND OFF)
-    endif()
-endif()
+    endif ()
+endif ()
 
 # ---- Sources ----------------------------------------------------------------
 # Globbing keeps the CMake file stable while several feature modules are added
 # in parallel. CONFIGURE_DEPENDS makes Ninja re-glob on file changes.
 file(GLOB_RECURSE VSTG_CORE_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/core/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/data/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/replay/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/stg/*.cpp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/core/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/data/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/replay/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/stg/*.cpp")
 
 file(GLOB_RECURSE VSTG_ENGINE_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/gfx/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/app/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/render/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/preview/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/audio/*.cpp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/gfx/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/app/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/render/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/preview/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/audio/*.cpp")
 
 file(GLOB_RECURSE VSTG_PLATFORM_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/*.cpp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/*.cpp")
 
 # Note: src/audio is always compiled. AudioEngine.cpp contains a complete no-op
 # implementation for builds with VSTG_BUILD_AUDIO=OFF (MiniaudioImpl.cpp is guarded
 # out internally), so callers can use audio::AudioEngine unconditionally.
 
-if(VSTG_BUILD_GLFW_BACKEND)
+if (VSTG_BUILD_GLFW_BACKEND)
     list(APPEND VSTG_ENGINE_SOURCES ${VSTG_PLATFORM_SOURCES})
-else()
+else ()
     list(FILTER VSTG_ENGINE_SOURCES EXCLUDE REGEX "/src/platform/")
-endif()
+endif ()
 
 function(vstg_apply_warnings target)
-    if(MSVC)
+    if (MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive-)
         target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN
-                                                         _CRT_SECURE_NO_WARNINGS)
-    else()
+                _CRT_SECURE_NO_WARNINGS)
+    else ()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
-    endif()
+    endif ()
 endfunction()
 
 function(vstg_common_target target)
     target_compile_features(${target} PUBLIC cxx_std_17)
     target_include_directories(${target}
-        PUBLIC
+            PUBLIC
             $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
             $<INSTALL_INTERFACE:include>)
     set_target_properties(${target} PROPERTIES
-        CXX_EXTENSIONS OFF
-        POSITION_INDEPENDENT_CODE ON)
+            CXX_EXTENSIONS OFF
+            POSITION_INDEPENDENT_CODE ON)
     vstg_apply_warnings(${target})
 endfunction()
 
@@ -159,8 +159,8 @@ add_library(vstg_core STATIC ${VSTG_CORE_SOURCES})
 add_library(vstg::core ALIAS vstg_core)
 vstg_common_target(vstg_core)
 target_include_directories(vstg_core PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 set_target_properties(vstg_core PROPERTIES EXPORT_NAME core)
 target_compile_definitions(vstg_core PUBLIC VSTG_ENGINE_VERSION="${VSTG_VERSION}")
 
@@ -169,85 +169,85 @@ add_library(vstg_engine STATIC ${VSTG_ENGINE_SOURCES})
 add_library(vstg::engine ALIAS vstg_engine)
 vstg_common_target(vstg_engine)
 target_include_directories(vstg_engine PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 target_link_libraries(vstg_engine PUBLIC vstg_core Vulkan::Vulkan)
 set_target_properties(vstg_engine PROPERTIES EXPORT_NAME engine)
 
-if(VSTG_BUILD_GLFW_BACKEND)
+if (VSTG_BUILD_GLFW_BACKEND)
     target_link_libraries(vstg_engine PUBLIC ${VSTG_GLFW_TARGET})
     target_compile_definitions(vstg_engine PUBLIC VSTG_ENGINE_WITH_GLFW=1)
-endif()
-if(VSTG_BUILD_AUDIO)
+endif ()
+if (VSTG_BUILD_AUDIO)
     target_compile_definitions(vstg_engine PUBLIC VSTG_ENGINE_WITH_AUDIO=1)
     find_package(Threads REQUIRED)
     target_link_libraries(vstg_engine PRIVATE Threads::Threads)
-endif()
+endif ()
 
-if(APPLE)
+if (APPLE)
     target_link_libraries(vstg_engine PRIVATE "-framework Cocoa" "-framework QuartzCore"
-                                               "-framework CoreAudio" "-framework AudioToolbox"
-                                               "-framework AVFoundation")
-endif()
+            "-framework CoreAudio" "-framework AudioToolbox"
+            "-framework AVFoundation")
+endif ()
 
 # ---- Demo game --------------------------------------------------------------
-if(VSTG_BUILD_EXAMPLES AND VSTG_BUILD_GLFW_BACKEND)
+if (VSTG_BUILD_EXAMPLES AND VSTG_BUILD_GLFW_BACKEND)
     add_executable(vstg_engine_demo examples/demo/main.cpp)
     target_link_libraries(vstg_engine_demo PRIVATE vstg_engine)
     vstg_apply_warnings(vstg_engine_demo)
     target_compile_definitions(vstg_engine_demo PRIVATE
-        VSTG_DEMO_DEFAULT_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/content")
+            VSTG_DEMO_DEFAULT_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/content")
     add_custom_command(TARGET vstg_engine_demo POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${CMAKE_CURRENT_SOURCE_DIR}/assets/content"
-                "$<TARGET_FILE_DIR:vstg_engine_demo>/content"
-        COMMENT "Copying demo content next to the executable")
-endif()
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets/content"
+            "$<TARGET_FILE_DIR:vstg_engine_demo>/content"
+            COMMENT "Copying demo content next to the executable")
+endif ()
 
 # ---- Tests ------------------------------------------------------------------
-if(VSTG_BUILD_TESTS)
+if (VSTG_BUILD_TESTS)
     file(GLOB VSTG_TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
     add_executable(vstg_tests ${VSTG_TEST_SOURCES})
     target_link_libraries(vstg_tests PRIVATE vstg_engine)
     target_include_directories(vstg_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_compile_definitions(vstg_tests PRIVATE
-        VSTG_TEST_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/content"
-        VSTG_TEST_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
+            VSTG_TEST_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/content"
+            VSTG_TEST_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
     vstg_apply_warnings(vstg_tests)
     enable_testing()
     add_test(NAME vstg_tests COMMAND vstg_tests)
-endif()
+endif ()
 
 # ---- Install ----------------------------------------------------------------
-if(VSTG_INSTALL)
+if (VSTG_INSTALL)
     include(CMakePackageConfigHelpers)
     install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
     install(TARGETS vstg_core vstg_engine
-        EXPORT VulkanSTGEngineTargets
-        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-        INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+            EXPORT VulkanSTGEngineTargets
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+            INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/shaders/"
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/vstg_engine/shaders)
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/vstg_engine/shaders)
     install(EXPORT VulkanSTGEngineTargets
-        FILE VulkanSTGEngineTargets.cmake
-        NAMESPACE vstg::
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/VulkanSTGEngine)
+            FILE VulkanSTGEngineTargets.cmake
+            NAMESPACE vstg::
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/VulkanSTGEngine)
     configure_package_config_file(
-        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/VulkanSTGEngineConfig.cmake.in"
-        "${CMAKE_CURRENT_BINARY_DIR}/VulkanSTGEngineConfig.cmake"
-        INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/VulkanSTGEngine)
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/VulkanSTGEngineConfig.cmake.in"
+            "${CMAKE_CURRENT_BINARY_DIR}/VulkanSTGEngineConfig.cmake"
+            INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/VulkanSTGEngine)
     write_basic_package_version_file(
-        "${CMAKE_CURRENT_BINARY_DIR}/VulkanSTGEngineConfigVersion.cmake"
-        VERSION ${VSTG_VERSION}
-        COMPATIBILITY SameMajorVersion)
+            "${CMAKE_CURRENT_BINARY_DIR}/VulkanSTGEngineConfigVersion.cmake"
+            VERSION ${VSTG_VERSION}
+            COMPATIBILITY SameMajorVersion)
     install(FILES
-        "${CMAKE_CURRENT_BINARY_DIR}/VulkanSTGEngineConfig.cmake"
-        "${CMAKE_CURRENT_BINARY_DIR}/VulkanSTGEngineConfigVersion.cmake"
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/VulkanSTGEngine)
-endif()
+            "${CMAKE_CURRENT_BINARY_DIR}/VulkanSTGEngineConfig.cmake"
+            "${CMAKE_CURRENT_BINARY_DIR}/VulkanSTGEngineConfigVersion.cmake"
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/VulkanSTGEngine)
+endif ()
 
 message(STATUS "VulkanSTGEngine ${VSTG_VERSION}: glfw=${VSTG_BUILD_GLFW_BACKEND} "
-               "audio=${VSTG_BUILD_AUDIO} tests=${VSTG_BUILD_TESTS} "
-               "examples=${VSTG_BUILD_EXAMPLES}")
+        "audio=${VSTG_BUILD_AUDIO} tests=${VSTG_BUILD_TESTS} "
+        "examples=${VSTG_BUILD_EXAMPLES}")

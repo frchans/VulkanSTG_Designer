@@ -16,44 +16,52 @@
 class QComboBox;
 class QPushButton;
 
-namespace vstg::designer::bullet {
+namespace vstg::designer::bullet
+{
+    struct BulletEditorHost;
 
-struct BulletEditorHost;
+    class TexturePicker : public QWidget
+    {
+        Q_OBJECT
 
-class TexturePicker : public QWidget {
-    Q_OBJECT
+    public:
+        explicit TexturePicker(const BulletEditorHost &host, QWidget *parent = nullptr);
 
-public:
-    explicit TexturePicker(const BulletEditorHost& host, QWidget* parent = nullptr);
-    ~TexturePicker() override;
+        ~TexturePicker() override;
 
-    // Reloads the combo from the project's asset index (keeping the selection).
-    void refresh();
+        // Reloads the combo from the project's asset index (keeping the selection).
+        void refresh();
 
-    // Current content-relative texture path (empty when none).
-    [[nodiscard]] QString texture() const;
-    // Selects a texture without emitting textureChanged().
-    void setTexture(const QString& texture);
+        // Current content-relative texture path (empty when none).
+        [[nodiscard]] QString texture() const;
 
-signals:
-    // Emitted for user selection and after an import selected a new texture.
-    void textureChanged(const QString& texture);
-    // Emitted after one or more files were imported (asset lists were refreshed).
-    void texturesImported();
+        // Selects a texture without emitting textureChanged().
+        void setTexture(const QString &texture);
 
-public slots:
-    void importTextures();
+        signals:
+        // Emitted for user selection and after an import selected a new texture.
 
-private:
-    const BulletEditorHost* host_{nullptr};
-    QComboBox* combo_{nullptr};
-    QPushButton* importButton_{nullptr};
-};
 
-// Convenience: shared import routine used by TexturePicker and other panels.
-// Opens a file dialog, imports every chosen file into Content/textures and
-// returns the trimmed, sorted list of imported content-relative paths.
-QStringList importTexturesDialog(QWidget* dialogParent, const BulletEditorHost& host,
-                                 QString* error = nullptr);
+        void textureChanged(const QString &texture);
 
+        // Emitted after one or more files were imported (asset lists were refreshed).
+        void texturesImported();
+
+    public
+        slots:
+
+
+        void importTextures();
+
+    private:
+        const BulletEditorHost *host_{nullptr};
+        QComboBox *combo_{nullptr};
+        QPushButton *importButton_{nullptr};
+    };
+
+    // Convenience: shared import routine used by TexturePicker and other panels.
+    // Opens a file dialog, imports every chosen file into Content/textures and
+    // returns the trimmed, sorted list of imported content-relative paths.
+    QStringList importTexturesDialog(QWidget *dialogParent, const BulletEditorHost &host,
+                                     QString *error = nullptr);
 } // namespace vstg::designer::bullet

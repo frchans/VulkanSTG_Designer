@@ -27,80 +27,79 @@
 using namespace vstg::toolchains;
 using namespace vstg::test;
 
-namespace {
-
+namespace
+{
 #if defined(VSTG_TEST_ENGINE_DIR)
-constexpr bool kHasEngineDir = true;
-constexpr const char* kEngineDir = VSTG_TEST_ENGINE_DIR;
+    constexpr bool kHasEngineDir = true;
+    constexpr const char *kEngineDir = VSTG_TEST_ENGINE_DIR;
 #else
-constexpr bool kHasEngineDir = false;
-constexpr const char* kEngineDir = "";
+    constexpr bool kHasEngineDir = false;
+    constexpr const char *kEngineDir = "";
 #endif
 
-constexpr const char* kTestProjectId = "6f1c0e2a-1234-4abc-9def-0123456789ab";
+    constexpr const char *kTestProjectId = "6f1c0e2a-1234-4abc-9def-0123456789ab";
 
-bool fileExists(const std::filesystem::path& path) {
-    std::error_code error;
-    return std::filesystem::is_regular_file(path, error) && !error;
-}
-
-// Relative '/'-separated JSON documents below `root` (sorted).
-std::vector<std::string> jsonFiles(const std::filesystem::path& root) {
-    std::vector<std::string> files = collectRegularFiles(root);
-    std::vector<std::string> result;
-    for (const std::string& file : files) {
-        if (!endsWith(toLowerAscii(file), ".json")) {
-            continue;
-        }
-        // Content documents plus the project manifest; build-system JSON
-        // (CMakePresets.json) is not a content document.
-        if (file == "project.vstg.json" || startsWith(file, "Content/")) {
-            result.push_back(file);
-        }
+    bool fileExists(const std::filesystem::path &path)
+    {
+        std::error_code error;
+        return std::filesystem::is_regular_file(path, error) && !error;
     }
-    std::sort(result.begin(), result.end());
-    return result;
-}
 
-bool hasCode(const ValidationReport& report, const std::string& code) {
-    for (const Diagnostic& diagnostic : report.diagnostics.diagnostics()) {
-        if (diagnostic.code == code) {
-            return true;
+    // Relative '/'-separated JSON documents below `root` (sorted).
+    std::vector<std::string> jsonFiles(const std::filesystem::path &root)
+    {
+        std::vector<std::string> files = collectRegularFiles(root);
+        std::vector<std::string> result;
+        for (const std::string &file: files)
+        {
+            if (!endsWith(toLowerAscii(file), ".json")) { continue; }
+            // Content documents plus the project manifest; build-system JSON
+            // (CMakePresets.json) is not a content document.
+            if (file == "project.vstg.json" || startsWith(file, "Content/")) { result.push_back(file); }
         }
+        std::sort(result.begin(), result.end());
+        return result;
     }
-    return false;
-}
 
-std::size_t countCode(const ValidationReport& report, const std::string& code) {
-    std::size_t count = 0;
-    for (const Diagnostic& diagnostic : report.diagnostics.diagnostics()) {
-        if (diagnostic.code == code) {
-            ++count;
+    bool hasCode(const ValidationReport &report, const std::string &code)
+    {
+        for (const Diagnostic &diagnostic: report.diagnostics.diagnostics())
+        {
+            if (diagnostic.code == code) { return true; }
         }
+        return false;
     }
-    return count;
-}
 
-// Runs `command`, redirecting stdout/stderr to `logPath`; returns the process
-// exit code (-1 when it could not be started).
-int runCommand(const std::string& command, const std::filesystem::path& logPath) {
-    std::cout << "  running: " << command << "\n";
-    const std::string redirected = command + " > \"" + logPath.generic_string() + "\" 2>&1";
-    const int status = std::system(redirected.c_str());
+    std::size_t countCode(const ValidationReport &report, const std::string &code)
+    {
+        std::size_t count = 0;
+        for (const Diagnostic &diagnostic: report.diagnostics.diagnostics())
+        {
+            if (diagnostic.code == code) { ++count; }
+        }
+        return count;
+    }
+
+    // Runs `command`, redirecting stdout/stderr to `logPath`; returns the process
+    // exit code (-1 when it could not be started).
+    int runCommand(const std::string &command, const std::filesystem::path &logPath)
+    {
+        std::cout << "  running: " << command << "\n";
+        const std::string redirected = command + " > \"" + logPath.generic_string() + "\" 2>&1";
+        const int status = std::system(redirected.c_str());
 #if defined(_WIN32)
-    return status;
+        return status;
 #else
-    if (status == -1) {
-        return -1;
-    }
-    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+        if (status == -1) { return -1; }
+        return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 #endif
-}
+    }
 
-// Minimal schema-v2 content root (game.json + config/default.json only) used to
-// exercise the validator's GameScreenLayout rules without generating a project.
-void writeMinimalContentRoot(const std::filesystem::path& root, const std::string& configBody) {
-    const std::string game = R"({
+    // Minimal schema-v2 content root (game.json + config/default.json only) used to
+    // exercise the validator's GameScreenLayout rules without generating a project.
+    void writeMinimalContentRoot(const std::filesystem::path &root, const std::string &configBody)
+    {
+        const std::string game = R"({
   "formatVersion": 2,
   "id": "layout_test",
   "title": { "en": "Layout Test" },
@@ -112,38 +111,39 @@ void writeMinimalContentRoot(const std::filesystem::path& root, const std::strin
   "gameConfig": "default"
 }
 )";
-    writeTextFile(root / "game.json", game);
-    writeTextFile(root / "config" / "default.json", configBody);
-}
+        writeTextFile(root / "game.json", game);
+        writeTextFile(root / "config" / "default.json", configBody);
+    }
 
-std::string minimalConfig(const std::string& layoutJson) {
-    std::string config = R"({
+    std::string minimalConfig(const std::string &layoutJson)
+    {
+        std::string config = R"({
   "formatVersion": 2,
   "id": "default",
   "title": { "en": "Default Configuration" })";
-    if (!layoutJson.empty()) {
-        config += ",\n  \"layout\": ";
-        config += layoutJson;
+        if (!layoutJson.empty())
+        {
+            config += ",\n  \"layout\": ";
+            config += layoutJson;
+        }
+        config += "\n}\n";
+        return config;
     }
-    config += "\n}\n";
-    return config;
-}
 
-ProjectSpec makeSpec(const std::filesystem::path& directory) {
-    ProjectSpec spec;
-    spec.name = "Test Game";
-    spec.id = kTestProjectId;
-    spec.directory = directory;
-    spec.vendorEngine = false;
-    if (kHasEngineDir) {
-        spec.engineSourceDir = std::filesystem::path(kEngineDir);
+    ProjectSpec makeSpec(const std::filesystem::path &directory)
+    {
+        ProjectSpec spec;
+        spec.name = "Test Game";
+        spec.id = kTestProjectId;
+        spec.directory = directory;
+        spec.vendorEngine = false;
+        if (kHasEngineDir) { spec.engineSourceDir = std::filesystem::path(kEngineDir); }
+        return spec;
     }
-    return spec;
-}
+} // namespace
 
-}  // namespace
-
-VSTG_TEST(generatorCreatesCompleteProjectTree) {
+VSTG_TEST (generatorCreatesCompleteProjectTree)
+{
     TempDir temp;
     const std::filesystem::path project = temp.file("test_game");
     const ProjectOutput output = ProjectGenerator::generate(makeSpec(project));
@@ -214,10 +214,9 @@ VSTG_TEST(generatorCreatesCompleteProjectTree) {
         "Content/textures/portrait_boss.png",
         "Content/textures/README.md",
     };
-    for (const std::string& relative : required) {
-        if (!fileExists(project / relative)) {
-            std::cout << "missing generated file: " << relative << "\n";
-        }
+    for (const std::string &relative: required)
+    {
+        if (!fileExists(project / relative)) { std::cout << "missing generated file: " << relative << "\n"; }
         CHECK_TRUE(fileExists(project / relative));
         CHECK_TRUE(readFileBytes(project / relative).size() > 0);
     }
@@ -226,7 +225,7 @@ VSTG_TEST(generatorCreatesCompleteProjectTree) {
     const std::vector<std::uint8_t> png = readFileBytes(project / "Content/textures/player_ship.png");
     CHECK_TRUE(png.size() > 8);
     CHECK_EQ(static_cast<int>(png[0]), 0x89);
-    CHECK_EQ(static_cast<int>(png[1]), 0x50);  // 'P'
+    CHECK_EQ(static_cast<int>(png[1]), 0x50); // 'P'
     const std::vector<std::uint8_t> wav = readFileBytes(project / "Content/audio/bgm/night_theme.wav");
     CHECK_TRUE(wav.size() > 44);
     CHECK_EQ(static_cast<int>(wav[0]), 'R');
@@ -241,9 +240,8 @@ VSTG_TEST(generatorCreatesCompleteProjectTree) {
     CHECK_TRUE(projectJson.find("\"contentRoot\": \"Content\"") != std::string::npos);
     CHECK_TRUE(projectJson.find("\"sourceRoot\": \"Source\"") != std::string::npos);
     CHECK_TRUE(projectJson.find("\"vendoredEngine\": false") != std::string::npos);
-    if (kHasEngineDir) {
-        CHECK_TRUE(projectJson.find("\"enginePath\": \"") != std::string::npos);
-    } else {
+    if (kHasEngineDir) { CHECK_TRUE(projectJson.find("\"enginePath\": \"") != std::string::npos); } else
+    {
         CHECK_TRUE(projectJson.find("\"enginePath\": \"\"") != std::string::npos);
     }
     CHECK_TRUE(projectJson.find("\"locales\": [") != std::string::npos);
@@ -287,7 +285,8 @@ VSTG_TEST(generatorCreatesCompleteProjectTree) {
     CHECK_TRUE(readTextFile(project / "scripts/build.bat").find("cmake --preset") !=
                std::string::npos);
     CHECK_TRUE(readTextFile(project / "README.md").find("project.vstg.json") != std::string::npos);
-    if (kHasEngineDir) {
+    if (kHasEngineDir)
+    {
         const std::string defaults = readTextFile(project / "cmake/ProjectDefaults.cmake");
         CHECK_TRUE(defaults.find("VSTG_PROJECT_ENGINE_DIR") != std::string::npos);
     }
@@ -310,7 +309,8 @@ VSTG_TEST(generatorCreatesCompleteProjectTree) {
                std::string::npos);
 }
 
-VSTG_TEST(generatorContentValidatesStrictly) {
+VSTG_TEST (generatorContentValidatesStrictly)
+{
     TempDir temp;
     const std::filesystem::path project = temp.file("validated_game");
     const ProjectOutput output = ProjectGenerator::generate(makeSpec(project));
@@ -324,9 +324,7 @@ VSTG_TEST(generatorContentValidatesStrictly) {
 
     // Project folder: project.vstg.json + the Content/ tree it points at.
     const ValidationReport projectReport = validator.validate(project);
-    if (!projectReport.valid()) {
-        std::cout << projectReport.toText();
-    }
+    if (!projectReport.valid()) { std::cout << projectReport.toText(); }
     CHECK_TRUE(projectReport.valid());
     CHECK_EQ(projectReport.errorCount(), std::size_t(0));
     CHECK_EQ(projectReport.warningCount(), std::size_t(0));
@@ -340,11 +338,10 @@ VSTG_TEST(generatorContentValidatesStrictly) {
 
     // Every generated document validates on its own too.
     const ContentValidator lenient;
-    for (const std::string& relative : jsonFiles(project)) {
+    for (const std::string &relative: jsonFiles(project))
+    {
         const ValidationReport report = lenient.validate(project / relative);
-        if (!report.valid()) {
-            std::cout << "invalid generated document: " << relative << "\n" << report.toText();
-        }
+        if (!report.valid()) { std::cout << "invalid generated document: " << relative << "\n" << report.toText(); }
         CHECK_TRUE(report.valid());
     }
 
@@ -362,7 +359,8 @@ VSTG_TEST(generatorContentValidatesStrictly) {
     CHECK_TRUE(PackFile::verifyFile(packPath).ok(false));
 }
 
-VSTG_TEST(generatorIsDeterministic) {
+VSTG_TEST (generatorIsDeterministic)
+{
     TempDir temp;
     const std::filesystem::path first = temp.file("first");
     const std::filesystem::path second = temp.file("second");
@@ -372,7 +370,8 @@ VSTG_TEST(generatorIsDeterministic) {
     const ProjectOutput firstOutput = ProjectGenerator::generate(spec);
     const ProjectOutput secondOutput = ProjectGenerator::generate(other);
     CHECK_EQ(firstOutput.files.size(), secondOutput.files.size());
-    for (std::size_t index = 0; index < firstOutput.files.size(); ++index) {
+    for (std::size_t index = 0; index < firstOutput.files.size(); ++index)
+    {
         CHECK_EQ(firstOutput.files[index].relativePath, secondOutput.files[index].relativePath);
         const std::vector<std::uint8_t> left = readFileBytes(firstOutput.files[index].path);
         const std::vector<std::uint8_t> right = readFileBytes(secondOutput.files[index].path);
@@ -380,7 +379,8 @@ VSTG_TEST(generatorIsDeterministic) {
     }
 }
 
-VSTG_TEST(generatorRespectsCustomization) {
+VSTG_TEST (generatorRespectsCustomization)
+{
     TempDir temp;
     ProjectSpec spec;
     spec.name = "Crimson Shrine";
@@ -409,7 +409,8 @@ VSTG_TEST(generatorRespectsCustomization) {
     CHECK_TRUE(validator.validate(output.contentRoot).valid());
 }
 
-VSTG_TEST(generatorRejectsInvalidSpecs) {
+VSTG_TEST (generatorRejectsInvalidSpecs)
+{
     TempDir temp;
 
     ProjectSpec emptyName;
@@ -443,28 +444,28 @@ VSTG_TEST(generatorRejectsInvalidSpecs) {
     CHECK_THROWS_AS(ProjectGenerator::generate(badId), Error);
 
     // Non-empty target without force.
-    (void)ProjectGenerator::generate(makeSpec(temp.file("existing")));
+    (void) ProjectGenerator::generate(makeSpec(temp.file("existing")));
     ProjectSpec spec = makeSpec(temp.file("existing"));
     CHECK_THROWS_AS(ProjectGenerator::generate(spec), Error);
     spec.force = true;
     CHECK_TRUE(!ProjectGenerator::generate(spec).files.empty());
 }
 
-VSTG_TEST(designerApiNeverThrows) {
+VSTG_TEST (designerApiNeverThrows)
+{
     TempDir temp;
     ProjectGenerationOptions options;
     options.directory = temp.file("designer_project");
     options.name = "Designer Project";
     options.projectId = kTestProjectId;
     options.vendorEngine = false;
-    if (kHasEngineDir) {
-        options.engineSourceDir = std::filesystem::path(kEngineDir);
-    }
+    if (kHasEngineDir) { options.engineSourceDir = std::filesystem::path(kEngineDir); }
     ProjectGenerationResult result = generateProject(options);
     CHECK_TRUE(result.ok);
     CHECK_TRUE(result.error.empty());
     CHECK_TRUE(result.createdFiles.size() >= 40);
-    for (const std::filesystem::path& file : result.createdFiles) {
+    for (const std::filesystem::path &file: result.createdFiles)
+    {
         CHECK_TRUE(std::filesystem::path(file).is_absolute());
         CHECK_TRUE(fileExists(file));
     }
@@ -487,8 +488,10 @@ VSTG_TEST(designerApiNeverThrows) {
     CHECK_TRUE(!invalid.error.empty());
 }
 
-VSTG_TEST(designerApiVendorsEngine) {
-    if (!kHasEngineDir) {
+VSTG_TEST (designerApiVendorsEngine)
+{
+    if (!kHasEngineDir)
+    {
         std::cout << "  (skipped: no VSTG_TEST_ENGINE_DIR configured)\n";
         return;
     }
@@ -499,13 +502,11 @@ VSTG_TEST(designerApiVendorsEngine) {
     options.engineSourceDir = std::filesystem::path(kEngineDir);
     options.vendorEngine = true;
     const ProjectGenerationResult result = generateProject(options);
-    if (!result.ok) {
-        std::cout << "  generateProject error: " << result.error << "\n";
-    }
+    if (!result.ok) { std::cout << "  generateProject error: " << result.error << "\n"; }
     CHECK_TRUE(result.ok);
 
     const std::filesystem::path vendorRoot =
-        options.directory / "vendor" / "VulkanSTG_Engine";
+            options.directory / "vendor" / "VulkanSTG_Engine";
     CHECK_TRUE(fileExists(vendorRoot / "CMakeLists.txt"));
     CHECK_TRUE(fileExists(vendorRoot / "include" / "vstg" / "data" / "Types.hpp"));
     CHECK_TRUE(fileExists(vendorRoot / "src" / "data" / "ContentDatabase.cpp"));
@@ -521,7 +522,8 @@ VSTG_TEST(designerApiVendorsEngine) {
     CHECK_TRUE(validator.validate(options.directory).valid());
 }
 
-VSTG_TEST(generatorIdentityHelpers) {
+VSTG_TEST (generatorIdentityHelpers)
+{
     const std::string uuid = ProjectGenerator::makeProjectId();
     CHECK_EQ(uuid.size(), std::size_t(36));
     CHECK_TRUE(ProjectGenerator::isValidProjectId(uuid));
@@ -539,18 +541,23 @@ VSTG_TEST(generatorIdentityHelpers) {
     CHECK_EQ(std::string(projectTemplateName(ProjectTemplate::Starter)), std::string("starter"));
 }
 
-VSTG_TEST(generatorLayoutPresets) {
+VSTG_TEST (generatorLayoutPresets)
+{
     TempDir temp;
-    const char* presets[] = {"touhou_classic", "touhou_wide", "pc98_classic", "full_canvas",
-                             "custom"};
-    for (const char* preset : presets) {
+    const char *presets[] = {
+        "touhou_classic", "touhou_wide", "pc98_classic", "full_canvas",
+        "custom"
+    };
+    for (const char *preset: presets)
+    {
         ProjectSpec spec = makeSpec(temp.file(std::string("layout_") + preset));
         spec.layoutPreset = preset;
         const ProjectOutput output = ProjectGenerator::generate(spec);
         const std::string configJson =
-            readTextFile(output.contentRoot / "config" / "default.json");
+                readTextFile(output.contentRoot / "config" / "default.json");
         const std::string presetLine = "\"preset\": \"" + std::string(preset) + "\"";
-        if (configJson.find(presetLine) == std::string::npos) {
+        if (configJson.find(presetLine) == std::string::npos)
+        {
             std::cout << "missing " << presetLine << " in " << preset << " config\n";
         }
         CHECK_TRUE(configJson.find(presetLine) != std::string::npos);
@@ -560,27 +567,23 @@ VSTG_TEST(generatorLayoutPresets) {
         CHECK_TRUE(configJson.find("\"sidebarTitle\": {") != std::string::npos);
 
         const ProjectGenerator::LayoutPresetGeometry geometry =
-            ProjectGenerator::layoutPresetGeometry(preset);
+                ProjectGenerator::layoutPresetGeometry(preset);
         const std::string sidebarVisible =
-            geometry.sidebarVisible ? "\"sidebarVisible\": true" : "\"sidebarVisible\": false";
+                geometry.sidebarVisible ? "\"sidebarVisible\": true" : "\"sidebarVisible\": false";
         CHECK_TRUE(configJson.find(sidebarVisible) != std::string::npos);
 
         ContentValidationOptions validationOptions;
         validationOptions.strictWarnings = true;
         const ContentValidator validator(validationOptions);
         const ValidationReport report = validator.validate(output.contentRoot);
-        if (!report.valid()) {
-            std::cout << report.toText();
-        }
+        if (!report.valid()) { std::cout << report.toText(); }
         CHECK_TRUE(report.valid());
     }
 
     // Preset API used by the CLI/Designer.
     const std::vector<std::string> ids = ProjectGenerator::layoutPresetIds();
     CHECK_EQ(ids.size(), std::size_t(5));
-    for (const std::string& id : ids) {
-        CHECK_TRUE(ProjectGenerator::isKnownLayoutPreset(id));
-    }
+    for (const std::string &id: ids) { CHECK_TRUE(ProjectGenerator::isKnownLayoutPreset(id)); }
     CHECK_FALSE(ProjectGenerator::isKnownLayoutPreset("bogus"));
     CHECK_EQ(ProjectGenerator::layoutPresetGeometry("touhou_classic").canvasWidth, 1280);
     CHECK_EQ(ProjectGenerator::layoutPresetGeometry("touhou_classic").canvasHeight, 720);
@@ -596,7 +599,8 @@ VSTG_TEST(generatorLayoutPresets) {
     CHECK_THROWS_AS(ProjectGenerator::generate(badLayout), Error);
 }
 
-VSTG_TEST(validatorLayoutSchemas) {
+VSTG_TEST (validatorLayoutSchemas)
+{
     TempDir temp;
     const ContentValidator lenient;
     ContentValidationOptions strictOptions;
@@ -609,8 +613,11 @@ VSTG_TEST(validatorLayoutSchemas) {
     CHECK_TRUE(strict.validate(temp.file("no_layout")).valid());
 
     // Every known preset validates strictly.
-    for (const char* preset : {"full_canvas", "touhou_classic", "touhou_wide", "pc98_classic",
-                               "custom"}) {
+    for (const char *preset: {
+             "full_canvas", "touhou_classic", "touhou_wide", "pc98_classic",
+             "custom"
+         })
+    {
         const std::filesystem::path root = temp.file(std::string("preset_") + preset);
         const std::string layout = std::string("{\"preset\":\"") + preset +
                                    "\",\"playfield\":{\"x\":0,\"y\":0,\"width\":960,"
@@ -620,9 +627,7 @@ VSTG_TEST(validatorLayoutSchemas) {
                                    "\"drawSidebarHud\":true}";
         writeMinimalContentRoot(root, minimalConfig(layout));
         const ValidationReport report = strict.validate(root);
-        if (!report.valid()) {
-            std::cout << report.toText();
-        }
+        if (!report.valid()) { std::cout << report.toText(); }
         CHECK_TRUE(report.valid());
     }
 
@@ -630,7 +635,7 @@ VSTG_TEST(validatorLayoutSchemas) {
     writeMinimalContentRoot(
         temp.file("unknown"),
         minimalConfig("{\"preset\":\"not_a_preset\",\"playfield\":{\"x\":0,\"y\":0,\"width\":960,"
-                      "\"height\":720},\"sidebarVisible\":false}"));
+            "\"height\":720},\"sidebarVisible\":false}"));
     const ValidationReport unknown = lenient.validate(temp.file("unknown"));
     CHECK_TRUE(unknown.valid());
     CHECK_EQ(unknown.errorCount(), std::size_t(0));
@@ -641,7 +646,7 @@ VSTG_TEST(validatorLayoutSchemas) {
     writeMinimalContentRoot(
         temp.file("bad_range"),
         minimalConfig("{\"preset\":\"touhou_classic\",\"playfield\":{\"x\":0,\"y\":0,"
-                      "\"width\":9000,\"height\":720}}"));
+            "\"width\":9000,\"height\":720}}"));
     const ValidationReport badRange = lenient.validate(temp.file("bad_range"));
     CHECK_FALSE(badRange.valid());
     CHECK_TRUE(hasCode(badRange, "schema.invalidRange"));
@@ -668,15 +673,18 @@ VSTG_TEST(validatorLayoutSchemas) {
 // real Designer engine, then run `--smoke 900` for both touhou_classic and
 // full_canvas and assert the layout metrics reported at runtime.  Requires a
 // GUI session (Vulkan window creation); set VSTG_TOOLCHAINS_RUN_INTEGRATION=1.
-VSTG_TEST(generatedProjectConfiguresBuildsAndRunsLayouts) {
-    if (!kHasEngineDir) {
+VSTG_TEST (generatedProjectConfiguresBuildsAndRunsLayouts)
+{
+    if (!kHasEngineDir)
+    {
         std::cout << "  (skipped: no VSTG_TEST_ENGINE_DIR configured)\n";
         return;
     }
-    const char* run = std::getenv("VSTG_TOOLCHAINS_RUN_INTEGRATION");
-    if (run == nullptr || std::string(run) != "1") {
+    const char *run = std::getenv("VSTG_TOOLCHAINS_RUN_INTEGRATION");
+    if (run == nullptr || std::string(run) != "1")
+    {
         std::cout << "  (skipped: set VSTG_TOOLCHAINS_RUN_INTEGRATION=1 to build/run the "
-                     "generated project against the engine)\n";
+                "generated project against the engine)\n";
         return;
     }
     TempDir temp;
@@ -689,18 +697,21 @@ VSTG_TEST(generatedProjectConfiguresBuildsAndRunsLayouts) {
     const std::filesystem::path binary = buildDirectory / "bin" / output.executableName;
     const std::string engineDir(kEngineDir);
 
-    const auto configureAndBuild = [&]() {
+    const auto configureAndBuild = [&]()
+    {
         const std::string configure = "cmake -S \"" + project.generic_string() + "\" -B \"" +
                                       buildDirectory.generic_string() +
                                       "\" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DVSTG_ENGINE_DIR=\"" +
                                       engineDir + "\" -DVSTG_BUILD_AUDIO=OFF";
-        if (runCommand(configure, temp.file("configure.log")) != 0) {
+        if (runCommand(configure, temp.file("configure.log")) != 0)
+        {
             std::cout << "  configure failed:\n" << readTextFile(temp.file("configure.log")) << "\n";
             CHECK_TRUE(false);
             return false;
         }
         const std::string build = "cmake --build \"" + buildDirectory.generic_string() + "\"";
-        if (runCommand(build, temp.file("build.log")) != 0) {
+        if (runCommand(build, temp.file("build.log")) != 0)
+        {
             std::cout << "  build failed:\n" << readTextFile(temp.file("build.log")) << "\n";
             CHECK_TRUE(false);
             return false;
@@ -708,20 +719,20 @@ VSTG_TEST(generatedProjectConfiguresBuildsAndRunsLayouts) {
         return true;
     };
 
-    const auto runSmoke = [&](const char* label, const char* expectedPreset,
-                              const char* expectedCanvas) {
+    const auto runSmoke = [&](const char *label, const char *expectedPreset,
+                              const char *expectedCanvas)
+    {
         const std::string logPath = temp.file(std::string("smoke_") + label + ".log").generic_string();
         const std::string command =
-            "\"" + binary.generic_string() + "\" --smoke 900";
+                "\"" + binary.generic_string() + "\" --smoke 900";
         const int exitCode = runCommand(command, logPath);
         const std::string log = readTextFile(logPath);
-        if (exitCode != 0) {
-            std::cout << "  smoke run (" << label << ") failed:\n" << log << "\n";
-        }
+        if (exitCode != 0) { std::cout << "  smoke run (" << label << ") failed:\n" << log << "\n"; }
         CHECK_EQ(exitCode, 0);
         const std::string presetNeedle = std::string("preset '") + expectedPreset + "'";
         const std::string canvasNeedle = std::string("canvas ") + expectedCanvas;
-        if (log.find(presetNeedle) == std::string::npos || log.find(canvasNeedle) == std::string::npos) {
+        if (log.find(presetNeedle) == std::string::npos || log.find(canvasNeedle) == std::string::npos)
+        {
             std::cout << "  unexpected layout log (" << label << "):\n" << log << "\n";
         }
         CHECK_TRUE(log.find(presetNeedle) != std::string::npos);

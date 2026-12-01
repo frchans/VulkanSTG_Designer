@@ -25,39 +25,47 @@
 #include "framework/canvas/PreviewScene.hpp"
 #include "vstg/data/Types.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class LanguageManager;
 
-class LanguageManager;
+    class ConfigPreviewScene final : public PreviewScene
+    {
+    public:
+        explicit ConfigPreviewScene(const LanguageManager *i18n);
 
-class ConfigPreviewScene final : public PreviewScene {
-public:
-    explicit ConfigPreviewScene(const LanguageManager* i18n);
+        void setConfig(const vstg::data::GameConfig &config);
 
-    void setConfig(const vstg::data::GameConfig& config);
-    void clear();
+        void clear();
 
-    [[nodiscard]] QString previewName() const override;
-    [[nodiscard]] QSize logicalSize() const override;
-    [[nodiscard]] bool usesTimeline() const override { return false; }
-    [[nodiscard]] int timelineLength() const override { return 1; }
+        [[nodiscard]] QString previewName() const override;
 
-    void draw(vstg::gfx::Renderer2D& renderer, const PreviewServices& services,
-              double interpolation) override;
-    [[nodiscard]] QString statusLine(int tick) const override;
+        [[nodiscard]] QSize logicalSize() const override;
 
-private:
-    void drawPlayfield(vstg::gfx::Renderer2D& renderer, const vstg::data::ScreenLayoutMetrics& layout,
-                       float width) const;
-    void drawSidebar(vstg::gfx::Renderer2D& renderer, const PreviewServices& services,
-                     const vstg::data::ScreenLayoutMetrics& layout) const;
-    void drawChrome(vstg::gfx::Renderer2D& renderer, const vstg::data::ScreenLayoutMetrics& layout,
-                    float width, float height) const;
-    [[nodiscard]] QString text(const char* key, const char* fallback) const;
-    [[nodiscard]] QString sidebarTitle() const;
+        [[nodiscard]] bool usesTimeline() const override { return false; }
+        [[nodiscard]] int timelineLength() const override { return 1; }
 
-    const LanguageManager* i18n_{nullptr};
-    vstg::data::GameConfig config_{};
-    bool hasConfig_{false};
-};
+        void draw(vstg::gfx::Renderer2D &renderer, const PreviewServices &services,
+                  double interpolation) override;
 
+        [[nodiscard]] QString statusLine(int tick) const override;
+
+    private:
+        void drawPlayfield(vstg::gfx::Renderer2D &renderer, const vstg::data::ScreenLayoutMetrics &layout,
+                           float width) const;
+
+        void drawSidebar(vstg::gfx::Renderer2D &renderer, const PreviewServices &services,
+                         const vstg::data::ScreenLayoutMetrics &layout) const;
+
+        void drawChrome(vstg::gfx::Renderer2D &renderer, const vstg::data::ScreenLayoutMetrics &layout,
+                        float width, float height) const;
+
+        [[nodiscard]] QString text(const char *key, const char *fallback) const;
+
+        [[nodiscard]] QString sidebarTitle() const;
+
+        const LanguageManager *i18n_{nullptr};
+        vstg::data::GameConfig config_{};
+        bool hasConfig_{false};
+    };
 } // namespace vstg::designer

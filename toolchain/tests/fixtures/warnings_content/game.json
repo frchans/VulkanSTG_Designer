@@ -5,6 +5,10 @@
   "logicalWidth": 960,
   "logicalHeight": 720,
   "tickRate": 60,
-  "characters": ["player"],
-  "stages": ["stage1"]
+  "characters": [
+    "player"
+  ],
+  "stages": [
+    "stage1"
+  ]
 }

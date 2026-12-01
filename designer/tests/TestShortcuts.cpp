@@ -27,54 +27,57 @@
 #include <QString>
 #include <QStringList>
 
-namespace {
+namespace
+{
+    using vstg::designer::EditorSettings;
+    using vstg::designer::LanguageManager;
+    using vstg::designer::ShortcutConflict;
+    using vstg::designer::ShortcutManager;
+    using vstg::designer::ShortcutSpec;
 
-using vstg::designer::EditorSettings;
-using vstg::designer::LanguageManager;
-using vstg::designer::ShortcutConflict;
-using vstg::designer::ShortcutManager;
-using vstg::designer::ShortcutSpec;
+    const QStringList kCategories = {
+        QStringLiteral("file"), QStringLiteral("edit"), QStringLiteral("view"),
+        QStringLiteral("playback"), QStringLiteral("project"), QStringLiteral("tools"),
+        QStringLiteral("help"),
+    };
 
-const QStringList kCategories = {
-    QStringLiteral("file"),  QStringLiteral("edit"),  QStringLiteral("view"),
-    QStringLiteral("playback"), QStringLiteral("project"), QStringLiteral("tools"),
-    QStringLiteral("help"),
-};
+    QString settingsFilePath() { return EditorSettings::settingsFilePath(); }
 
-QString settingsFilePath() { return EditorSettings::settingsFilePath(); }
+    // Settings overrides are persisted by setShortcut/reset*; keep the test-mode
+    // config directory clean between tests.
+    struct SettingsFileGuard
+    {
+        SettingsFileGuard() { QFile::remove(settingsFilePath()); }
+        ~SettingsFileGuard() { QFile::remove(settingsFilePath()); }
 
-// Settings overrides are persisted by setShortcut/reset*; keep the test-mode
-// config directory clean between tests.
-struct SettingsFileGuard {
-    SettingsFileGuard() { QFile::remove(settingsFilePath()); }
-    ~SettingsFileGuard() { QFile::remove(settingsFilePath()); }
-    SettingsFileGuard(const SettingsFileGuard&) = delete;
-    SettingsFileGuard& operator=(const SettingsFileGuard&) = delete;
-};
+        SettingsFileGuard(const SettingsFileGuard &) = delete;
 
-QString portable(const QKeySequence& sequence) {
-    return sequence.toString(QKeySequence::PortableText);
-}
+        SettingsFileGuard &operator=(const SettingsFileGuard &) = delete;
+    };
 
-QKeySequence portableSequence(const char* text) {
-    return QKeySequence::fromString(QString::fromLatin1(text), QKeySequence::PortableText);
-}
+    QString portable(const QKeySequence &sequence) { return sequence.toString(QKeySequence::PortableText); }
+
+    QKeySequence portableSequence(const char *text)
+    {
+        return QKeySequence::fromString(QString::fromLatin1(text), QKeySequence::PortableText);
+    }
 
 
-// Settings + i18n + a manager with the built-in standard actions registered.
-struct Fixture {
-    Fixture() { manager.defineStandardActions(); }
+    // Settings + i18n + a manager with the built-in standard actions registered.
+    struct Fixture
+    {
+        Fixture() { manager.defineStandardActions(); }
 
-    EditorSettings settings;
-    LanguageManager i18n;
-    ShortcutManager manager{settings, i18n};
-};
+        EditorSettings settings;
+        LanguageManager i18n;
+        ShortcutManager manager{settings, i18n};
+    };
 
-int categoryIndex(const QString& category) { return static_cast<int>(kCategories.indexOf(category)); }
-
+    int categoryIndex(const QString &category) { return static_cast<int>(kCategories.indexOf(category)); }
 } // namespace
 
-TEST(shortcuts_standard_actions_registered) {
+TEST (shortcuts_standard_actions_registered)
+{
     Fixture fixture;
     const QList<ShortcutSpec> specs = fixture.manager.specs();
     EXPECT_EQ(static_cast<int>(specs.size()), 54);
@@ -89,26 +92,25 @@ TEST(shortcuts_standard_actions_registered) {
     EXPECT_EQ(static_cast<int>(fixture.manager.specsInCategory(QStringLiteral("help")).size()), 3);
 
     // The documented command ids from the module guide.
-    const char* const documentedIds[] = {
-        "file.newProject", "file.openProject", "file.save",        "file.saveAll",
-        "file.saveAs",     "file.closeProject", "file.quit",       "edit.undo",
-        "edit.redo",       "edit.cut",         "edit.copy",        "edit.paste",
-        "edit.delete",     "edit.duplicate",   "edit.rename",      "edit.find",
+    const char *const documentedIds[] = {
+        "file.newProject", "file.openProject", "file.save", "file.saveAll",
+        "file.saveAs", "file.closeProject", "file.quit", "edit.undo",
+        "edit.redo", "edit.cut", "edit.copy", "edit.paste",
+        "edit.delete", "edit.duplicate", "edit.rename", "edit.find",
         "view.projectPanel", "view.timelinePanel", "view.focusCanvas", "view.zoomIn",
         "view.canvasGrid", "view.canvasSafeArea", "view.canvasScreenshot", "view.fullscreen",
         "playback.playPause", "playback.restart", "playback.step", "playback.seekStart",
-        "playback.seekEnd",   "project.validate", "project.build", "project.run",
+        "playback.seekEnd", "project.validate", "project.build", "project.run",
         "project.cleanBuild", "tools.settings", "tools.shortcutEditor", "tools.quickSwitch",
         "tools.latexReference", "help.manual", "help.shortcutCheatSheet", "help.about",
     };
-    for (const char* id : documentedIds) {
-        EXPECT_TRUE(fixture.manager.isRegistered(QString::fromLatin1(id)));
-    }
+    for (const char *id: documentedIds) { EXPECT_TRUE(fixture.manager.isRegistered(QString::fromLatin1(id))); }
 
     // Every spec has an identity, a category from the documented list and a
     // non-empty title key; specs() is grouped in category order.
     int previousCategory = -1;
-    for (const ShortcutSpec& spec : specs) {
+    for (const ShortcutSpec &spec: specs)
+    {
         EXPECT_FALSE(spec.id.isEmpty());
         EXPECT_FALSE(spec.titleKey.isEmpty());
         EXPECT_TRUE(kCategories.contains(spec.category));
@@ -120,14 +122,13 @@ TEST(shortcuts_standard_actions_registered) {
     EXPECT_EQ(specs.last().category, QStringLiteral("help"));
 
     // Defaults reflect the documented conventions.
-    const auto defaultsOf = [&fixture](const QString& id) -> QStringList {
-        for (const ShortcutSpec& spec : fixture.manager.specs()) {
-            if (spec.id == id) return spec.defaults;
-        }
+    const auto defaultsOf = [&fixture](const QString &id) -> QStringList
+    {
+        for (const ShortcutSpec &spec: fixture.manager.specs()) { if (spec.id == id) return spec.defaults; }
         return {};
     };
-    EXPECT_EQ(defaultsOf(QStringLiteral("file.save")),  QStringList{QStringLiteral("Ctrl+S")});
-    EXPECT_EQ(defaultsOf(QStringLiteral("edit.undo")),  QStringList{QStringLiteral("Ctrl+Z")});
+    EXPECT_EQ(defaultsOf(QStringLiteral("file.save")), QStringList{QStringLiteral("Ctrl+S")});
+    EXPECT_EQ(defaultsOf(QStringLiteral("edit.undo")), QStringList{QStringLiteral("Ctrl+Z")});
     EXPECT_EQ(defaultsOf(QStringLiteral("view.canvasGrid")), QStringList{QStringLiteral("Ctrl+G")});
     EXPECT_EQ(defaultsOf(QStringLiteral("playback.playPause")), QStringList{QStringLiteral("Space")});
     EXPECT_EQ(defaultsOf(QStringLiteral("project.build")), QStringList{QStringLiteral("Ctrl+B")});
@@ -143,11 +144,12 @@ TEST(shortcuts_standard_actions_registered) {
     EXPECT_TRUE(fixture.manager.conflicts().isEmpty());
 }
 
-TEST(shortcuts_ensure_action) {
+TEST (shortcuts_ensure_action)
+{
     Fixture fixture;
     QObject parent;
 
-    QAction* action = fixture.manager.ensureAction(QStringLiteral("file.save"), &parent);
+    QAction *action = fixture.manager.ensureAction(QStringLiteral("file.save"), &parent);
     CHECK(action != nullptr);
     EXPECT_EQ(action->parent(), &parent);
     EXPECT_EQ(fixture.manager.action(QStringLiteral("file.save")), action);
@@ -167,14 +169,15 @@ TEST(shortcuts_ensure_action) {
     EXPECT_EQ(fresh.manager.action(QStringLiteral("file.save")), nullptr);
 }
 
-TEST(shortcuts_shortcut_text_and_primary) {
+TEST (shortcuts_shortcut_text_and_primary)
+{
     SettingsFileGuard guard;
     Fixture fixture;
 
     EXPECT_EQ(portable(fixture.manager.primary(QStringLiteral("file.save"))),
               QStringLiteral("Ctrl+S"));
     const QString expectedNative =
-        portableSequence("Ctrl+S").toString(QKeySequence::NativeText);
+            portableSequence("Ctrl+S").toString(QKeySequence::NativeText);
     EXPECT_EQ(fixture.manager.shortcutText(QStringLiteral("file.save")), expectedNative);
     EXPECT_FALSE(fixture.manager.shortcutText(QStringLiteral("file.save")).isEmpty());
 
@@ -192,7 +195,7 @@ TEST(shortcuts_shortcut_text_and_primary) {
     EXPECT_EQ(portable(fixture.manager.primary(QStringLiteral("file.save"))),
               QStringLiteral("F9"));
     const QString alternatives =
-        fixture.manager.shortcutText(QStringLiteral("file.save"));
+            fixture.manager.shortcutText(QStringLiteral("file.save"));
     EXPECT_TRUE(alternatives.contains(QStringLiteral(" / ")));
     EXPECT_TRUE(alternatives.contains(
         portableSequence("F9").toString(QKeySequence::NativeText)));
@@ -208,11 +211,12 @@ TEST(shortcuts_shortcut_text_and_primary) {
     EXPECT_TRUE(fixture.manager.shortcutText(QStringLiteral("no.such.action")).isEmpty());
 }
 
-TEST(shortcuts_set_shortcut_applies_and_persists) {
+TEST (shortcuts_set_shortcut_applies_and_persists)
+{
     SettingsFileGuard guard;
     Fixture fixture;
     QObject parent;
-    QAction* action = fixture.manager.ensureAction(QStringLiteral("file.save"), &parent);
+    QAction *action = fixture.manager.ensureAction(QStringLiteral("file.save"), &parent);
     CHECK(action != nullptr);
 
     int changedCount = 0;
@@ -222,7 +226,8 @@ TEST(shortcuts_set_shortcut_applies_and_persists) {
     QObject::connect(&fixture.manager, &ShortcutManager::shortcutsChanged,
                      [&changedCount]() { ++changedCount; });
     QObject::connect(&fixture.manager, &ShortcutManager::shortcutApplied,
-                     [&appliedCount, &appliedId, &appliedText](const QString& id, const QString& text) {
+                     [&appliedCount, &appliedId, &appliedText](const QString &id, const QString &text)
+                     {
                          ++appliedCount;
                          appliedId = id;
                          appliedText = text;
@@ -260,13 +265,14 @@ TEST(shortcuts_set_shortcut_applies_and_persists) {
     EXPECT_EQ(portable(fromDisk.primary(QStringLiteral("file.save"))), QStringLiteral("F9"));
 }
 
-TEST(shortcuts_conflicting_assignment_refused) {
+TEST (shortcuts_conflicting_assignment_refused)
+{
     Fixture fixture;
     QObject parent;
-    QAction* undoAction = fixture.manager.ensureAction(QStringLiteral("edit.undo"), &parent);
+    QAction *undoAction = fixture.manager.ensureAction(QStringLiteral("edit.undo"), &parent);
     CHECK(undoAction != nullptr);
     const QString originalPrimary =
-        portable(fixture.manager.primary(QStringLiteral("edit.undo")));
+            portable(fixture.manager.primary(QStringLiteral("edit.undo")));
 
     QString error;
     // Ctrl+S already belongs to file.save.
@@ -295,11 +301,12 @@ TEST(shortcuts_conflicting_assignment_refused) {
               QStringLiteral("Ctrl+S"));
 }
 
-TEST(shortcuts_clear_shortcuts_unbinds) {
+TEST (shortcuts_clear_shortcuts_unbinds)
+{
     SettingsFileGuard guard;
     Fixture fixture;
     QObject parent;
-    QAction* action = fixture.manager.ensureAction(QStringLiteral("file.save"), &parent);
+    QAction *action = fixture.manager.ensureAction(QStringLiteral("file.save"), &parent);
     CHECK(action != nullptr);
 
     CHECK(fixture.manager.setShortcut(QStringLiteral("file.save"), portableSequence("F9")));
@@ -318,13 +325,14 @@ TEST(shortcuts_clear_shortcuts_unbinds) {
     EXPECT_TRUE(reloaded.primary(QStringLiteral("file.save")).isEmpty());
 }
 
-TEST(shortcuts_reset_action_category_and_all) {
+TEST (shortcuts_reset_action_category_and_all)
+{
     SettingsFileGuard guard;
     Fixture fixture;
     QObject parent;
-    QAction* saveAction = fixture.manager.ensureAction(QStringLiteral("file.save"), &parent);
-    QAction* undoAction = fixture.manager.ensureAction(QStringLiteral("edit.undo"), &parent);
-    QAction* zoomAction = fixture.manager.ensureAction(QStringLiteral("view.zoomIn"), &parent);
+    QAction *saveAction = fixture.manager.ensureAction(QStringLiteral("file.save"), &parent);
+    QAction *undoAction = fixture.manager.ensureAction(QStringLiteral("edit.undo"), &parent);
+    QAction *zoomAction = fixture.manager.ensureAction(QStringLiteral("view.zoomIn"), &parent);
     CHECK(saveAction != nullptr);
     CHECK(undoAction != nullptr);
     CHECK(zoomAction != nullptr);
@@ -362,7 +370,8 @@ TEST(shortcuts_reset_action_category_and_all) {
     EXPECT_TRUE(fixture.manager.conflicts().isEmpty());
 }
 
-TEST(shortcuts_defining_custom_actions) {
+TEST (shortcuts_defining_custom_actions)
+{
     Fixture fixture;
     QObject parent;
 
@@ -376,7 +385,7 @@ TEST(shortcuts_defining_custom_actions) {
                   fixture.manager.specsInCategory(QStringLiteral("tools")).size()),
               6);
 
-    QAction* custom = fixture.manager.ensureAction(QStringLiteral("custom.command"), &parent);
+    QAction *custom = fixture.manager.ensureAction(QStringLiteral("custom.command"), &parent);
     CHECK(custom != nullptr);
     EXPECT_EQ(portable(fixture.manager.primary(QStringLiteral("custom.command"))),
               QStringLiteral("Ctrl+Alt+F6"));
@@ -394,9 +403,10 @@ TEST(shortcuts_defining_custom_actions) {
                                  QStringLiteral("custom.qkey.title"),
                                  portableSequence("Ctrl+Alt+F7"));
     const QList<ShortcutSpec> toolsSpecs =
-        fixture.manager.specsInCategory(QStringLiteral("tools"));
+            fixture.manager.specsInCategory(QStringLiteral("tools"));
     QStringList qkeyDefaults;
-    for (const ShortcutSpec& spec : toolsSpecs) {
+    for (const ShortcutSpec &spec: toolsSpecs)
+    {
         if (spec.id == QStringLiteral("custom.qkey")) qkeyDefaults = spec.defaults;
     }
     EXPECT_EQ(qkeyDefaults, QStringList{QStringLiteral("Ctrl+Alt+F7")});
@@ -409,7 +419,8 @@ TEST(shortcuts_defining_custom_actions) {
               QStringLiteral("Ctrl+Alt+F6"));
 }
 
-TEST(shortcuts_load_from_settings_round_trip) {
+TEST (shortcuts_load_from_settings_round_trip)
+{
     SettingsFileGuard guard;
     Fixture fixture;
 
@@ -432,12 +443,13 @@ TEST(shortcuts_load_from_settings_round_trip) {
 
     // QActions created after loading also reflect the overrides.
     QObject parent;
-    QAction* action = manager.ensureAction(QStringLiteral("file.save"), &parent);
+    QAction *action = manager.ensureAction(QStringLiteral("file.save"), &parent);
     CHECK(action != nullptr);
     EXPECT_EQ(portable(action->shortcut()), QStringLiteral("Ctrl+Alt+F5"));
 }
 
-TEST(shortcuts_conflicts_detected_after_manual_overrides) {
+TEST (shortcuts_conflicts_detected_after_manual_overrides)
+{
     Fixture fixture;
     EXPECT_TRUE(fixture.manager.conflicts().isEmpty());
 
@@ -461,7 +473,8 @@ TEST(shortcuts_conflicts_detected_after_manual_overrides) {
               QStringLiteral("Ctrl+S"));
 }
 
-TEST(shortcuts_unknown_action_handling) {
+TEST (shortcuts_unknown_action_handling)
+{
     Fixture fixture;
     QString error;
     CHECK(!fixture.manager.setShortcuts(QStringLiteral("no.such.action"),

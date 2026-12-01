@@ -37,33 +37,34 @@
 #include <string>
 #include <string_view>
 
-namespace vstg::preview {
+namespace vstg::preview
+{
+    // Variables an authored bullet-motion expression may reference. Units follow
+    // the content model: t/tick in ticks, speed in pixels/tick, angle in degrees.
+    struct ExprVariables
+    {
+        float t{0.0f}; // ticks since the bullet spawned
+        float tick{0.0f}; // absolute preview tick
+        float speed{0.0f};
+        float angle{0.0f}; // degrees
+        float x{0.0f};
+        float y{0.0f};
+        float playerX{0.0f};
+        float playerY{0.0f};
+    };
 
-// Variables an authored bullet-motion expression may reference. Units follow
-// the content model: t/tick in ticks, speed in pixels/tick, angle in degrees.
-struct ExprVariables {
-    float t{0.0f};        // ticks since the bullet spawned
-    float tick{0.0f};     // absolute preview tick
-    float speed{0.0f};
-    float angle{0.0f};    // degrees
-    float x{0.0f};
-    float y{0.0f};
-    float playerX{0.0f};
-    float playerY{0.0f};
-};
+    struct ExprResult
+    {
+        bool ok{false};
+        float value{0.0f};
+        std::string error{};
+    };
 
-struct ExprResult {
-    bool ok{false};
-    float value{0.0f};
-    std::string error{};
-};
-
-// Evaluates `expression` against `variables`. Never throws. On failure returns
-// {false, 0.0f, message}; on success {true, value, ""}.
-//
-// Note that validation and evaluation are the same operation: an expression is
-// only known-good once it produced a finite value for the supplied variables.
-[[nodiscard]] ExprResult evaluateExpression(std::string_view expression,
-                                            const ExprVariables& variables);
-
+    // Evaluates `expression` against `variables`. Never throws. On failure returns
+    // {false, 0.0f, message}; on success {true, value, ""}.
+    //
+    // Note that validation and evaluation are the same operation: an expression is
+    // only known-good once it produced a finite value for the supplied variables.
+    [[nodiscard]] ExprResult evaluateExpression(std::string_view expression,
+                                                const ExprVariables &variables);
 } // namespace vstg::preview

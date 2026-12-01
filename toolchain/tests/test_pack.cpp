@@ -13,100 +13,104 @@
 using namespace vstg::toolchains;
 using namespace vstg::test;
 
-namespace {
-
-void putU16(std::vector<std::uint8_t>& out, std::uint16_t value) {
-    out.push_back(static_cast<std::uint8_t>(value & 0xFFu));
-    out.push_back(static_cast<std::uint8_t>((value >> 8) & 0xFFu));
-}
-
-void putU32(std::vector<std::uint8_t>& out, std::uint32_t value) {
-    for (int shift = 0; shift < 32; shift += 8) {
-        out.push_back(static_cast<std::uint8_t>((value >> shift) & 0xFFu));
+namespace
+{
+    void putU16(std::vector<std::uint8_t> &out, std::uint16_t value)
+    {
+        out.push_back(static_cast<std::uint8_t>(value & 0xFFu));
+        out.push_back(static_cast<std::uint8_t>((value >> 8) & 0xFFu));
     }
-}
 
-void setU32(std::vector<std::uint8_t>& bytes, std::size_t offset, std::uint32_t value) {
-    for (int shift = 0; shift < 32; shift += 8) {
-        bytes[offset + static_cast<std::size_t>(shift / 8)] =
-            static_cast<std::uint8_t>((value >> shift) & 0xFFu);
+    void putU32(std::vector<std::uint8_t> &out, std::uint32_t value)
+    {
+        for (int shift = 0; shift < 32; shift += 8)
+        {
+            out.push_back(static_cast<std::uint8_t>((value >> shift) & 0xFFu));
+        }
     }
-}
 
-std::uint16_t u16At(const std::vector<std::uint8_t>& bytes, std::size_t offset) {
-    return static_cast<std::uint16_t>(bytes[offset]) |
-           static_cast<std::uint16_t>(static_cast<std::uint16_t>(bytes[offset + 1]) << 8);
-}
+    void setU32(std::vector<std::uint8_t> &bytes, std::size_t offset, std::uint32_t value)
+    {
+        for (int shift = 0; shift < 32; shift += 8)
+        {
+            bytes[offset + static_cast<std::size_t>(shift / 8)] =
+                    static_cast<std::uint8_t>((value >> shift) & 0xFFu);
+        }
+    }
 
-std::uint32_t u32At(const std::vector<std::uint8_t>& bytes, std::size_t offset) {
-    return static_cast<std::uint32_t>(bytes[offset]) |
-           static_cast<std::uint32_t>(bytes[offset + 1]) << 8 |
-           static_cast<std::uint32_t>(bytes[offset + 2]) << 16 |
-           static_cast<std::uint32_t>(bytes[offset + 3]) << 24;
-}
+    std::uint16_t u16At(const std::vector<std::uint8_t> &bytes, std::size_t offset)
+    {
+        return static_cast<std::uint16_t>(bytes[offset]) |
+               static_cast<std::uint16_t>(static_cast<std::uint16_t>(bytes[offset + 1]) << 8);
+    }
 
-struct RawFile {
-    std::string path;
-    std::vector<std::uint8_t> data;
-};
+    std::uint32_t u32At(const std::vector<std::uint8_t> &bytes, std::size_t offset)
+    {
+        return static_cast<std::uint32_t>(bytes[offset]) |
+               static_cast<std::uint32_t>(bytes[offset + 1]) << 8 |
+               static_cast<std::uint32_t>(bytes[offset + 2]) << 16 |
+               static_cast<std::uint32_t>(bytes[offset + 3]) << 24;
+    }
 
-/// Hand-build a structurally valid pack, used to exercise malformed variants
+    struct RawFile
+    {
+        std::string path;
+        std::vector<std::uint8_t> data;
+    };
+
+    /// Hand-build a structurally valid pack, used to exercise malformed variants
 /// that the writer refuses to produce.
-std::vector<std::uint8_t> makeManualPack(const std::vector<RawFile>& files) {
-    std::vector<std::uint8_t> payload;
-    std::vector<std::uint32_t> offsets;
-    std::vector<std::uint32_t> sizes;
-    std::vector<std::uint32_t> crcs;
-    for (const RawFile& file : files) {
-        offsets.push_back(static_cast<std::uint32_t>(28 + payload.size()));
-        sizes.push_back(static_cast<std::uint32_t>(file.data.size()));
-        crcs.push_back(crc32(file.data.data(), file.data.size()));
-        payload.insert(payload.end(), file.data.begin(), file.data.end());
-        while (payload.size() % 4 != 0) {
-            payload.push_back(0);
+    std::vector<std::uint8_t> makeManualPack(const std::vector<RawFile> &files)
+    {
+        std::vector<std::uint8_t> payload;
+        std::vector<std::uint32_t> offsets;
+        std::vector<std::uint32_t> sizes;
+        std::vector<std::uint32_t> crcs;
+        for (const RawFile &file: files)
+        {
+            offsets.push_back(static_cast<std::uint32_t>(28 + payload.size()));
+            sizes.push_back(static_cast<std::uint32_t>(file.data.size()));
+            crcs.push_back(crc32(file.data.data(), file.data.size()));
+            payload.insert(payload.end(), file.data.begin(), file.data.end());
+            while (payload.size() % 4 != 0) { payload.push_back(0); }
         }
-    }
-    const std::uint32_t indexOffset = static_cast<std::uint32_t>(28 + payload.size());
-    std::vector<std::uint8_t> index;
-    for (std::size_t i = 0; i < files.size(); ++i) {
-        putU16(index, static_cast<std::uint16_t>(files[i].path.size()));
-        index.insert(index.end(), files[i].path.begin(), files[i].path.end());
-        putU32(index, offsets[i]);
-        putU32(index, sizes[i]);
-        putU32(index, crcs[i]);
-    }
-    std::vector<std::uint8_t> bytes;
-    const char magic[8] = {'V', 'S', 'T', 'G', 'P', 'A', 'C', 'K'};
-    bytes.insert(bytes.end(), magic, magic + 8);
-    putU16(bytes, 1);
-    putU16(bytes, static_cast<std::uint16_t>(files.size()));
-    putU32(bytes, 28);
-    putU32(bytes, indexOffset);
-    putU32(bytes, static_cast<std::uint32_t>(index.size()));
-    putU32(bytes, 0);
-    bytes.insert(bytes.end(), payload.begin(), payload.end());
-    bytes.insert(bytes.end(), index.begin(), index.end());
-    return bytes;
-}
-
-bool hasDiagnostic(const DiagnosticReport& report, const std::string& code) {
-    for (const Diagnostic& diagnostic : report.diagnostics()) {
-        if (diagnostic.code == code) {
-            return true;
+        const std::uint32_t indexOffset = static_cast<std::uint32_t>(28 + payload.size());
+        std::vector<std::uint8_t> index;
+        for (std::size_t i = 0; i < files.size(); ++i)
+        {
+            putU16(index, static_cast<std::uint16_t>(files[i].path.size()));
+            index.insert(index.end(), files[i].path.begin(), files[i].path.end());
+            putU32(index, offsets[i]);
+            putU32(index, sizes[i]);
+            putU32(index, crcs[i]);
         }
+        std::vector<std::uint8_t> bytes;
+        const char magic[8] = {'V', 'S', 'T', 'G', 'P', 'A', 'C', 'K'};
+        bytes.insert(bytes.end(), magic, magic + 8);
+        putU16(bytes, 1);
+        putU16(bytes, static_cast<std::uint16_t>(files.size()));
+        putU32(bytes, 28);
+        putU32(bytes, indexOffset);
+        putU32(bytes, static_cast<std::uint32_t>(index.size()));
+        putU32(bytes, 0);
+        bytes.insert(bytes.end(), payload.begin(), payload.end());
+        bytes.insert(bytes.end(), index.begin(), index.end());
+        return bytes;
     }
-    return false;
-}
 
-}  // namespace
+    bool hasDiagnostic(const DiagnosticReport &report, const std::string &code)
+    {
+        for (const Diagnostic &diagnostic: report.diagnostics()) { if (diagnostic.code == code) { return true; } }
+        return false;
+    }
+} // namespace
 
-VSTG_TEST(packBuildSortedFilteredAndAligned) {
+VSTG_TEST (packBuildSortedFilteredAndAligned)
+{
     TempDir content;
     content.write("game.json", "{\"formatVersion\": 1}\n");
     std::vector<std::uint8_t> binary(256);
-    for (int i = 0; i < 256; ++i) {
-        binary[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(i);
-    }
+    for (int i = 0; i < 256; ++i) { binary[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(i); }
     content.writeBytes("nested/data.bin", binary);
     content.write("nested/note.tmp", "temporary");
     content.write("doc/readme.md", "# docs\n");
@@ -132,7 +136,7 @@ VSTG_TEST(packBuildSortedFilteredAndAligned) {
 
     const std::vector<std::uint8_t> bytes = pack.serialize();
     CHECK_TRUE(bytes.size() >= PackFile::kFixedHeaderBytes);
-    CHECK_EQ(std::string(reinterpret_cast<const char*>(bytes.data()), 8), std::string("VSTGPACK"));
+    CHECK_EQ(std::string(reinterpret_cast<const char *>(bytes.data()), 8), std::string("VSTGPACK"));
     CHECK_EQ(u16At(bytes, 8), std::uint16_t(1));
     CHECK_EQ(u16At(bytes, 10), std::uint16_t(3));
     CHECK_EQ(u32At(bytes, 12), std::uint32_t(28));
@@ -142,14 +146,16 @@ VSTG_TEST(packBuildSortedFilteredAndAligned) {
     CHECK_EQ(indexOffset % 4, std::uint32_t(0));
     CHECK_EQ(static_cast<std::size_t>(indexOffset) + indexSize, bytes.size());
     std::size_t expectedIndexSize = 0;
-    for (const PackFile::Entry& entry : pack.entries()) {
+    for (const PackFile::Entry &entry: pack.entries())
+    {
         CHECK_EQ(entry.offset % 4, std::uint32_t(0));
         expectedIndexSize += 2 + entry.path.size() + 12;
     }
     CHECK_EQ(indexSize, static_cast<std::uint32_t>(expectedIndexSize));
 }
 
-VSTG_TEST(packRoundTripIsDeterministicAndVerifies) {
+VSTG_TEST (packRoundTripIsDeterministicAndVerifies)
+{
     TempDir content;
     content.write("game.json", "{\n  \"formatVersion\": 1,\n  \"id\": \"demo\"\n}\n");
     content.write("characters/player.json", "{\"formatVersion\": 1, \"id\": \"player\"}\n");
@@ -168,7 +174,8 @@ VSTG_TEST(packRoundTripIsDeterministicAndVerifies) {
     const PackFile loaded = PackFile::load(packPath);
     CHECK_EQ(loaded.size(), first.size());
     CHECK_TRUE(loaded.serialize() == first.serialize());
-    for (std::size_t i = 0; i < loaded.size(); ++i) {
+    for (std::size_t i = 0; i < loaded.size(); ++i)
+    {
         CHECK_EQ(loaded.entries()[i].path, first.entries()[i].path);
         CHECK_EQ(loaded.entries()[i].size, first.entries()[i].size);
         CHECK_EQ(loaded.entries()[i].crc32, first.entries()[i].crc32);
@@ -190,7 +197,8 @@ VSTG_TEST(packRoundTripIsDeterministicAndVerifies) {
     CHECK_TRUE(loaded.toJson().find("\"entryCount\": 3") != std::string::npos);
 }
 
-VSTG_TEST(packEmptyDirectoryProducesMinimalPack) {
+VSTG_TEST (packEmptyDirectoryProducesMinimalPack)
+{
     TempDir content;
     const PackFile pack = PackFile::buildFromDirectory(content.path());
     CHECK_EQ(pack.size(), std::size_t(0));
@@ -205,7 +213,8 @@ VSTG_TEST(packEmptyDirectoryProducesMinimalPack) {
     CHECK_EQ(loaded.unpackTo(destination.path()), std::size_t(0));
 }
 
-VSTG_TEST(packCorruptionDetectedByVerify) {
+VSTG_TEST (packCorruptionDetectedByVerify)
+{
     TempDir content;
     content.write("data.txt", "hello world");
     const PackFile pack = PackFile::buildFromDirectory(content.path());
@@ -217,7 +226,7 @@ VSTG_TEST(packCorruptionDetectedByVerify) {
     bytes[payloadOffset] ^= 0xFFu;
     writeFileBytes(path, bytes);
 
-    const PackFile loaded = PackFile::load(path);  // Structure is still fine.
+    const PackFile loaded = PackFile::load(path); // Structure is still fine.
     CHECK_TRUE(loaded.computeEntryCrc(0) != pack.entries()[0].crc32);
     const DiagnosticReport report = PackFile::verifyFile(path);
     CHECK_FALSE(report.ok(false));
@@ -225,12 +234,14 @@ VSTG_TEST(packCorruptionDetectedByVerify) {
     CHECK_FALSE(loaded.verify().ok(false));
 }
 
-VSTG_TEST(packRejectsMalformedArchives) {
+VSTG_TEST (packRejectsMalformedArchives)
+{
     TempDir temp;
     const std::vector<std::uint8_t> good = makeManualPack({{"a.txt", {'h', 'i'}}});
     CHECK_TRUE(PackFile::parse(good, "good").size() == 1);
 
-    const auto expectFormatFailure = [&](const std::vector<std::uint8_t>& bytes, const std::string& name) {
+    const auto expectFormatFailure = [&](const std::vector<std::uint8_t> &bytes, const std::string &name)
+    {
         temp.writeBytes(name, bytes);
         const DiagnosticReport report = PackFile::verifyFile(temp.file(name));
         CHECK_FALSE(report.ok(false));
@@ -269,13 +280,16 @@ VSTG_TEST(packRejectsMalformedArchives) {
     CHECK_THROWS_AS(PackFile::load(temp.file("duplicate.vstgpack")), Error);
 }
 
-VSTG_TEST(packMissingDirectoryThrowsIo) {
+VSTG_TEST (packMissingDirectoryThrowsIo)
+{
     TempDir temp;
     bool threw = false;
-    try {
+    try
+    {
         const PackFile pack = PackFile::buildFromDirectory(temp.file("does-not-exist"));
-        (void)pack;
-    } catch (const Error& error) {
+        (void) pack;
+    } catch (const Error &error)
+    {
         threw = true;
         CHECK_EQ(static_cast<int>(error.kind()), static_cast<int>(ErrorKind::Io));
     }

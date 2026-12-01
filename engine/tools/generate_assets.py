@@ -18,7 +18,6 @@ import argparse
 import math
 import pathlib
 import random
-
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent

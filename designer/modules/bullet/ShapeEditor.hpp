@@ -22,45 +22,53 @@
 class QLabel;
 class QTableWidget;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class PropertyGrid;
 
-class PropertyGrid;
+    namespace bullet
+    {
+        struct BulletEditorHost;
+        class BulletUi;
 
-namespace bullet {
+        class ShapeEditor : public QWidget
+        {
+            Q_OBJECT
 
-struct BulletEditorHost;
-class BulletUi;
+        public:
+            using DocumentAccessor = std::function<vstg::data::BulletShape*()>;
 
-class ShapeEditor : public QWidget {
-    Q_OBJECT
+            ShapeEditor(BulletEditorHost &host, DocumentAccessor document, QWidget *parent = nullptr);
 
-public:
-    using DocumentAccessor = std::function<vstg::data::BulletShape*()>;
+            ~ShapeEditor() override;
 
-    ShapeEditor(BulletEditorHost& host, DocumentAccessor document, QWidget* parent = nullptr);
-    ~ShapeEditor() override;
+            void loadDocument();
 
-    void loadDocument();
-    void retranslate();
+            void retranslate();
 
-signals:
-    void documentChanged();
+            signals:
 
-private:
-    void rebuild();
-    void generateHullFromExpression(const QString& expression);
-    void writePointsFromTable();
-    void fillPointsTable();
-    void resetToRegularPolygon();
 
-    BulletEditorHost* host_{nullptr};
-    DocumentAccessor document_{};
-    std::unique_ptr<BulletUi> ui_;
-    PropertyGrid* grid_{nullptr};
-    QTableWidget* pointsTable_{nullptr};
-    QLabel* generatorError_{nullptr};
-    bool loadingTable_{false};
-};
+            void documentChanged();
 
-} // namespace bullet
+        private:
+            void rebuild();
+
+            void generateHullFromExpression(const QString &expression);
+
+            void writePointsFromTable();
+
+            void fillPointsTable();
+
+            void resetToRegularPolygon();
+
+            BulletEditorHost *host_{nullptr};
+            DocumentAccessor document_{};
+            std::unique_ptr<BulletUi> ui_;
+            PropertyGrid *grid_{nullptr};
+            QTableWidget *pointsTable_{nullptr};
+            QLabel *generatorError_{nullptr};
+            bool loadingTable_{false};
+        };
+    } // namespace bullet
 } // namespace vstg::designer

@@ -10,11 +10,11 @@ target_compile_features(vstg_test_support PUBLIC cxx_std_17)
 target_include_directories(vstg_test_support PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(vstg_test_support PUBLIC vstg::toolchains)
 
-if(MSVC)
+if (MSVC)
     target_compile_options(vstg_test_support PRIVATE /W4)
-else()
+else ()
     target_compile_options(vstg_test_support PRIVATE -Wall -Wextra -Wpedantic)
-endif()
+endif ()
 
 file(TO_CMAKE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/fixtures" VSTG_TEST_FIXTURES_DIR)
 
@@ -23,12 +23,12 @@ function(vstg_add_toolchains_test name)
     target_link_libraries(vstg_test_${name} PRIVATE vstg_test_support)
     target_compile_features(vstg_test_${name} PRIVATE cxx_std_17)
     target_compile_definitions(vstg_test_${name} PRIVATE
-        "VSTG_TEST_FIXTURES_DIR=\"${VSTG_TEST_FIXTURES_DIR}\"")
-    if(MSVC)
+            "VSTG_TEST_FIXTURES_DIR=\"${VSTG_TEST_FIXTURES_DIR}\"")
+    if (MSVC)
         target_compile_options(vstg_test_${name} PRIVATE /W4)
-    else()
+    else ()
         target_compile_options(vstg_test_${name} PRIVATE -Wall -Wextra -Wpedantic)
-    endif()
+    endif ()
     add_test(NAME vstg_test_${name} COMMAND vstg_test_${name})
     set_tests_properties(vstg_test_${name} PROPERTIES TIMEOUT 180)
 endfunction()
@@ -45,21 +45,21 @@ vstg_add_toolchains_test(project_generator)
 # The project-generator test knows where the embedded engine lives so it can
 # verify engine vendoring and (opt-in) configure generated projects against it.
 set(VSTG_TEST_ENGINE_DIR "" CACHE PATH
-    "VulkanSTG_Engine source tree used by the project-generator tests")
-if(NOT VSTG_TEST_ENGINE_DIR AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../engine/CMakeLists.txt")
+        "VulkanSTG_Engine source tree used by the project-generator tests")
+if (NOT VSTG_TEST_ENGINE_DIR AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../engine/CMakeLists.txt")
     get_filename_component(_vstg_test_engine_dir
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../engine" ABSOLUTE)
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../engine" ABSOLUTE)
     set(VSTG_TEST_ENGINE_DIR "${_vstg_test_engine_dir}" CACHE PATH
-        "VulkanSTG_Engine source tree used by the project-generator tests" FORCE)
-endif()
-if(VSTG_TEST_ENGINE_DIR)
+            "VulkanSTG_Engine source tree used by the project-generator tests" FORCE)
+endif ()
+if (VSTG_TEST_ENGINE_DIR)
     target_compile_definitions(vstg_test_project_generator PRIVATE
-        "VSTG_TEST_ENGINE_DIR=\"${VSTG_TEST_ENGINE_DIR}\"")
-endif()
+            "VSTG_TEST_ENGINE_DIR=\"${VSTG_TEST_ENGINE_DIR}\"")
+endif ()
 
 # CLI smoke tests (cheap; do not touch the network or a display).
-if(TARGET vstg)
+if (TARGET vstg)
     add_test(NAME vstg_cli_version COMMAND vstg version)
     add_test(NAME vstg_cli_help_init COMMAND vstg help init)
     set_tests_properties(vstg_cli_version vstg_cli_help_init PROPERTIES TIMEOUT 60)
-endif()
+endif ()

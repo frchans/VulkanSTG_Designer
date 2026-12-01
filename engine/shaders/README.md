@@ -2,10 +2,10 @@
 
 The engine's 2D sprite pipeline is implemented by two GLSL 450 shaders:
 
-| File | Stage | Purpose |
-|---|---|---|
-| `sprite.vert` | vertex | Transforms logical-pixel vertices by the frame orthographic projection and forwards UV/colour. |
-| `sprite.frag` | fragment | Samples the per-draw combined image sampler and multiplies by the vertex colour. |
+| File          | Stage    | Purpose                                                                                        |
+|---------------|----------|------------------------------------------------------------------------------------------------|
+| `sprite.vert` | vertex   | Transforms logical-pixel vertices by the frame orthographic projection and forwards UV/colour. |
+| `sprite.frag` | fragment | Samples the per-draw combined image sampler and multiplies by the vertex colour.               |
 
 The SPIR-V is **embedded** in the library (`src/gfx/EmbeddedShaders.cpp`) and is
 committed to the repository, so building and running the engine never requires a

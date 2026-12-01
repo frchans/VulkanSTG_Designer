@@ -25,45 +25,55 @@
 #include "framework/canvas/PreviewScene.hpp"
 #include "vstg/data/Types.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class LanguageManager;
 
-class LanguageManager;
+    class AudioPreviewScene final : public PreviewScene
+    {
+    public:
+        explicit AudioPreviewScene(const LanguageManager *i18n);
 
-class AudioPreviewScene final : public PreviewScene {
-public:
-    explicit AudioPreviewScene(const LanguageManager* i18n);
+        // Sets the asset to show. `absoluteFile` is the resolved content path used
+        // to report whether the audio file is present. Copies are kept on purpose:
+        // the scene must never hold a ContentDatabase pointer across edits.
+        void setAsset(const vstg::data::AudioAsset &asset, const QString &absoluteFile);
 
-    // Sets the asset to show. `absoluteFile` is the resolved content path used
-    // to report whether the audio file is present. Copies are kept on purpose:
-    // the scene must never hold a ContentDatabase pointer across edits.
-    void setAsset(const vstg::data::AudioAsset& asset, const QString& absoluteFile);
-    void clear();
-    void setPlaybackState(bool playing, bool paused);
+        void clear();
 
-    [[nodiscard]] QString previewName() const override;
-    [[nodiscard]] QSize logicalSize() const override;
-    [[nodiscard]] bool usesTimeline() const override { return true; }
-    [[nodiscard]] int timelineLength() const override;
+        void setPlaybackState(bool playing, bool paused);
 
-    void seek(int tick) override;
-    void advance(int tick) override;
-    void draw(vstg::gfx::Renderer2D& renderer, const PreviewServices& services,
-              double interpolation) override;
-    [[nodiscard]] QString statusLine(int tick) const override;
+        [[nodiscard]] QString previewName() const override;
 
-private:
-    void drawBackground(vstg::gfx::Renderer2D& renderer, const PreviewServices& services);
-    void drawCard(vstg::gfx::Renderer2D& renderer, const PreviewServices& services,
-                  float width);
-    void drawWaveform(vstg::gfx::Renderer2D& renderer, float width, float height);
+        [[nodiscard]] QSize logicalSize() const override;
 
-    const LanguageManager* i18n_{nullptr};
-    vstg::data::AudioAsset asset_{};
-    QString absoluteFile_{};
-    bool hasAsset_{false};
-    bool playing_{false};
-    bool paused_{false};
-    int tick_{0};
-};
+        [[nodiscard]] bool usesTimeline() const override { return true; }
 
+        [[nodiscard]] int timelineLength() const override;
+
+        void seek(int tick) override;
+
+        void advance(int tick) override;
+
+        void draw(vstg::gfx::Renderer2D &renderer, const PreviewServices &services,
+                  double interpolation) override;
+
+        [[nodiscard]] QString statusLine(int tick) const override;
+
+    private:
+        void drawBackground(vstg::gfx::Renderer2D &renderer, const PreviewServices &services);
+
+        void drawCard(vstg::gfx::Renderer2D &renderer, const PreviewServices &services,
+                      float width);
+
+        void drawWaveform(vstg::gfx::Renderer2D &renderer, float width, float height);
+
+        const LanguageManager *i18n_{nullptr};
+        vstg::data::AudioAsset asset_{};
+        QString absoluteFile_{};
+        bool hasAsset_{false};
+        bool playing_{false};
+        bool paused_{false};
+        int tick_{0};
+    };
 } // namespace vstg::designer

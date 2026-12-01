@@ -4,9 +4,16 @@
   "name": "Broken Stage",
   "background": "missing_bg",
   "length": 1800,
-  "playerSpawn": [480, 640],
+  "playerSpawn": [
+    480,
+    640
+  ],
   "events": [
-    { "tick": 60, "type": "dialogue", "dialogue": "missing_dialogue" },
+    {
+      "tick": 60,
+      "type": "dialogue",
+      "dialogue": "missing_dialogue"
+    },
     {
       "tick": 120,
       "type": "wave",
@@ -17,9 +24,15 @@
         "spawnInterval": 24,
         "hp": 30,
         "path": "left_to_right",
-        "start": [80, 160]
+        "start": [
+          80,
+          160
+        ]
       }
     },
-    { "tick": 1700, "type": "clear" }
+    {
+      "tick": 1700,
+      "type": "clear"
+    }
   ]
 }

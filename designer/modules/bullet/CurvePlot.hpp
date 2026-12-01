@@ -14,43 +14,48 @@
 #include <QVector>
 #include <QWidget>
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class ThemeManager;
 
-class ThemeManager;
+    namespace bullet
+    {
+        class CurvePlot : public QWidget
+        {
+            Q_OBJECT
 
-namespace bullet {
+        public:
+            explicit CurvePlot(QWidget *parent = nullptr);
 
-class CurvePlot : public QWidget {
-    Q_OBJECT
+            ~CurvePlot() override;
 
-public:
-    explicit CurvePlot(QWidget* parent = nullptr);
-    ~CurvePlot() override;
+            void setTheme(ThemeManager *theme);
 
-    void setTheme(ThemeManager* theme);
+            // Samples in tick space. An empty sample list means "nothing to plot".
+            void setCurve(const QVector<QPointF> &samples, int startTick, int endTick);
 
-    // Samples in tick space. An empty sample list means "nothing to plot".
-    void setCurve(const QVector<QPointF>& samples, int startTick, int endTick);
-    void setTitle(const QString& title);
-    void setEmptyText(const QString& text);
-    // Paints the plot frame in the error colour and shows `message`.
-    void setInvalidMessage(const QString& message);
+            void setTitle(const QString &title);
 
-    [[nodiscard]] QSize sizeHint() const override;
-    [[nodiscard]] QSize minimumSizeHint() const override;
+            void setEmptyText(const QString &text);
 
-protected:
-    void paintEvent(QPaintEvent* event) override;
+            // Paints the plot frame in the error colour and shows `message`.
+            void setInvalidMessage(const QString &message);
 
-private:
-    ThemeManager* theme_{nullptr};
-    QVector<QPointF> samples_{};
-    int startTick_{0};
-    int endTick_{240};
-    QString title_{};
-    QString emptyText_{};
-    QString invalidMessage_{};
-};
+            [[nodiscard]] QSize sizeHint() const override;
 
-} // namespace bullet
+            [[nodiscard]] QSize minimumSizeHint() const override;
+
+        protected:
+            void paintEvent(QPaintEvent *event) override;
+
+        private:
+            ThemeManager *theme_{nullptr};
+            QVector<QPointF> samples_{};
+            int startTick_{0};
+            int endTick_{240};
+            QString title_{};
+            QString emptyText_{};
+            QString invalidMessage_{};
+        };
+    } // namespace bullet
 } // namespace vstg::designer

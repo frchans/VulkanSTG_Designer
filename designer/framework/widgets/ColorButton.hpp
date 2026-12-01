@@ -18,46 +18,55 @@
 
 class QPaintEvent;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class ColorButton : public QPushButton
+    {
+        Q_OBJECT
 
-class ColorButton : public QPushButton {
-    Q_OBJECT
+    public:
+        explicit ColorButton(QWidget *parent = nullptr);
 
-public:
-    explicit ColorButton(QWidget* parent = nullptr);
-    explicit ColorButton(const QColor& color, QWidget* parent = nullptr);
-    ~ColorButton() override;
+        explicit ColorButton(const QColor &color, QWidget *parent = nullptr);
 
-    // Current colour (alpha preserved).
-    [[nodiscard]] QColor color() const { return color_; }
+        ~ColorButton() override;
 
-    // Changes the swatch without emitting colorChanged().
-    void setColor(const QColor& color);
+        // Current colour (alpha preserved).
+        [[nodiscard]] QColor color() const { return color_; }
 
-    // "#RRGGBB", or "#AARRGGBB" when the colour is translucent.
-    [[nodiscard]] QString hexText() const;
+        // Changes the swatch without emitting colorChanged().
+        void setColor(const QColor &color);
 
-    // Whether the picker offers an alpha channel (default: true). Disabling
-    // alpha forces the current colour opaque.
-    [[nodiscard]] bool isAlphaEnabled() const { return alphaEnabled_; }
-    void setAlphaEnabled(bool enabled);
+        // "#RRGGBB", or "#AARRGGBB" when the colour is translucent.
+        [[nodiscard]] QString hexText() const;
 
-signals:
-    void colorChanged(const QColor& color);
+        // Whether the picker offers an alpha channel (default: true). Disabling
+        // alpha forces the current colour opaque.
+        [[nodiscard]] bool isAlphaEnabled() const { return alphaEnabled_; }
 
-public slots:
-    // Opens the modal colour picker. Normally triggered by clicking the button.
-    void chooseColor();
+        void setAlphaEnabled(bool enabled);
 
-protected:
-    void paintEvent(QPaintEvent* event) override;
+        signals:
 
-private:
-    void init();
-    void updateTooltip();
 
-    QColor color_{Qt::white};
-    bool alphaEnabled_{true};
-};
+        void colorChanged(const QColor &color);
 
+    public
+        slots:
+        // Opens the modal colour picker. Normally triggered by clicking the button.
+
+
+        void chooseColor();
+
+    protected:
+        void paintEvent(QPaintEvent *event) override;
+
+    private:
+        void init();
+
+        void updateTooltip();
+
+        QColor color_{Qt::white};
+        bool alphaEnabled_{true};
+    };
 } // namespace vstg::designer

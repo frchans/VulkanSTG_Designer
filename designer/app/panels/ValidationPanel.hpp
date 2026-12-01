@@ -11,30 +11,35 @@
 class QLabel;
 class QTableWidget;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class LanguageManager;
+    class Project;
 
-class LanguageManager;
-class Project;
+    class ValidationPanel : public QWidget
+    {
+        Q_OBJECT
 
-class ValidationPanel : public QWidget {
-    Q_OBJECT
+    public:
+        explicit ValidationPanel(LanguageManager *i18n, QWidget *parent = nullptr);
 
-public:
-    explicit ValidationPanel(LanguageManager* i18n, QWidget* parent = nullptr);
+        void setProject(Project *project);
 
-    void setProject(Project* project);
-    void showResult(const ValidationResult& result);
-    void clear();
-    void retranslate();
+        void showResult(const ValidationResult &result);
 
-signals:
-    void validateRequested();
+        void clear();
 
-private:
-    LanguageManager* i18n_{nullptr};
-    Project* project_{nullptr};
-    QLabel* summary_{nullptr};
-    QTableWidget* table_{nullptr};
-};
+        void retranslate();
 
+        signals:
+
+
+        void validateRequested();
+
+    private:
+        LanguageManager *i18n_{nullptr};
+        Project *project_{nullptr};
+        QLabel *summary_{nullptr};
+        QTableWidget *table_{nullptr};
+    };
 } // namespace vstg::designer

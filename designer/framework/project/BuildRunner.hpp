@@ -14,57 +14,77 @@
 #include <QString>
 #include <QStringList>
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class Project;
 
-class Project;
+    class BuildRunner : public QObject
+    {
+        Q_OBJECT
 
-class BuildRunner : public QObject {
-    Q_OBJECT
+    public:
+        enum class State { Idle, Configuring, Building, Running, Failed };
 
-public:
-    enum class State { Idle, Configuring, Building, Running, Failed };
+        explicit BuildRunner(QObject *parent = nullptr);
 
-    explicit BuildRunner(QObject* parent = nullptr);
-    ~BuildRunner() override;
+        ~BuildRunner() override;
 
-    void setProject(Project* project) { project_ = project; }
-    [[nodiscard]] Project* project() const { return project_; }
+        void setProject(Project *project) { project_ = project; }
+        [[nodiscard]] Project *project() const { return project_; }
 
-    void startBuild();
-    void startRun();
-    void startClean();
-    void cancel();
+        void startBuild();
 
-    [[nodiscard]] bool running() const { return state_ != State::Idle; }
-    [[nodiscard]] State state() const { return state_; }
-    [[nodiscard]] QString buildDirectory() const;
-    [[nodiscard]] QString lastLog() const { return log_; }
-    [[nodiscard]] QString executablePath() const;
+        void startRun();
 
-signals:
-    void logAppended(const QString& line);
-    void stateChanged(int state);
-    void buildFinished(bool success, const QString& summary);
-    void runStarted(const QString& executable);
+        void startClean();
 
-private:
-    void beginConfigure();
-    void beginBuild();
-    void handleFinished(int exitCode, QProcess::ExitStatus status);
-    void appendLog(const QString& text);
-    void setState(State state);
-    void resetProcess();
-    [[nodiscard]] QString findTool(const QString& name) const;
-    [[nodiscard]] QString findExecutable() const;
-    [[nodiscard]] QStringList buildEnvironmentPath() const;
+        void cancel();
 
-    Project* project_{nullptr};
-    QProcess process_{};
-    State state_{State::Idle};
-    QString preset_{QStringLiteral("RelWithDebInfo")};
-    QString log_{};
-    QString pendingError_{};
-    bool runningGame_{false};
-};
+        [[nodiscard]] bool running() const { return state_ != State::Idle; }
+        [[nodiscard]] State state() const { return state_; }
 
+        [[nodiscard]] QString buildDirectory() const;
+
+        [[nodiscard]] QString lastLog() const { return log_; }
+
+        [[nodiscard]] QString executablePath() const;
+
+        signals:
+
+
+        void logAppended(const QString &line);
+
+        void stateChanged(int state);
+
+        void buildFinished(bool success, const QString &summary);
+
+        void runStarted(const QString &executable);
+
+    private:
+        void beginConfigure();
+
+        void beginBuild();
+
+        void handleFinished(int exitCode, QProcess::ExitStatus status);
+
+        void appendLog(const QString &text);
+
+        void setState(State state);
+
+        void resetProcess();
+
+        [[nodiscard]] QString findTool(const QString &name) const;
+
+        [[nodiscard]] QString findExecutable() const;
+
+        [[nodiscard]] QStringList buildEnvironmentPath() const;
+
+        Project *project_{nullptr};
+        QProcess process_{};
+        State state_{State::Idle};
+        QString preset_{QStringLiteral("RelWithDebInfo")};
+        QString log_{};
+        QString pendingError_{};
+        bool runningGame_{false};
+    };
 } // namespace vstg::designer

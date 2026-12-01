@@ -90,8 +90,8 @@ Content/audio/bgm|sfx/*.wav  starter music and sound effects
 Content/textures/*.png     starter art
 ```
 
-All content documents use the version 2 schema from the engine
-(`engine/include/vstg/data/Types.hpp`); user visible strings are localized
+All content documents use the version 2 schema from the engine (`engine/include/vstg/data/Types.hpp`); user visible
+strings are localized
 objects keyed by locale (`en`, `zh-CN`, `zh-TW`, `ja`, `ko`).
 
 ## Game flow
@@ -121,16 +121,15 @@ compiled in when the engine is built with `VSTG_BUILD_AUDIO=ON`).
 
 ## Game screen layout
 
-`Content/config/default.json` carries the game screen layout
-(UPGRADE_SPEC §2). Built-in presets:
+`Content/config/default.json` carries the game screen layout (UPGRADE_SPEC §2). Built-in presets:
 
-| preset | canvas | playfield | sidebar |
-|---|---|---|---|
-| `full_canvas` | 960x720 | (0,0,960,720) | hidden |
-| `touhou_classic` | 1280x720 | (0,0,960,720) | (960,0,320,720) |
-| `touhou_wide` | 1440x720 | (0,0,960,720) | (960,0,480,720) |
-| `pc98_classic` | 960x860 | (0,0,960,720) | bottom bar (0,720,960,140) |
-| `custom` | authored | authored | authored |
+| preset           | canvas   | playfield     | sidebar                    |
+|------------------|----------|---------------|----------------------------|
+| `full_canvas`    | 960x720  | (0,0,960,720) | hidden                     |
+| `touhou_classic` | 1280x720 | (0,0,960,720) | (960,0,320,720)            |
+| `touhou_wide`    | 1440x720 | (0,0,960,720) | (960,0,480,720)            |
+| `pc98_classic`   | 960x860  | (0,0,960,720) | bottom bar (0,720,960,140) |
+| `custom`         | authored | authored      | authored                   |
 
 The generated game:
 
@@ -152,14 +151,14 @@ log a one-time warning because the renderer has no scissor API.
 
 ## Controls
 
-| Action | Keys |
-|---|---|
-| Move | Arrows / WASD |
-| Shoot / confirm | Z / Enter |
-| Bomb | X |
-| Focus | Shift |
-| Pause | Esc |
-| Back | Backspace |
+| Action          | Keys          |
+|-----------------|---------------|
+| Move            | Arrows / WASD |
+| Shoot / confirm | Z / Enter     |
+| Bomb            | X             |
+| Focus           | Shift         |
+| Pause           | Esc           |
+| Back            | Backspace     |
 
 Command line:
 
@@ -197,8 +196,8 @@ Builds/debug/bin/starter_project --smoke 900
 
 The toolchain-generated-project test builds this project and runs it with
 `--smoke 900` for both `touhou_classic` and `full_canvas` layouts.
-`--smoke [ticks]` runs the game unattended for a bounded number of ticks
-(with synthetic confirm input) and exits cleanly, which makes CI checks
+`--smoke [ticks]` runs the game unattended for a bounded number of ticks (with synthetic confirm input) and exits
+cleanly, which makes CI checks
 possible without a human at the keyboard.
 
 ## Troubleshooting

@@ -4,7 +4,8 @@
 
 #include "app/DesignerApplication.hpp"
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv)
+{
     QApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("VulkanSTG"));
     QCoreApplication::setOrganizationDomain(QStringLiteral("vulkanstg.local"));
@@ -21,10 +22,12 @@ int main(int argc, char** argv) {
 
     vstg::designer::DesignerApplication designer(app);
     QString error;
-    if (!designer.initialize(&error)) {
+    if (!designer.initialize(&error))
+    {
         QMessageBox::critical(nullptr, QObject::tr("VulkanSTG Designer"),
-                              error.isEmpty() ? QObject::tr("Failed to start the Designer.")
-                                              : error);
+                              error.isEmpty()
+                                  ? QObject::tr("Failed to start the Designer.")
+                                  : error);
         return 1;
     }
     designer.start();

@@ -10,73 +10,76 @@
 #include <string>
 #include <vector>
 
-namespace vstg::test {
+namespace vstg::test
+{
+    class TestFailure : public std::exception
+    {
+    public:
+        explicit TestFailure(std::string message);
 
-class TestFailure : public std::exception {
-public:
-    explicit TestFailure(std::string message);
-    ~TestFailure() override;
-    [[nodiscard]] const char* what() const noexcept override;
+        ~TestFailure() override;
 
-private:
-    std::string message_;
-};
+        [[nodiscard]] const char *what() const noexcept override;
 
-struct TestCase {
-    const char* name = nullptr;
-    void (*function)() = nullptr;
-};
+    private:
+        std::string message_;
+    };
 
-std::vector<TestCase>& registry();
+    struct TestCase
+    {
+        const char *name = nullptr;
 
-struct Registrar {
-    Registrar(const char* name, void (*function)());
-};
+        void (*function)() = nullptr;
+    };
 
-/// Run every registered test.  Returns 0 when all pass, 1 otherwise.
-int runAllTests(int argc, char** argv);
+    std::vector<TestCase> &registry();
 
-[[noreturn]] void failCheck(const std::string& message, const char* file, int line);
+    struct Registrar
+    {
+        Registrar(const char *name, void (*function)());
+    };
 
-template <typename Actual, typename Expected>
-void checkEqual(const Actual& actual,
-                const Expected& expected,
-                const char* actualExpression,
-                const char* expectedExpression,
-                const char* file,
-                int line) {
-    if (actual == expected) {
-        return;
-    }
-    std::ostringstream message;
-    message << file << ":" << line << ": CHECK_EQ(" << actualExpression << ", " << expectedExpression
-            << ") failed: " << actual << " != " << expected;
-    throw TestFailure(message.str());
-}
+    /// Run every registered test.  Returns 0 when all pass, 1 otherwise.
+    int runAllTests(int argc, char **argv);
 
-template <typename ExceptionType, typename Function>
-void checkThrows(Function&& function, const char* expression, const char* file, int line) {
-    try {
-        function();
-    } catch (const ExceptionType&) {
-        return;
-    } catch (const std::exception& other) {
+    [[noreturn]] void failCheck(const std::string &message, const char *file, int line);
+
+    template<typename Actual, typename Expected>
+    void checkEqual(const Actual &actual,
+                    const Expected &expected,
+                    const char *actualExpression,
+                    const char *expectedExpression,
+                    const char *file,
+                    int line)
+    {
+        if (actual == expected) { return; }
         std::ostringstream message;
-        message << file << ":" << line << ": CHECK_THROWS_AS(" << expression
-                << ") threw a different exception: " << other.what();
-        throw TestFailure(message.str());
-    } catch (...) {
-        std::ostringstream message;
-        message << file << ":" << line << ": CHECK_THROWS_AS(" << expression
-                << ") threw a non-std exception";
+        message << file << ":" << line << ": CHECK_EQ(" << actualExpression << ", " << expectedExpression
+                << ") failed: " << actual << " != " << expected;
         throw TestFailure(message.str());
     }
-    std::ostringstream message;
-    message << file << ":" << line << ": CHECK_THROWS_AS(" << expression << ") did not throw";
-    throw TestFailure(message.str());
-}
 
-}  // namespace vstg::test
+    template<typename ExceptionType, typename Function>
+    void checkThrows(Function &&function, const char *expression, const char *file, int line)
+    {
+        try { function(); } catch (const ExceptionType &) { return; } catch (const std::exception &other)
+        {
+            std::ostringstream message;
+            message << file << ":" << line << ": CHECK_THROWS_AS(" << expression
+                    << ") threw a different exception: " << other.what();
+            throw TestFailure(message.str());
+        } catch (...)
+        {
+            std::ostringstream message;
+            message << file << ":" << line << ": CHECK_THROWS_AS(" << expression
+                    << ") threw a non-std exception";
+            throw TestFailure(message.str());
+        }
+        std::ostringstream message;
+        message << file << ":" << line << ": CHECK_THROWS_AS(" << expression << ") did not throw";
+        throw TestFailure(message.str());
+    }
+} // namespace vstg::test
 
 #define VSTG_TEST(name)                                                          \
     static void name();                                                          \

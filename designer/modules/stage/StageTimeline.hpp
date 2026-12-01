@@ -19,39 +19,43 @@
 class QComboBox;
 class QPushButton;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class StageModule;
+    class ThemeManager;
+    class TimelineWidget;
 
-class StageModule;
-class ThemeManager;
-class TimelineWidget;
+    class StageTimelinePanel final : public QWidget
+    {
+        Q_OBJECT
 
-class StageTimelinePanel final : public QWidget {
-    Q_OBJECT
+    public:
+        explicit StageTimelinePanel(StageModule *module, ThemeManager *theme,
+                                    QWidget *parent = nullptr);
 
-public:
-    explicit StageTimelinePanel(StageModule* module, ThemeManager* theme,
-                                QWidget* parent = nullptr);
+        // Rebuilds the model from the current document (keeps selection/playhead).
+        void rebuild();
 
-    // Rebuilds the model from the current document (keeps selection/playhead).
-    void rebuild();
-    void retranslate();
-    void setPlayhead(int tick);
+        void retranslate();
 
-private:
-    void createUi();
-    void showContextMenu(int eventId, const QPoint& globalPos);
-    void updateCommandEnabled();
+        void setPlayhead(int tick);
 
-    StageModule* module_{nullptr};
-    ThemeManager* theme_{nullptr};
-    TimelineModel model_{};
-    TimelineWidget* view_{nullptr};
-    QComboBox* addTypeCombo_{nullptr};
-    QPushButton* addButton_{nullptr};
-    QPushButton* duplicateButton_{nullptr};
-    QPushButton* deleteButton_{nullptr};
-    QPushButton* jumpButton_{nullptr};
-    QPushButton* playButton_{nullptr};
-};
+    private:
+        void createUi();
 
+        void showContextMenu(int eventId, const QPoint &globalPos);
+
+        void updateCommandEnabled();
+
+        StageModule *module_{nullptr};
+        ThemeManager *theme_{nullptr};
+        TimelineModel model_{};
+        TimelineWidget *view_{nullptr};
+        QComboBox *addTypeCombo_{nullptr};
+        QPushButton *addButton_{nullptr};
+        QPushButton *duplicateButton_{nullptr};
+        QPushButton *deleteButton_{nullptr};
+        QPushButton *jumpButton_{nullptr};
+        QPushButton *playButton_{nullptr};
+    };
 } // namespace vstg::designer

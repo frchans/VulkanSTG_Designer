@@ -22,55 +22,55 @@
 
 #include "vstg/toolchains/project_generator.hpp"
 
-namespace vstg::toolchains::detail {
-
-/// A file staged by the generator.  `contents` is binary-safe (the starter
+namespace vstg::toolchains::detail
+{
+    /// A file staged by the generator.  `contents` is binary-safe (the starter
 /// PNG/WAV assets are stored as raw bytes).
-struct GeneratedFile {
-    std::filesystem::path relativePath;
-    std::string contents;
-};
+    struct GeneratedFile
+    {
+        std::filesystem::path relativePath;
+        std::string contents;
+    };
 
-/// Schema-v2 content documents under Content/ plus project.vstg.json.
+    /// Schema-v2 content documents under Content/ plus project.vstg.json.
 /// `enginePathForManifest` is the string written to ProjectManifest::enginePath
 /// (empty when no engine is recorded; "vendor/VulkanSTG_Engine" when vendored).
-void buildContentDocuments(const ProjectSpec& spec, const std::string& projectId,
-                           const std::string& gameId, const std::string& enginePathForManifest,
-                           std::vector<GeneratedFile>& out);
+    void buildContentDocuments(const ProjectSpec &spec, const std::string &projectId,
+                               const std::string &gameId, const std::string &enginePathForManifest,
+                               std::vector<GeneratedFile> &out);
 
-/// Source/main.cpp, Source/GameApp.hpp, Source/GameApp.cpp, Source/GameInfo.hpp.
-void buildSourceFiles(const ProjectSpec& spec, const std::string& gameId,
-                      const std::string& executableName, std::vector<GeneratedFile>& out);
+    /// Source/main.cpp, Source/GameApp.hpp, Source/GameApp.cpp, Source/GameInfo.hpp.
+    void buildSourceFiles(const ProjectSpec &spec, const std::string &gameId,
+                          const std::string &executableName, std::vector<GeneratedFile> &out);
 
-/// CMakeLists.txt, CMakePresets.json, cmake/ProjectDefaults.cmake, scripts/*,
+    /// CMakeLists.txt, CMakePresets.json, cmake/ProjectDefaults.cmake, scripts/*,
 /// README.md and .gitignore.
-void buildBuildSystemFiles(const ProjectSpec& spec, const std::string& projectId,
-                           const std::string& gameId, const std::string& executableName,
-                           const std::string& enginePathForManifest,
-                           std::vector<GeneratedFile>& out);
+    void buildBuildSystemFiles(const ProjectSpec &spec, const std::string &projectId,
+                               const std::string &gameId, const std::string &executableName,
+                               const std::string &enginePathForManifest,
+                               std::vector<GeneratedFile> &out);
 
-/// Starter art: PNG textures referenced by the generated content and tiny WAV
+    /// Starter art: PNG textures referenced by the generated content and tiny WAV
 /// music/SFX files so the generated game has a complete asset graph.
-void buildAssetFiles(const ProjectSpec& spec, const std::string& gameId,
-                     std::vector<GeneratedFile>& out);
+    void buildAssetFiles(const ProjectSpec &spec, const std::string &gameId,
+                         std::vector<GeneratedFile> &out);
 
-// ---------------------------------------------------------------------------
-// Small shared helpers
-// ---------------------------------------------------------------------------
+    // ---------------------------------------------------------------------------
+    // Small shared helpers
+    // ---------------------------------------------------------------------------
 
-/// True when `value` is one of the five engine locales.
-[[nodiscard]] bool isKnownLocale(std::string_view value) noexcept;
+    /// True when `value` is one of the five engine locales.
+    [[nodiscard]] bool isKnownLocale(std::string_view value) noexcept;
 
-/// Escape a string as a C++ narrow string literal body (without quotes).
-[[nodiscard]] std::string escapeCppString(std::string_view text);
+    /// Escape a string as a C++ narrow string literal body (without quotes).
+    [[nodiscard]] std::string escapeCppString(std::string_view text);
 
-/// Escape a string for a CMake quoted argument (without surrounding quotes).
-[[nodiscard]] std::string escapeCMakeString(std::string_view text);
+    /// Escape a string for a CMake quoted argument (without surrounding quotes).
+    [[nodiscard]] std::string escapeCMakeString(std::string_view text);
 
-/// Escape a string for a JSON document (nlohmann handles normal strings; this
+    /// Escape a string for a JSON document (nlohmann handles normal strings; this
 /// is used for hand-written JSON snippets in the build files).
-[[nodiscard]] std::string escapeJsonString(std::string_view text);
-
-}  // namespace vstg::toolchains::detail
+    [[nodiscard]] std::string escapeJsonString(std::string_view text);
+} // namespace vstg::toolchains::detail
 
 #endif  // VSTG_TOOLCHAINS_SRC_DETAIL_PROJECT_GENERATOR_DETAIL_HPP_

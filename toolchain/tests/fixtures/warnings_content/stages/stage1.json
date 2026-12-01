@@ -4,6 +4,14 @@
   "name": "One Stage",
   "background": "bg_main",
   "length": 1200,
-  "playerSpawn": [480, 640],
-  "events": [{ "tick": 1100, "type": "clear" }]
+  "playerSpawn": [
+    480,
+    640
+  ],
+  "events": [
+    {
+      "tick": 1100,
+      "type": "clear"
+    }
+  ]
 }

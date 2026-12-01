@@ -57,38 +57,38 @@ editor exactly.*
 
 ## Feature overview
 
-| Area | What you can do |
-|---|---|
-| **Levels** | Multi-track stage timeline, waves, boss phases, dialogue, music/effect events, spell cards, background/music/SFX assignment, live simulated preview |
-| **Danmaku** | Emitter/bullet inspectors, emitter timeline, shape/motion/laser/advanced references, live bullet preview |
-| **Screens & main UI** | Every screen (splash, title, main menu, stage select, HUD, pause, game over, ending, custom): background, music, ambience, UI element layout editor with live preview |
-| **Splash screens** | Dedicated splash authoring: fade timing, auto-advance, skip action, logo/text elements |
-| **Story line** | Scenes, dialogue nodes, choices, branches, flags, jumps, per-locale story text, in-game font per node, portrait expression per line, typewriter preview |
-| **Endings** | Endings are part of the story: title/description, condition flags, ending scene, ending screen, music/art, true-ending flag |
-| **Characters & portraits** | Character stats/roles, localized names, portrait expressions, frame animations (blink/idle), scale/offset/anchor, portrait preview |
-| **Bullet design** | User-defined math motion functions with a safe expression language **and LaTeX math recognition**, live curve plot, C++ code generation, texture import for bullets, custom shapes |
-| **Advanced bullets** | Lasers (straight/rotating/sweeping/homing/bent), aimed-at-player shots with spread/lead, custom-shape bullets, split bullets |
-| **Spell cards** | Spell card definitions plus screen effects: flash, shake, tint, slowdown, overlay, declare voice, BGM style switch |
-| **Music & SFX** | Audio library (music/SFX/ambience/voice), import, loop/fade, BGM style tags, style-switching rules, auditioning |
-| **In-game fonts** | Import TTF/OTF, size/line-height/locale coverage/usage tags/fallback chain, glyph specimen preview in all five locales |
-| **Game config** | Display/resolution presets, volumes, BGM style switching, gameplay key bindings, difficulty/lives/bombs/continues, startup flow — generates the runtime configuration |
-| **Direct canvas editing** | Click any rendered content in the canvas to select it and edit it in the inspector — stage events (drag to retime), screen UI elements (drag to move), story nodes/choices, character portrait expressions, danmaku aim targets |
-| **Game screen layouts** | Full canvas · Touhou classic (960 playfield + 320 sidebar) · Touhou wide (480 sidebar) · PC-98 (bottom info bar) · fully custom playfield/sidebar geometry with colours, textures, titles and HUD overlays; generated games honour the same layout |
-| **Resolution simulation** | Test the game at authored resolutions and aspect modes (letterbox/stretch/pixel-perfect integer), DPI-aware framebuffer readout, PNG capture |
-| **Fullscreen preview** | One-key canvas-only fullscreen (F11), Escape restores the exact window, docks and chrome |
-| **Modern shell** | Neutral dark-gray theme with soft low-contrast borders, horizontal editor rail at the top, canvas header with document + playback controls, SVG checkmark indicators, "open folder" next to paths, sidebar Edit/Rename with reference-safe renaming |
-| **Shortcuts** | Modern defaults for every command, fully customizable bindings with conflict detection, shortcut display in menus/tooltips, cheat sheet, restore defaults per action/category/all |
-| **Settings** | Language, theme, canvas, build and startup preferences, shortcut restore, persisted per user |
-| **Validation** | Toolchain-backed content validation (schema, ranges, duplicate ids, cross-file references) in a dock with severity filter |
-| **Build & run** | Build/Run the project's game from the editor (CMake + Ninja), streamed build log; the project can also build itself without the editor |
+| Area                       | What you can do                                                                                                                                                                                                                                     |
+|----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Levels**                 | Multi-track stage timeline, waves, boss phases, dialogue, music/effect events, spell cards, background/music/SFX assignment, live simulated preview                                                                                                 |
+| **Danmaku**                | Emitter/bullet inspectors, emitter timeline, shape/motion/laser/advanced references, live bullet preview                                                                                                                                            |
+| **Screens & main UI**      | Every screen (splash, title, main menu, stage select, HUD, pause, game over, ending, custom): background, music, ambience, UI element layout editor with live preview                                                                               |
+| **Splash screens**         | Dedicated splash authoring: fade timing, auto-advance, skip action, logo/text elements                                                                                                                                                              |
+| **Story line**             | Scenes, dialogue nodes, choices, branches, flags, jumps, per-locale story text, in-game font per node, portrait expression per line, typewriter preview                                                                                             |
+| **Endings**                | Endings are part of the story: title/description, condition flags, ending scene, ending screen, music/art, true-ending flag                                                                                                                         |
+| **Characters & portraits** | Character stats/roles, localized names, portrait expressions, frame animations (blink/idle), scale/offset/anchor, portrait preview                                                                                                                  |
+| **Bullet design**          | User-defined math motion functions with a safe expression language **and LaTeX math recognition**, live curve plot, C++ code generation, texture import for bullets, custom shapes                                                                  |
+| **Advanced bullets**       | Lasers (straight/rotating/sweeping/homing/bent), aimed-at-player shots with spread/lead, custom-shape bullets, split bullets                                                                                                                        |
+| **Spell cards**            | Spell card definitions plus screen effects: flash, shake, tint, slowdown, overlay, declare voice, BGM style switch                                                                                                                                  |
+| **Music & SFX**            | Audio library (music/SFX/ambience/voice), import, loop/fade, BGM style tags, style-switching rules, auditioning                                                                                                                                     |
+| **In-game fonts**          | Import TTF/OTF, size/line-height/locale coverage/usage tags/fallback chain, glyph specimen preview in all five locales                                                                                                                              |
+| **Game config**            | Display/resolution presets, volumes, BGM style switching, gameplay key bindings, difficulty/lives/bombs/continues, startup flow — generates the runtime configuration                                                                               |
+| **Direct canvas editing**  | Click any rendered content in the canvas to select it and edit it in the inspector — stage events (drag to retime), screen UI elements (drag to move), story nodes/choices, character portrait expressions, danmaku aim targets                     |
+| **Game screen layouts**    | Full canvas · Touhou classic (960 playfield + 320 sidebar) · Touhou wide (480 sidebar) · PC-98 (bottom info bar) · fully custom playfield/sidebar geometry with colours, textures, titles and HUD overlays; generated games honour the same layout  |
+| **Resolution simulation**  | Test the game at authored resolutions and aspect modes (letterbox/stretch/pixel-perfect integer), DPI-aware framebuffer readout, PNG capture                                                                                                        |
+| **Fullscreen preview**     | One-key canvas-only fullscreen (F11), Escape restores the exact window, docks and chrome                                                                                                                                                            |
+| **Modern shell**           | Neutral dark-gray theme with soft low-contrast borders, horizontal editor rail at the top, canvas header with document + playback controls, SVG checkmark indicators, "open folder" next to paths, sidebar Edit/Rename with reference-safe renaming |
+| **Shortcuts**              | Modern defaults for every command, fully customizable bindings with conflict detection, shortcut display in menus/tooltips, cheat sheet, restore defaults per action/category/all                                                                   |
+| **Settings**               | Language, theme, canvas, build and startup preferences, shortcut restore, persisted per user                                                                                                                                                        |
+| **Validation**             | Toolchain-backed content validation (schema, ranges, duplicate ids, cross-file references) in a dock with severity filter                                                                                                                           |
+| **Build & run**            | Build/Run the project's game from the editor (CMake + Ninja), streamed build log; the project can also build itself without the editor                                                                                                              |
 
 ## Requirements
 
-| Platform | Dependencies |
-|---|---|
-| macOS (arm64/x86_64) | Xcode command line tools, CMake ≥ 3.24, Ninja, Qt 6.5+, Vulkan loader + MoltenVK, glslc (shaderc) |
-| Linux | GCC ≥ 11 or Clang ≥ 14, CMake ≥ 3.24, Ninja, Qt 6.5+ (Core/Gui/Widgets/Concurrent), Vulkan SDK (headers, loader, glslc) |
-| Windows | MSVC 2022, CMake ≥ 3.24, Ninja, Qt 6.5+, Vulkan SDK |
+| Platform             | Dependencies                                                                                                            |
+|----------------------|-------------------------------------------------------------------------------------------------------------------------|
+| macOS (arm64/x86_64) | Xcode command line tools, CMake ≥ 3.24, Ninja, Qt 6.5+, Vulkan loader + MoltenVK, glslc (shaderc)                       |
+| Linux                | GCC ≥ 11 or Clang ≥ 14, CMake ≥ 3.24, Ninja, Qt 6.5+ (Core/Gui/Widgets/Concurrent), Vulkan SDK (headers, loader, glslc) |
+| Windows              | MSVC 2022, CMake ≥ 3.24, Ninja, Qt 6.5+, Vulkan SDK                                                                     |
 
 macOS quick install:
 
@@ -131,8 +131,8 @@ environment variable remains available as an override.
 
 ## First project
 
-1. **File → New Project…** choose a parent folder and a name. Keep
-   *Vendor engine* enabled for a fully self-contained project (recommended).
+1. **File → New Project…** choose a parent folder and a name. Keep *Vendor engine* enabled for a fully self-contained
+   project (recommended).
 2. The toolchain generates `project.vstg.json`, starter `Content/`, the game
    `Source/`, `CMakeLists.txt` and `scripts/build.sh|.bat`.
 3. The project opens automatically. Use the editor switcher in the toolbar.

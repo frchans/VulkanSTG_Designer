@@ -17,25 +17,26 @@
 
 class QLineEdit;
 
-namespace vstg::data {
-struct LocalizedText;
+namespace vstg::data
+{
+    struct LocalizedText;
 }
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class AudioLocalizedTextEdit : public QWidget
+    {
+    public:
+        explicit AudioLocalizedTextEdit(QWidget *parent = nullptr);
 
-class AudioLocalizedTextEdit : public QWidget {
-public:
-    explicit AudioLocalizedTextEdit(QWidget* parent = nullptr);
+        // Fills the editors from a LocalizedText without reporting a change.
+        void setText(const vstg::data::LocalizedText &text);
 
-    // Fills the editors from a LocalizedText without reporting a change.
-    void setText(const vstg::data::LocalizedText& text);
+        std::function<void(const std::string & locale, const std::string & value)> onValueChanged;
+        // Called after an edit so the module can refresh the library display names.
+        std::function<void()> onEdited;
 
-    std::function<void(const std::string& locale, const std::string& value)> onValueChanged;
-    // Called after an edit so the module can refresh the library display names.
-    std::function<void()> onEdited;
-
-private:
-    std::array<QLineEdit*, 5> edits_{};
-};
-
+    private:
+        std::array<QLineEdit *, 5> edits_{};
+    };
 } // namespace vstg::designer

@@ -21,10 +21,18 @@
       "angularVelocity": 0.0,
       "aim": "none",
       "spinPerWave": 6.0,
-      "origin": [0.0, 0.0],
+      "origin": [
+        0.0,
+        0.0
+      ],
       "bullet": {
         "sprite": "bullet_orb_red",
-        "color": [1.0, 0.35, 0.35, 1.0],
+        "color": [
+          1.0,
+          0.35,
+          0.35,
+          1.0
+        ],
         "size": 12.0,
         "hitbox": 2.6,
         "grazeRadius": 10.0,

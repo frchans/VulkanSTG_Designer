@@ -31,102 +31,124 @@ class QPushButton;
 class QSpinBox;
 class QTabWidget;
 
-namespace vstg::designer::mathexpr {
-class Expression;
+namespace vstg::designer::mathexpr
+{
+    class Expression;
 } // namespace vstg::designer::mathexpr
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class ThemeManager;
 
-class ThemeManager;
+    namespace bullet
+    {
+        struct BulletEditorHost;
+        class BulletUi;
+        class CurvePlot;
+        class LocalizedTextEdit;
 
-namespace bullet {
+        class MathMotionEditor : public QWidget
+        {
+            Q_OBJECT
 
-struct BulletEditorHost;
-class BulletUi;
-class CurvePlot;
-class LocalizedTextEdit;
+        public:
+            using DocumentAccessor = std::function<vstg::data::BulletMotion*()>;
 
-class MathMotionEditor : public QWidget {
-    Q_OBJECT
+            MathMotionEditor(BulletEditorHost &host, DocumentAccessor document,
+                             QWidget *parent = nullptr);
 
-public:
-    using DocumentAccessor = std::function<vstg::data::BulletMotion*()>;
+            ~MathMotionEditor() override;
 
-    MathMotionEditor(BulletEditorHost& host, DocumentAccessor document,
-                     QWidget* parent = nullptr);
-    ~MathMotionEditor() override;
+            // Reloads every slot from the current document (discards authoring buffers).
+            void loadDocument();
 
-    // Reloads every slot from the current document (discards authoring buffers).
-    void loadDocument();
-    void retranslate();
+            void retranslate();
 
-    // Runs mathexpr::selfTest() and reports the result.
-    void runSelfTest();
-    // Fills the authoring buffers from one of the built-in example presets.
-    void loadPreset(int index);
+            // Runs mathexpr::selfTest() and reports the result.
+            void runSelfTest();
 
-signals:
-    // A document field changed outside the Apply/Revert cycle (name/kind).
-    void documentChanged();
+            // Fills the authoring buffers from one of the built-in example presets.
+            void loadPreset(int index);
 
-private:
-    enum SlotIndex : int { SlotSpeed = 0, SlotAngle, SlotAccel, SlotX, SlotY, SlotSize, SlotCount };
+            signals:
+            // A document field changed outside the Apply/Revert cycle (name/kind).
 
-    struct SlotBuffer {
-        QString text{};
-        bool latex{false};
-    };
 
-    void buildUi();
-    void refreshFromDocument();
-    void storeActiveSlot();
-    void loadActiveSlot();
-    void onSlotChanged(int index);
-    void onModeChanged(int index);
-    void onTextChanged();
-    void updateValidation();
-    void updateOutputs();
-    void samplePlot(const mathexpr::Expression& expression);
-    void apply();
-    void revert();
-    void insertReference(const QString& text, bool opensCall);
-    void rebuildReferencePanel();
-    [[nodiscard]] QString slotLabel(int index) const;
-    [[nodiscard]] int sampledTicks() const;
+            void documentChanged();
 
-    BulletEditorHost* host_{nullptr};
-    DocumentAccessor document_{};
-    std::unique_ptr<BulletUi> ui_;
+        private:
+            enum SlotIndex : int { SlotSpeed = 0, SlotAngle, SlotAccel, SlotX, SlotY, SlotSize, SlotCount };
 
-    std::array<SlotBuffer, SlotCount> slots_{};
-    int activeSlot_{SlotSpeed};
+            struct SlotBuffer
+            {
+                QString text{};
+                bool latex{false};
+            };
 
-    LocalizedTextEdit* nameEdit_{nullptr};
-    QComboBox* kindCombo_{nullptr};
-    QLabel* idLabel_{nullptr};
-    QLabel* usageLabel_{nullptr};
-    QComboBox* slotCombo_{nullptr};
-    QComboBox* modeCombo_{nullptr};
-    QComboBox* presetCombo_{nullptr};
-    QPushButton* presetButton_{nullptr};
-    QPlainTextEdit* editor_{nullptr};
-    QLabel* statusLabel_{nullptr};
-    QTabWidget* referenceTabs_{nullptr};
-    QPlainTextEdit* cppOutput_{nullptr};
-    CurvePlot* plot_{nullptr};
-    QSpinBox* ticksSpin_{nullptr};
-    QPushButton* applyButton_{nullptr};
-    QPushButton* revertButton_{nullptr};
-    QPushButton* selfTestButton_{nullptr};
-    QLabel* hintLabel_{nullptr};
-    ThemeManager* theme_{nullptr};
+            void buildUi();
 
-    bool valid_{false};
-    QString errorText_{};
-    QString loweredText_{};
-    QString cppText_{};
-    QString liveStatusPrefix_{};
-};
+            void refreshFromDocument();
 
-} // namespace bullet
+            void storeActiveSlot();
+
+            void loadActiveSlot();
+
+            void onSlotChanged(int index);
+
+            void onModeChanged(int index);
+
+            void onTextChanged();
+
+            void updateValidation();
+
+            void updateOutputs();
+
+            void samplePlot(const mathexpr::Expression &expression);
+
+            void apply();
+
+            void revert();
+
+            void insertReference(const QString &text, bool opensCall);
+
+            void rebuildReferencePanel();
+
+            [[nodiscard]] QString slotLabel(int index) const;
+
+            [[nodiscard]] int sampledTicks() const;
+
+            BulletEditorHost *host_{nullptr};
+            DocumentAccessor document_{};
+            std::unique_ptr<BulletUi> ui_;
+
+            std::array<SlotBuffer, SlotCount> slots_{};
+            int activeSlot_{SlotSpeed};
+
+            LocalizedTextEdit *nameEdit_{nullptr};
+            QComboBox *kindCombo_{nullptr};
+            QLabel *idLabel_{nullptr};
+            QLabel *usageLabel_{nullptr};
+            QComboBox *slotCombo_{nullptr};
+            QComboBox *modeCombo_{nullptr};
+            QComboBox *presetCombo_{nullptr};
+            QPushButton *presetButton_{nullptr};
+            QPlainTextEdit *editor_{nullptr};
+            QLabel *statusLabel_{nullptr};
+            QTabWidget *referenceTabs_{nullptr};
+            QPlainTextEdit *cppOutput_{nullptr};
+            CurvePlot *plot_{nullptr};
+            QSpinBox *ticksSpin_{nullptr};
+            QPushButton *applyButton_{nullptr};
+            QPushButton *revertButton_{nullptr};
+            QPushButton *selfTestButton_{nullptr};
+            QLabel *hintLabel_{nullptr};
+            ThemeManager *theme_{nullptr};
+
+            bool valid_{false};
+            QString errorText_{};
+            QString loweredText_{};
+            QString cppText_{};
+            QString liveStatusPrefix_{};
+        };
+    } // namespace bullet
 } // namespace vstg::designer

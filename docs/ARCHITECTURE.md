@@ -121,9 +121,9 @@ QWindow mouse event ─► Renderer2D::mapWindowToLogical()   (letterbox transfo
 
 `CanvasWindow` drives two clocks:
 
-| Clock | Owner | Rate | Purpose |
-|---|---|---|---|
-| Render clock | `QTimer` 16 ms + vsync | display rate | present frames |
+| Clock            | Owner                  | Rate          | Purpose                 |
+|------------------|------------------------|---------------|-------------------------|
+| Render clock     | `QTimer` 16 ms + vsync | display rate  | present frames          |
 | Simulation clock | fixed-step accumulator | exactly 60 Hz | deterministic STG ticks |
 
 `PreviewScene::advance(tick)` runs once per simulation tick; `seek(tick)` must be
@@ -135,13 +135,13 @@ the generated game: rendering interpolation never changes game state.
 Classic STG presentation is a playfield plus a HUD panel (Touhou official/fan
 layout). `vstg::data::GameScreenLayout` (inside `GameConfig`) describes:
 
-| Field | Meaning |
-|---|---|
-| `preset` | `full_canvas`, `touhou_classic`, `touhou_wide`, `pc98_classic`, `custom` |
-| `playfield` / `sidebar` | rectangles in the canvas' logical coordinate space |
-| `sidebarVisible`, `sidebarColor`, `sidebarTexture`, `sidebarTitle` | panel look |
-| `hudOverlayScreen` | optional `ScreenSpec` whose UI elements are drawn in the panel |
-| `drawSidebarHud`, `showFrameBorder` | built-in HUD toggle, decorative border |
+| Field                                                              | Meaning                                                                  |
+|--------------------------------------------------------------------|--------------------------------------------------------------------------|
+| `preset`                                                           | `full_canvas`, `touhou_classic`, `touhou_wide`, `pc98_classic`, `custom` |
+| `playfield` / `sidebar`                                            | rectangles in the canvas' logical coordinate space                       |
+| `sidebarVisible`, `sidebarColor`, `sidebarTexture`, `sidebarTitle` | panel look                                                               |
+| `hudOverlayScreen`                                                 | optional `ScreenSpec` whose UI elements are drawn in the panel           |
+| `drawSidebarHud`, `showFrameBorder`                                | built-in HUD toggle, decorative border                                   |
 
 `data::layoutMetrics()` derives the canvas size (bounding box of playfield and
 sidebar). Engine previews draw the game inside `playfield` using
@@ -165,18 +165,18 @@ comparison. Screenshots go through the swapchain readback path.
 Targets: `vstg::core` (content/simulation/replay, no Vulkan) and `vstg::engine`
 (renderer, previews, fonts, audio, GLFW runtime host).
 
-| Module | Responsibility |
-|---|---|
-| `core` | math (`Math.hpp`), deterministic RNG, CRC32, logging, input frames |
-| `data` | schema-v2 content model (`Types.hpp`), JSON I/O (`ContentDatabase`) |
-| `stg` | fixed-step simulation: `GameSession`, `BulletSystem`, `PatternRuntime` |
-| `replay` | deterministic input recording/playback |
-| `gfx` | `Renderer2D` sprite batch, `AssetManager` textures, `GameFont` |
-| `preview` | editor previews: `StagePreview`, `ScreenPreview`, `StoryPreview`, `BulletPreview`, `DanmakuPreview` |
-| `render` | `drawSession/drawStageBackground/drawHud/drawBullets` scene assembly |
-| `audio` | `AudioEngine` (miniaudio): music crossfades, SFX/voice, style switching support |
-| `app` | `Application` GLFW host used by generated games |
-| `platform` | GLFW window backend (optional; engine builds without it) |
+| Module     | Responsibility                                                                                      |
+|------------|-----------------------------------------------------------------------------------------------------|
+| `core`     | math (`Math.hpp`), deterministic RNG, CRC32, logging, input frames                                  |
+| `data`     | schema-v2 content model (`Types.hpp`), JSON I/O (`ContentDatabase`)                                 |
+| `stg`      | fixed-step simulation: `GameSession`, `BulletSystem`, `PatternRuntime`                              |
+| `replay`   | deterministic input recording/playback                                                              |
+| `gfx`      | `Renderer2D` sprite batch, `AssetManager` textures, `GameFont`                                      |
+| `preview`  | editor previews: `StagePreview`, `ScreenPreview`, `StoryPreview`, `BulletPreview`, `DanmakuPreview` |
+| `render`   | `drawSession/drawStageBackground/drawHud/drawBullets` scene assembly                                |
+| `audio`    | `AudioEngine` (miniaudio): music crossfades, SFX/voice, style switching support                     |
+| `app`      | `Application` GLFW host used by generated games                                                     |
+| `platform` | GLFW window backend (optional; engine builds without it)                                            |
 
 Determinism is a contract: same content + input + seed ⇒ same `stateHash()` at the
 same tick. Tests assert it (see `engine/tests/TestSimulation.cpp`).
@@ -222,22 +222,22 @@ Rules:
 
 ## 6. Editor framework
 
-| Component | Role |
-|---|---|
-| `EditorModule` | contract for a feature editor: identity, document types, inspector/timeline widgets, actions, preview scene, dirty/save |
-| `ModuleRegistry` | static module registration, activation, document routing |
-| `CanvasManager` / `PreviewScene` | single Canvas ownership, scene switching, playback, display settings |
-| `Project` | project folder lifecycle (`project.vstg.json`), content database, imports, save |
-| `AssetDatabase` | categorized asset index, localized display names, reference/usage queries, binary asset scan |
-| `DocumentManager` | open documents, active document, dirty tracking, Save / Save All |
-| `ShortcutManager` | commands registry: modern defaults, user overrides, conflict detection, reset per action/category/all, shortcut display |
-| `LanguageManager` | 5-locale JSON catalogs, runtime switch, source-text `QTranslator` bridge so every `tr("English")` localizes |
-| `EditorSettings` | persisted preferences (language, theme, canvas, build, shortcuts, module state) |
-| `ThemeManager` | neutral dark-gray / light themes with low-contrast borders + palette for custom painted widgets; SVG checkmark indicators |
-| `PathActions` | reusable path label + "open folder" button used by the status bar and dialogs |
-| `ValidationService` | wrapper over the toolchain ContentValidator for the Validation panel |
-| `BuildRunner` | CMake configure/build/run of the project's game through QProcess, streaming into the log dock |
-| `mathexpr` | safe expression language + LaTeX lowering used by the Bullet Designer (parsed, validated, evaluated, C++ emitted) |
+| Component                        | Role                                                                                                                      |
+|----------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| `EditorModule`                   | contract for a feature editor: identity, document types, inspector/timeline widgets, actions, preview scene, dirty/save   |
+| `ModuleRegistry`                 | static module registration, activation, document routing                                                                  |
+| `CanvasManager` / `PreviewScene` | single Canvas ownership, scene switching, playback, display settings                                                      |
+| `Project`                        | project folder lifecycle (`project.vstg.json`), content database, imports, save                                           |
+| `AssetDatabase`                  | categorized asset index, localized display names, reference/usage queries, binary asset scan                              |
+| `DocumentManager`                | open documents, active document, dirty tracking, Save / Save All                                                          |
+| `ShortcutManager`                | commands registry: modern defaults, user overrides, conflict detection, reset per action/category/all, shortcut display   |
+| `LanguageManager`                | 5-locale JSON catalogs, runtime switch, source-text `QTranslator` bridge so every `tr("English")` localizes               |
+| `EditorSettings`                 | persisted preferences (language, theme, canvas, build, shortcuts, module state)                                           |
+| `ThemeManager`                   | neutral dark-gray / light themes with low-contrast borders + palette for custom painted widgets; SVG checkmark indicators |
+| `PathActions`                    | reusable path label + "open folder" button used by the status bar and dialogs                                             |
+| `ValidationService`              | wrapper over the toolchain ContentValidator for the Validation panel                                                      |
+| `BuildRunner`                    | CMake configure/build/run of the project's game through QProcess, streaming into the log dock                             |
+| `mathexpr`                       | safe expression language + LaTeX lowering used by the Bullet Designer (parsed, validated, evaluated, C++ emitted)         |
 
 Undo/redo uses Qt `QUndoStack` with snapshot commands per document; continuous
 interactions (timeline drags) coalesce into a single command on release.
@@ -305,12 +305,12 @@ MyGame/
 
 ## 10. Testing
 
-| Suite | What it covers |
-|---|---|
-| `engine/tests` (`vstg_tests`, CTest) | content round-trip/migration, simulation determinism, replay, previews, fonts/UTF-8, audio (muted/headless-safe) |
-| `designer` manual smoke | app launches headless (`QT_QPA_PLATFORM=offscreen`), project create/open/save, module activation |
-| `toolchain/tests` | content validation, packing, replay tooling, shader compilation, project generation + generated-project configure/build |
-| `scripts/extract_i18n.py --check` | locale catalog completeness |
+| Suite                                | What it covers                                                                                                          |
+|--------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| `engine/tests` (`vstg_tests`, CTest) | content round-trip/migration, simulation determinism, replay, previews, fonts/UTF-8, audio (muted/headless-safe)        |
+| `designer` manual smoke              | app launches headless (`QT_QPA_PLATFORM=offscreen`), project create/open/save, module activation                        |
+| `toolchain/tests`                    | content validation, packing, replay tooling, shader compilation, project generation + generated-project configure/build |
+| `scripts/extract_i18n.py --check`    | locale catalog completeness                                                                                             |
 
 ## 11. Deliberate non-goals (for now)
 

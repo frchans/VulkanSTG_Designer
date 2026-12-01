@@ -14,39 +14,39 @@
 using namespace vstg::toolchains;
 using namespace vstg::test;
 
-namespace {
-
-bool hasCode(const ValidationReport& report, const std::string& code) {
-    for (const Diagnostic& diagnostic : report.diagnostics.diagnostics()) {
-        if (diagnostic.code == code) {
-            return true;
+namespace
+{
+    bool hasCode(const ValidationReport &report, const std::string &code)
+    {
+        for (const Diagnostic &diagnostic: report.diagnostics.diagnostics())
+        {
+            if (diagnostic.code == code) { return true; }
         }
+        return false;
     }
-    return false;
-}
 
-std::size_t countCode(const ValidationReport& report, const std::string& code) {
-    std::size_t count = 0;
-    for (const Diagnostic& diagnostic : report.diagnostics.diagnostics()) {
-        if (diagnostic.code == code) {
-            ++count;
+    std::size_t countCode(const ValidationReport &report, const std::string &code)
+    {
+        std::size_t count = 0;
+        for (const Diagnostic &diagnostic: report.diagnostics.diagnostics())
+        {
+            if (diagnostic.code == code) { ++count; }
         }
+        return count;
     }
-    return count;
-}
 
-bool hasCodeSeverity(const ValidationReport& report, const std::string& code, Severity severity) {
-    for (const Diagnostic& diagnostic : report.diagnostics.diagnostics()) {
-        if (diagnostic.code == code && diagnostic.severity == severity) {
-            return true;
+    bool hasCodeSeverity(const ValidationReport &report, const std::string &code, Severity severity)
+    {
+        for (const Diagnostic &diagnostic: report.diagnostics.diagnostics())
+        {
+            if (diagnostic.code == code && diagnostic.severity == severity) { return true; }
         }
+        return false;
     }
-    return false;
-}
+} // namespace
 
-}  // namespace
-
-VSTG_TEST(validContentRootPasses) {
+VSTG_TEST (validContentRootPasses)
+{
     const ContentValidator validator;
     const ValidationReport report = validator.validate(fixturePath("valid_content"));
     CHECK_TRUE(report.valid());
@@ -56,19 +56,22 @@ VSTG_TEST(validContentRootPasses) {
     CHECK_TRUE(report.toText().find("summary: valid") != std::string::npos);
 }
 
-VSTG_TEST(validSingleFilePassesWithCrossCheckNote) {
+VSTG_TEST (validSingleFilePassesWithCrossCheckNote)
+{
     const ContentValidator validator;
     const ValidationReport report =
-        validator.validate(fixturePath("valid_content/characters/player.json"));
+            validator.validate(fixturePath("valid_content/characters/player.json"));
     CHECK_TRUE(report.valid());
     CHECK_EQ(report.errorCount(), std::size_t(0));
     CHECK_TRUE(hasCodeSeverity(report, "content.crossFileChecksSkipped", Severity::Info));
 }
 
-VSTG_TEST(invalidSingleFilesReportExpectedCodes) {
-    struct Case {
-        const char* file;
-        const char* expectedCode;
+VSTG_TEST (invalidSingleFilesReportExpectedCodes)
+{
+    struct Case
+    {
+        const char *file;
+        const char *expectedCode;
     };
     const Case cases[] = {
         {"bad_format_version.json", "schema.formatVersion"},
@@ -80,30 +83,34 @@ VSTG_TEST(invalidSingleFilesReportExpectedCodes) {
         {"bad_type.json", "schema.invalidType"},
     };
     const ContentValidator validator;
-    for (const Case& testCase : cases) {
+    for (const Case &testCase: cases)
+    {
         const ValidationReport report = validator.validate(fixturePath("invalid") / testCase.file);
         CHECK_FALSE(report.valid());
         CHECK_TRUE(report.errorCount() > 0);
-        if (!hasCode(report, testCase.expectedCode)) {
+        if (!hasCode(report, testCase.expectedCode))
+        {
             std::cout << "  missing expected code " << testCase.expectedCode << " for " << testCase.file
-                      << "\n"
-                      << report.toText();
+                    << "\n"
+                    << report.toText();
         }
         CHECK_TRUE(hasCode(report, testCase.expectedCode));
     }
 }
 
-VSTG_TEST(invalidContentRootDetectsReferencesAndDuplicates) {
+VSTG_TEST (invalidContentRootDetectsReferencesAndDuplicates)
+{
     const ContentValidator validator;
     const ValidationReport report = validator.validate(fixturePath("invalid_content"));
     CHECK_FALSE(report.valid());
     CHECK_TRUE(countCode(report, "content.missingReference") >= 4);
     CHECK_TRUE(hasCode(report, "content.duplicateId"));
-    CHECK_TRUE(hasCode(report, "schema.duplicateId"));  // duplicate emitter id
+    CHECK_TRUE(hasCode(report, "schema.duplicateId")); // duplicate emitter id
     CHECK_TRUE(hasCode(report, "content.unreferencedFile"));
 }
 
-VSTG_TEST(strictModePromotesWarnings) {
+VSTG_TEST (strictModePromotesWarnings)
+{
     const ContentValidator lenient;
     const ValidationReport lenientReport = lenient.validate(fixturePath("warnings_content"));
     CHECK_TRUE(lenientReport.valid());
@@ -120,7 +127,8 @@ VSTG_TEST(strictModePromotesWarnings) {
     CHECK_TRUE(strictReport.toText().find("[strict]") != std::string::npos);
 }
 
-VSTG_TEST(missingGameJsonIsReported) {
+VSTG_TEST (missingGameJsonIsReported)
+{
     TempDir temp;
     const ContentValidator validator;
     const ValidationReport report = validator.validate(temp.path());
@@ -128,21 +136,25 @@ VSTG_TEST(missingGameJsonIsReported) {
     CHECK_TRUE(hasCode(report, "content.missingGameJson"));
 }
 
-VSTG_TEST(missingInputThrowsIo) {
+VSTG_TEST (missingInputThrowsIo)
+{
     TempDir temp;
     const ContentValidator validator;
     bool threw = false;
-    try {
+    try
+    {
         const ValidationReport ignored = validator.validate(temp.file("does-not-exist"));
-        (void)ignored;
-    } catch (const Error& error) {
+        (void) ignored;
+    } catch (const Error &error)
+    {
         threw = true;
         CHECK_EQ(static_cast<int>(error.kind()), static_cast<int>(ErrorKind::Io));
     }
     CHECK_TRUE(threw);
 }
 
-VSTG_TEST(jsonReportHasMachineReadableShape) {
+VSTG_TEST (jsonReportHasMachineReadableShape)
+{
     const ContentValidator validator;
     const ValidationReport report = validator.validate(fixturePath("valid_content"));
     const std::string json = report.toJson();
@@ -157,11 +169,12 @@ VSTG_TEST(jsonReportHasMachineReadableShape) {
     CHECK_TRUE(invalidJson.find("\"issues\": [") != std::string::npos);
 }
 
-VSTG_TEST(textureReferencesAreWarnedWhenArtExists) {
+VSTG_TEST (textureReferencesAreWarnedWhenArtExists)
+{
     TempDir temp;
     const std::filesystem::path project = temp.file("art_project");
     const ScaffoldResult scaffoldResult = ProjectScaffold::create(project, "Art Project");
-    (void)scaffoldResult;
+    (void) scaffoldResult;
     const std::vector<std::uint8_t> dummyPng = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
     writeFileBytes(project / "textures" / "player_ship.png", dummyPng);
 
@@ -176,7 +189,8 @@ VSTG_TEST(textureReferencesAreWarnedWhenArtExists) {
     CHECK_FALSE(strict.validate(project).valid());
 }
 
-VSTG_TEST(invalidJsonAndUtf8AreReported) {
+VSTG_TEST (invalidJsonAndUtf8AreReported)
+{
     TempDir temp;
     temp.write("broken.json", "{\"formatVersion\": 1, \"id\": }");
     temp.write("not_utf8.json", std::string("{\"formatVersion\":1,\"id\":\"x\"}\xFF"));

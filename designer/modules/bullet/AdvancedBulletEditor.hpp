@@ -16,39 +16,43 @@
 
 #include "vstg/data/Types.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class PropertyGrid;
 
-class PropertyGrid;
+    namespace bullet
+    {
+        struct BulletEditorHost;
+        class BulletUi;
 
-namespace bullet {
+        class AdvancedBulletEditor : public QWidget
+        {
+            Q_OBJECT
 
-struct BulletEditorHost;
-class BulletUi;
+        public:
+            using DocumentAccessor = std::function<vstg::data::AdvancedBulletSpec*()>;
 
-class AdvancedBulletEditor : public QWidget {
-    Q_OBJECT
+            AdvancedBulletEditor(BulletEditorHost &host, DocumentAccessor document,
+                                 QWidget *parent = nullptr);
 
-public:
-    using DocumentAccessor = std::function<vstg::data::AdvancedBulletSpec*()>;
+            ~AdvancedBulletEditor() override;
 
-    AdvancedBulletEditor(BulletEditorHost& host, DocumentAccessor document,
-                         QWidget* parent = nullptr);
-    ~AdvancedBulletEditor() override;
+            void loadDocument();
 
-    void loadDocument();
-    void retranslate();
+            void retranslate();
 
-signals:
-    void documentChanged();
+            signals:
 
-private:
-    void rebuild();
 
-    BulletEditorHost* host_{nullptr};
-    DocumentAccessor document_{};
-    std::unique_ptr<BulletUi> ui_;
-    PropertyGrid* grid_{nullptr};
-};
+            void documentChanged();
 
-} // namespace bullet
+        private:
+            void rebuild();
+
+            BulletEditorHost *host_{nullptr};
+            DocumentAccessor document_{};
+            std::unique_ptr<BulletUi> ui_;
+            PropertyGrid *grid_{nullptr};
+        };
+    } // namespace bullet
 } // namespace vstg::designer

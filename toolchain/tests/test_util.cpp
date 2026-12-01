@@ -12,19 +12,21 @@
 using namespace vstg::toolchains;
 using namespace vstg::test;
 
-VSTG_TEST(utf8Validation) {
+VSTG_TEST (utf8Validation)
+{
     CHECK_TRUE(isValidUtf8(""));
     CHECK_TRUE(isValidUtf8("plain ascii"));
-    CHECK_TRUE(isValidUtf8("caf\xC3\xA9"));              // café
-    CHECK_TRUE(isValidUtf8("\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E"));  // Japanese
-    CHECK_TRUE(isValidUtf8("\xF0\x9F\x98\x80"));          // emoji
+    CHECK_TRUE(isValidUtf8("caf\xC3\xA9")); // café
+    CHECK_TRUE(isValidUtf8("\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E")); // Japanese
+    CHECK_TRUE(isValidUtf8("\xF0\x9F\x98\x80")); // emoji
     CHECK_FALSE(isValidUtf8("\xFF"));
-    CHECK_FALSE(isValidUtf8("\xC3"));                    // truncated
-    CHECK_FALSE(isValidUtf8("\xC0\xAF"));                // overlong '/'
-    CHECK_FALSE(isValidUtf8("\xED\xA0\x80"));            // UTF-16 surrogate
+    CHECK_FALSE(isValidUtf8("\xC3")); // truncated
+    CHECK_FALSE(isValidUtf8("\xC0\xAF")); // overlong '/'
+    CHECK_FALSE(isValidUtf8("\xED\xA0\x80")); // UTF-16 surrogate
 }
 
-VSTG_TEST(pathSafety) {
+VSTG_TEST (pathSafety)
+{
     CHECK_TRUE(isSafeRelativePath("game.json"));
     CHECK_TRUE(isSafeRelativePath("characters/player.json"));
     CHECK_TRUE(isSafeRelativePath("textures/bg sky.png"));
@@ -49,7 +51,8 @@ VSTG_TEST(pathSafety) {
     CHECK_TRUE(validateSafeRelativePath("a/b.txt").empty());
 }
 
-VSTG_TEST(globMatching) {
+VSTG_TEST (globMatching)
+{
     CHECK_TRUE(globMatch("*.json", "game.json"));
     CHECK_FALSE(globMatch("*.json", "a/game.json"));
     CHECK_TRUE(globMatch("**/*.json", "a/game.json"));
@@ -68,9 +71,10 @@ VSTG_TEST(globMatching) {
     CHECK_FALSE(globMatch("exact.txt", "exact.txt.bak"));
 }
 
-VSTG_TEST(excludePatterns) {
+VSTG_TEST (excludePatterns)
+{
     const std::vector<std::string> normalized =
-        normalizeExcludePatterns({" raw/ ", "\\cache\\**", "./*.tmp", "", "  "});
+            normalizeExcludePatterns({" raw/ ", "\\cache\\**", "./*.tmp", "", "  "});
     CHECK_EQ(normalized.size(), std::size_t(3));
     CHECK_EQ(normalized[0], std::string("raw/**"));
     CHECK_EQ(normalized[1], std::string("cache/**"));
@@ -84,7 +88,8 @@ VSTG_TEST(excludePatterns) {
     CHECK_TRUE(isExcluded("a/b/c.tmp", {"*.tmp"}));
 }
 
-VSTG_TEST(slugAndIdentifiers) {
+VSTG_TEST (slugAndIdentifiers)
+{
     CHECK_EQ(slugify("My First Game!"), std::string("my_first_game"));
     CHECK_EQ(slugify("  Vulkan STG  "), std::string("vulkan_stg"));
     CHECK_EQ(slugify("already_slug-2"), std::string("already_slug_2"));
@@ -96,7 +101,8 @@ VSTG_TEST(slugAndIdentifiers) {
     CHECK_EQ(sanitizeIdentifier("a-b c"), std::string("a_b_c"));
 }
 
-VSTG_TEST(hexAndTimestamp) {
+VSTG_TEST (hexAndTimestamp)
+{
     CHECK_EQ(hex32(0u), std::string("00000000"));
     CHECK_EQ(hex32(0xDEADBEEFu), std::string("deadbeef"));
     CHECK_EQ(hex64(0x0123456789ABCDEFull), std::string("0123456789abcdef"));
@@ -104,14 +110,16 @@ VSTG_TEST(hexAndTimestamp) {
     CHECK_EQ(formatUtcTimestamp(1700000000), std::string("2023-11-14T22:13:20Z"));
 }
 
-VSTG_TEST(safeJoinBehaviour) {
+VSTG_TEST (safeJoinBehaviour)
+{
     const std::filesystem::path root = "/tmp/vstg-root";
     CHECK_EQ(safeJoin(root, "a/b.txt"), root / std::filesystem::path("a/b.txt"));
     CHECK_THROWS_AS(safeJoin(root, "../escape"), Error);
     CHECK_THROWS_AS(safeJoin(root, "C:/absolute"), Error);
 }
 
-VSTG_TEST(trimAndCaseHelpers) {
+VSTG_TEST (trimAndCaseHelpers)
+{
     CHECK_EQ(trimAscii("  hello \t\r\n"), std::string("hello"));
     CHECK_EQ(trimAscii(""), std::string(""));
     CHECK_EQ(toLowerAscii("HeLLo 123"), std::string("hello 123"));

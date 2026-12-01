@@ -24,73 +24,79 @@
 #include "vstg/gfx/Font.hpp"
 #include "vstg/gfx/Renderer.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    // Services handed to scenes once the renderer is alive.
+    struct PreviewServices
+    {
+        vstg::gfx::Renderer2D *renderer{nullptr};
+        vstg::gfx::AssetManager *assets{nullptr};
+        vstg::gfx::FontLibrary *fonts{nullptr};
+        vstg::data::ContentDatabase *content{nullptr};
+        QString contentRoot{};
+        QString locale{"en"};
+    };
 
-// Services handed to scenes once the renderer is alive.
-struct PreviewServices {
-    vstg::gfx::Renderer2D* renderer{nullptr};
-    vstg::gfx::AssetManager* assets{nullptr};
-    vstg::gfx::FontLibrary* fonts{nullptr};
-    vstg::data::ContentDatabase* content{nullptr};
-    QString contentRoot{};
-    QString locale{"en"};
-};
+    // A pointer event mapped into the logical playfield space. Scenes hit-test
+    // against their rendered geometry and update selection/inspector on press;
+    // drags commit once on release.
+    struct PreviewPointerEvent
+    {
+        vstg::Vec2f logical{};
+        QPointF pixel{};
+        Qt::MouseButton button{Qt::LeftButton};
+        Qt::KeyboardModifiers modifiers{};
+        bool doubleClick{false};
+        int wheelDelta{0};
+    };
 
-// A pointer event mapped into the logical playfield space. Scenes hit-test
-// against their rendered geometry and update selection/inspector on press;
-// drags commit once on release.
-struct PreviewPointerEvent {
-    vstg::Vec2f logical{};
-    QPointF pixel{};
-    Qt::MouseButton button{Qt::LeftButton};
-    Qt::KeyboardModifiers modifiers{};
-    bool doubleClick{false};
-    int wheelDelta{0};
-};
+    class PreviewScene
+    {
+    public:
+        virtual ~PreviewScene() = default;
 
-class PreviewScene {
-public:
-    virtual ~PreviewScene() = default;
+        // Human readable preview name shown in the canvas toolbar/status bar.
+        [[nodiscard]] virtual QString previewName() const { return QStringLiteral("Preview"); }
 
-    // Human readable preview name shown in the canvas toolbar/status bar.
-    [[nodiscard]] virtual QString previewName() const { return QStringLiteral("Preview"); }
+        // Lifecycle. onAttached() runs after the Vulkan renderer is ready, and again
+        // whenever the project is reloaded; load textures here through services.
+        virtual void onAttached(PreviewServices &services) { (void) services; }
+        virtual void onDetached() {}
+        virtual void onProjectReloaded() {}
 
-    // Lifecycle. onAttached() runs after the Vulkan renderer is ready, and again
-    // whenever the project is reloaded; load textures here through services.
-    virtual void onAttached(PreviewServices& services) { (void)services; }
-    virtual void onDetached() {}
-    virtual void onProjectReloaded() {}
+        // Logical playfield size. The canvas pushes this into the renderer so the
+        // resolution simulation shows the real authored resolution.
+        [[nodiscard]] virtual QSize logicalSize() const { return QSize(960, 720); }
+        [[nodiscard]] virtual bool usesTimeline() const { return true; }
+        [[nodiscard]] virtual int timelineLength() const { return 3600; }
 
-    // Logical playfield size. The canvas pushes this into the renderer so the
-    // resolution simulation shows the real authored resolution.
-    [[nodiscard]] virtual QSize logicalSize() const { return QSize(960, 720); }
-    [[nodiscard]] virtual bool usesTimeline() const { return true; }
-    [[nodiscard]] virtual int timelineLength() const { return 3600; }
+        // Fixed 60 Hz preview clock. seek() must rebuild deterministic state for the
+        // requested tick (editors scrub with it); advance() steps exactly one tick.
+        virtual void seek(int tick) { (void) tick; }
+        virtual void advance(int tick) { (void) tick; }
 
-    // Fixed 60 Hz preview clock. seek() must rebuild deterministic state for the
-    // requested tick (editors scrub with it); advance() steps exactly one tick.
-    virtual void seek(int tick) { (void)tick; }
-    virtual void advance(int tick) { (void)tick; }
+        // Called between beginFrame()/endFrame() in logical playfield coordinates.
+        virtual void draw(vstg::gfx::Renderer2D &renderer, const PreviewServices &services,
+                          double interpolation) = 0;
 
-    // Called between beginFrame()/endFrame() in logical playfield coordinates.
-    virtual void draw(vstg::gfx::Renderer2D& renderer, const PreviewServices& services,
-                      double interpolation) = 0;
+        // Optional one-line status for the canvas/canvas status bar.
+        [[nodiscard]] virtual QString statusLine(int tick) const
+        {
+            (void) tick;
+            return {};
+        }
 
-    // Optional one-line status for the canvas/canvas status bar.
-    [[nodiscard]] virtual QString statusLine(int tick) const { (void)tick; return {}; }
-
-    // ---- direct canvas manipulation ----------------------------------------
-    // The framework maps window pixels to logical playfield coordinates; scenes
-    // hit-test their rendered geometry and drive the module's selection.
-    virtual void onPointerPress(const PreviewPointerEvent&) {}
-    virtual void onPointerMove(const PreviewPointerEvent&) {}   // only while dragging
-    virtual void onPointerRelease(const PreviewPointerEvent&) {}
-    virtual void onPointerDoubleClick(const PreviewPointerEvent&) {}
-    virtual void onPointerWheel(const PreviewPointerEvent&) {}
-    // True when the scene supports click-selection (canvas shows an edit cursor).
-    [[nodiscard]] virtual bool wantsPointerInput() const { return false; }
-    // Optional hint shown in the canvas status line while pointer input is active.
-    [[nodiscard]] virtual QString pointerHint() const { return {}; }
-};
-
+        // ---- direct canvas manipulation ----------------------------------------
+        // The framework maps window pixels to logical playfield coordinates; scenes
+        // hit-test their rendered geometry and drive the module's selection.
+        virtual void onPointerPress(const PreviewPointerEvent &) {}
+        virtual void onPointerMove(const PreviewPointerEvent &) {} // only while dragging
+        virtual void onPointerRelease(const PreviewPointerEvent &) {}
+        virtual void onPointerDoubleClick(const PreviewPointerEvent &) {}
+        virtual void onPointerWheel(const PreviewPointerEvent &) {}
+        // True when the scene supports click-selection (canvas shows an edit cursor).
+        [[nodiscard]] virtual bool wantsPointerInput() const { return false; }
+        // Optional hint shown in the canvas status line while pointer input is active.
+        [[nodiscard]] virtual QString pointerHint() const { return {}; }
+    };
 } // namespace vstg::designer

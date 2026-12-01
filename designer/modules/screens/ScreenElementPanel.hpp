@@ -26,74 +26,99 @@ class QLabel;
 class QListWidget;
 class QPushButton;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    struct EditorContext;
+    class Project;
+    class PropertyGrid;
 
-struct EditorContext;
-class Project;
-class PropertyGrid;
+    class ScreenElementPanel final : public QWidget
+    {
+        Q_OBJECT
 
-class ScreenElementPanel final : public QWidget {
-    Q_OBJECT
+    public:
+        explicit ScreenElementPanel(EditorContext &context, QWidget *parent = nullptr);
 
-public:
-    explicit ScreenElementPanel(EditorContext& context, QWidget* parent = nullptr);
-    ~ScreenElementPanel() override;
+        ~ScreenElementPanel() override;
 
-    void setProject(Project* project);
-    void setScreen(const QString& screenId);
-    void setLogicalSize(const QSize& size);
-    void refresh();
-    void retranslate();
+        void setProject(Project *project);
 
-    void selectElement(int index);
-    // Raises/focuses this panel (canvas double-click on an element).
-    void focusInspector();
-    [[nodiscard]] int currentIndex() const { return selected_; }
-    [[nodiscard]] QString screenId() const { return screenId_; }
+        void setScreen(const QString &screenId);
 
-    // Operations shared by the buttons and the module actions.
-    void addElement();
-    void duplicateSelected();
-    void deleteSelected();
-    void moveSelectedUp();
-    void moveSelectedDown();
-    void centerSelectedHorizontally();
-    void centerSelectedVertically();
+        void setLogicalSize(const QSize &size);
 
-signals:
-    void edited();
-    void structureChanged();
-    void elementSelected(int index);
+        void refresh();
 
-private:
-    [[nodiscard]] vstg::data::ScreenSpec* screen() const;
-    [[nodiscard]] vstg::data::UiElement* currentElement() const;
-    void rebuildList();
-    void rebuildGrid();
-    void updateActionsEnabled();
-    void updateCurrentItemText();
-    void mutateElement(const std::function<void(vstg::data::UiElement&)>& mutate);
-    void finishStructuralChange();
-    [[nodiscard]] QString uniqueElementId() const;
+        void retranslate();
 
-    EditorContext* context_{nullptr};
-    Project* project_{nullptr};
-    QString screenId_{};
-    QSize logical_{960, 720};
-    QListWidget* list_{nullptr};
-    PropertyGrid* grid_{nullptr};
-    QLabel* header_{nullptr};
-    QPushButton* addButton_{nullptr};
-    QPushButton* duplicateButton_{nullptr};
-    QPushButton* deleteButton_{nullptr};
-    QPushButton* upButton_{nullptr};
-    QPushButton* downButton_{nullptr};
-    QPushButton* centerHButton_{nullptr};
-    QPushButton* centerVButton_{nullptr};
-    QWidget* barValueEdit_{nullptr};
-    QWidget* barColorEdit_{nullptr};
-    int selected_{-1};
-    bool updating_{false};
-};
+        void selectElement(int index);
 
+        // Raises/focuses this panel (canvas double-click on an element).
+        void focusInspector();
+
+        [[nodiscard]] int currentIndex() const { return selected_; }
+        [[nodiscard]] QString screenId() const { return screenId_; }
+
+        // Operations shared by the buttons and the module actions.
+        void addElement();
+
+        void duplicateSelected();
+
+        void deleteSelected();
+
+        void moveSelectedUp();
+
+        void moveSelectedDown();
+
+        void centerSelectedHorizontally();
+
+        void centerSelectedVertically();
+
+        signals:
+
+
+        void edited();
+
+        void structureChanged();
+
+        void elementSelected(int index);
+
+    private:
+        [[nodiscard]] vstg::data::ScreenSpec *screen() const;
+
+        [[nodiscard]] vstg::data::UiElement *currentElement() const;
+
+        void rebuildList();
+
+        void rebuildGrid();
+
+        void updateActionsEnabled();
+
+        void updateCurrentItemText();
+
+        void mutateElement(const std::function<void(vstg::data::UiElement &)> &mutate);
+
+        void finishStructuralChange();
+
+        [[nodiscard]] QString uniqueElementId() const;
+
+        EditorContext *context_{nullptr};
+        Project *project_{nullptr};
+        QString screenId_{};
+        QSize logical_{960, 720};
+        QListWidget *list_{nullptr};
+        PropertyGrid *grid_{nullptr};
+        QLabel *header_{nullptr};
+        QPushButton *addButton_{nullptr};
+        QPushButton *duplicateButton_{nullptr};
+        QPushButton *deleteButton_{nullptr};
+        QPushButton *upButton_{nullptr};
+        QPushButton *downButton_{nullptr};
+        QPushButton *centerHButton_{nullptr};
+        QPushButton *centerVButton_{nullptr};
+        QWidget *barValueEdit_{nullptr};
+        QWidget *barColorEdit_{nullptr};
+        int selected_{-1};
+        bool updating_{false};
+    };
 } // namespace vstg::designer

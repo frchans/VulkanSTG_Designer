@@ -32,74 +32,94 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class EditorSettings;
+    class LanguageManager;
+    class OpenFolderButton;
 
-class EditorSettings;
-class LanguageManager;
-class OpenFolderButton;
+    namespace dialogs
+    {
+        class TranslationBinder;
+    }
 
-namespace dialogs {
-class TranslationBinder;
-}
+    class NewProjectDialog final : public QDialog
+    {
+        Q_OBJECT
 
-class NewProjectDialog final : public QDialog {
-    Q_OBJECT
+    public:
+        explicit NewProjectDialog(LanguageManager &i18n, QWidget *parent = nullptr,
+                                  EditorSettings *settings = nullptr);
 
-public:
-    explicit NewProjectDialog(LanguageManager& i18n, QWidget* parent = nullptr,
-                              EditorSettings* settings = nullptr);
-    ~NewProjectDialog() override;
+        ~NewProjectDialog() override;
 
-    // MainWindow integration accessors (valid after exec() == Accepted; they
-    // also reflect the current widget content before that).
-    [[nodiscard]] QString projectDirectory() const;
-    [[nodiscard]] QString projectPath() const;
-    [[nodiscard]] QString projectName() const;
-    [[nodiscard]] QString projectId() const;
-    [[nodiscard]] QMap<QString, QString> localizedNames() const;
-    [[nodiscard]] bool vendorEngine() const;
-    [[nodiscard]] int logicalWidth() const;
-    [[nodiscard]] int logicalHeight() const;
-    [[nodiscard]] QString templateId() const;
-    [[nodiscard]] bool isValid() const;
+        // MainWindow integration accessors (valid after exec() == Accepted; they
+        // also reflect the current widget content before that).
+        [[nodiscard]] QString projectDirectory() const;
 
-protected:
-    void accept() override;
+        [[nodiscard]] QString projectPath() const;
 
-private:
-    void buildUi();
-    void retranslateUi();
-    void loadState();
-    void saveState();
-    void validate();
-    void updatePreview();
-    void onEnglishNameEdited(const QString& text);
-    void onProjectIdEdited(const QString& text);
-    void onBrowseParentDirectory();
+        [[nodiscard]] QString projectName() const;
 
-    [[nodiscard]] QString derivedProjectId(const QString& englishName) const;
-    [[nodiscard]] QString localizedName(const QString& locale) const;
+        [[nodiscard]] QString projectId() const;
 
-    LanguageManager& i18n_;
-    EditorSettings* settings_{nullptr};
-    std::unique_ptr<dialogs::TranslationBinder> binder_;
+        [[nodiscard]] QMap<QString, QString> localizedNames() const;
 
-    QLineEdit* englishNameEdit_{nullptr};
-    QMap<QString, QLineEdit*> localizedNameEdits_;
-    QLineEdit* projectIdEdit_{nullptr};
-    QLineEdit* parentDirectoryEdit_{nullptr};
-    QPushButton* browseButton_{nullptr};
-    OpenFolderButton* parentDirectoryOpenButton_{nullptr};
-    QCheckBox* vendorEngineCheck_{nullptr};
-    QComboBox* resolutionCombo_{nullptr};
-    QLabel* previewLabel_{nullptr};
-    QLabel* errorLabel_{nullptr};
-    QLabel* templateNoteLabel_{nullptr};
-    QPushButton* createButton_{nullptr};
+        [[nodiscard]] bool vendorEngine() const;
 
-    bool idEditedManually_{false};
-    bool updatingId_{false};
-    bool valid_{false};
-};
+        [[nodiscard]] int logicalWidth() const;
 
+        [[nodiscard]] int logicalHeight() const;
+
+        [[nodiscard]] QString templateId() const;
+
+        [[nodiscard]] bool isValid() const;
+
+    protected:
+        void accept() override;
+
+    private:
+        void buildUi();
+
+        void retranslateUi();
+
+        void loadState();
+
+        void saveState();
+
+        void validate();
+
+        void updatePreview();
+
+        void onEnglishNameEdited(const QString &text);
+
+        void onProjectIdEdited(const QString &text);
+
+        void onBrowseParentDirectory();
+
+        [[nodiscard]] QString derivedProjectId(const QString &englishName) const;
+
+        [[nodiscard]] QString localizedName(const QString &locale) const;
+
+        LanguageManager &i18n_;
+        EditorSettings *settings_{nullptr};
+        std::unique_ptr<dialogs::TranslationBinder> binder_;
+
+        QLineEdit *englishNameEdit_{nullptr};
+        QMap<QString, QLineEdit *> localizedNameEdits_;
+        QLineEdit *projectIdEdit_{nullptr};
+        QLineEdit *parentDirectoryEdit_{nullptr};
+        QPushButton *browseButton_{nullptr};
+        OpenFolderButton *parentDirectoryOpenButton_{nullptr};
+        QCheckBox *vendorEngineCheck_{nullptr};
+        QComboBox *resolutionCombo_{nullptr};
+        QLabel *previewLabel_{nullptr};
+        QLabel *errorLabel_{nullptr};
+        QLabel *templateNoteLabel_{nullptr};
+        QPushButton *createButton_{nullptr};
+
+        bool idEditedManually_{false};
+        bool updatingId_{false};
+        bool valid_{false};
+    };
 } // namespace vstg::designer

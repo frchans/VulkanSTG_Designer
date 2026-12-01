@@ -11,45 +11,50 @@
 
 class QApplication;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    enum class ThemeColorRole
+    {
+        Window,
+        Surface,
+        SurfaceAlt,
+        Border,
+        Text,
+        TextDim,
+        Accent,
+        AccentAlt,
+        Warning,
+        Error,
+        Success,
+        Track,
+        TrackAlt,
+        Playhead,
+        Selection,
+        GridMajor,
+        GridMinor,
+    };
 
-enum class ThemeColorRole {
-    Window,
-    Surface,
-    SurfaceAlt,
-    Border,
-    Text,
-    TextDim,
-    Accent,
-    AccentAlt,
-    Warning,
-    Error,
-    Success,
-    Track,
-    TrackAlt,
-    Playhead,
-    Selection,
-    GridMajor,
-    GridMinor,
-};
+    class ThemeManager : public QObject
+    {
+        Q_OBJECT
 
-class ThemeManager : public QObject {
-    Q_OBJECT
+    public:
+        explicit ThemeManager(QObject *parent = nullptr);
 
-public:
-    explicit ThemeManager(QObject* parent = nullptr);
+        void apply(QApplication &app, const QString &themeName);
 
-    void apply(QApplication& app, const QString& themeName);
-    [[nodiscard]] QString theme() const { return theme_; }
+        [[nodiscard]] QString theme() const { return theme_; }
 
-    [[nodiscard]] QColor color(ThemeColorRole role) const;
-    [[nodiscard]] QColor withAlpha(ThemeColorRole role, int alpha) const;
+        [[nodiscard]] QColor color(ThemeColorRole role) const;
 
-signals:
-    void themeChanged(const QString& themeName);
+        [[nodiscard]] QColor withAlpha(ThemeColorRole role, int alpha) const;
 
-private:
-    QString theme_;
-};
+        signals:
 
+
+        void themeChanged(const QString &themeName);
+
+    private:
+        QString theme_;
+    };
 } // namespace vstg::designer

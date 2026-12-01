@@ -30,104 +30,143 @@ class QTabWidget;
 class QTimer;
 class QWidget;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class Project;
+    class StoryEndingsEditor;
+    class StoryFlowWidget;
+    class StoryNodeInspector;
+    class StoryPreviewScene;
+    class StoryStructurePanel;
 
-class Project;
-class StoryEndingsEditor;
-class StoryFlowWidget;
-class StoryNodeInspector;
-class StoryPreviewScene;
-class StoryStructurePanel;
+    [[nodiscard]] std::unique_ptr<EditorModule> createStoryModule();
 
-[[nodiscard]] std::unique_ptr<EditorModule> createStoryModule();
+    class StoryModule final : public EditorModule
+    {
+        Q_OBJECT
 
-class StoryModule final : public EditorModule {
-    Q_OBJECT
+    public:
+        explicit StoryModule(QObject *parent = nullptr);
 
-public:
-    explicit StoryModule(QObject* parent = nullptr);
-    ~StoryModule() override;
+        ~StoryModule() override;
 
-    // Identity
-    [[nodiscard]] QString id() const override;
-    [[nodiscard]] QString titleKey() const override;
-    [[nodiscard]] QString iconText() const override;
-    [[nodiscard]] int order() const override;
-    [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
+        // Identity
+        [[nodiscard]] QString id() const override;
 
-    // Lifecycle
-    void initialize(EditorContext& context) override;
-    void retranslate() override;
+        [[nodiscard]] QString titleKey() const override;
 
-    // Documents
-    bool openDocument(vstg::data::DocumentType type, const QString& id) override;
+        [[nodiscard]] QString iconText() const override;
 
-    // Docks
-    QWidget* inspectorWidget() override;
-    QWidget* timelineWidget() override;
-    QWidget* extraPanelWidget() override;
-    [[nodiscard]] QString inspectorTitleKey() const override;
-    [[nodiscard]] QString timelineTitleKey() const override;
-    [[nodiscard]] QString extraPanelTitleKey() const override;
+        [[nodiscard]] int order() const override;
 
-    // Actions / preview
-    QList<QAction*> moduleActions() override;
-    PreviewScene* previewScene() override;
+        [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
 
-    // Activation / project
-    void onActivated() override;
-    void onDeactivated() override;
-    void onProjectOpened() override;
-    void onProjectClosed() override;
+        // Lifecycle
+        void initialize(EditorContext &context) override;
 
-    // Dirty state
-    [[nodiscard]] bool hasUnsavedChanges() const override;
-    bool saveCurrentDocument(QString* error = nullptr) override;
-    [[nodiscard]] QString currentDocumentName() const override;
+        void retranslate() override;
 
-private:
-    void ensureWidgets();
-    void wireWidgets();
-    void defineActions();
-    void retranslateTabs();
-    [[nodiscard]] bool ensureActiveForEdit();
-    void refreshProjectState();
-    void openStory(const QString& id);
-    void activateScene(const QString& sceneId);
-    void activateNode(int index);
-    void syncPreviewToNode();
-    void playFromStart();
-    // Canvas direct manipulation.
-    void onCanvasNodePicked(int nodeIndex, int choiceIndex);
-    void onCanvasNodeDoubleClicked(int nodeIndex);
-    void markDirty(bool structural);
-    void scheduleRefresh();
-    void clearCurrent();
-    void applyLogicalSize();
-    [[nodiscard]] QSize logicalSize() const;
-    [[nodiscard]] QString preferredStoryId() const;
-    void registerOpenDocument(const QString& id);
-    void loadSettings();
-    void saveSettings();
-    void updateStatus(const QString& message);
+        // Documents
+        bool openDocument(vstg::data::DocumentType type, const QString &id) override;
 
-    Project* project_{nullptr};
-    QString storyId_{};
-    QString sceneId_{};
-    int nodeIndex_{-1};
-    QSet<QString> dirtyIds_{};
-    QList<QAction*> actions_{};
+        // Docks
+        QWidget *inspectorWidget() override;
 
-    StoryStructurePanel* structurePanel_{nullptr};
-    StoryNodeInspector* nodeInspector_{nullptr};
-    StoryEndingsEditor* endingsEditor_{nullptr};
-    StoryFlowWidget* flowWidget_{nullptr};
-    QTabWidget* extraTabs_{nullptr};
-    std::unique_ptr<StoryPreviewScene> preview_;
-    QTimer* refreshTimer_{nullptr};
-    bool active_{false};
-    bool initialized_{false};
-    bool actionsDefined_{false};
-};
+        QWidget *timelineWidget() override;
 
+        QWidget *extraPanelWidget() override;
+
+        [[nodiscard]] QString inspectorTitleKey() const override;
+
+        [[nodiscard]] QString timelineTitleKey() const override;
+
+        [[nodiscard]] QString extraPanelTitleKey() const override;
+
+        // Actions / preview
+        QList<QAction *> moduleActions() override;
+
+        PreviewScene *previewScene() override;
+
+        // Activation / project
+        void onActivated() override;
+
+        void onDeactivated() override;
+
+        void onProjectOpened() override;
+
+        void onProjectClosed() override;
+
+        // Dirty state
+        [[nodiscard]] bool hasUnsavedChanges() const override;
+
+        bool saveCurrentDocument(QString *error = nullptr) override;
+
+        [[nodiscard]] QString currentDocumentName() const override;
+
+    private:
+        void ensureWidgets();
+
+        void wireWidgets();
+
+        void defineActions();
+
+        void retranslateTabs();
+
+        [[nodiscard]] bool ensureActiveForEdit();
+
+        void refreshProjectState();
+
+        void openStory(const QString &id);
+
+        void activateScene(const QString &sceneId);
+
+        void activateNode(int index);
+
+        void syncPreviewToNode();
+
+        void playFromStart();
+
+        // Canvas direct manipulation.
+        void onCanvasNodePicked(int nodeIndex, int choiceIndex);
+
+        void onCanvasNodeDoubleClicked(int nodeIndex);
+
+        void markDirty(bool structural);
+
+        void scheduleRefresh();
+
+        void clearCurrent();
+
+        void applyLogicalSize();
+
+        [[nodiscard]] QSize logicalSize() const;
+
+        [[nodiscard]] QString preferredStoryId() const;
+
+        void registerOpenDocument(const QString &id);
+
+        void loadSettings();
+
+        void saveSettings();
+
+        void updateStatus(const QString &message);
+
+        Project *project_{nullptr};
+        QString storyId_{};
+        QString sceneId_{};
+        int nodeIndex_{-1};
+        QSet<QString> dirtyIds_{};
+        QList<QAction *> actions_{};
+
+        StoryStructurePanel *structurePanel_{nullptr};
+        StoryNodeInspector *nodeInspector_{nullptr};
+        StoryEndingsEditor *endingsEditor_{nullptr};
+        StoryFlowWidget *flowWidget_{nullptr};
+        QTabWidget *extraTabs_{nullptr};
+        std::unique_ptr<StoryPreviewScene> preview_;
+        QTimer *refreshTimer_{nullptr};
+        bool active_{false};
+        bool initialized_{false};
+        bool actionsDefined_{false};
+    };
 } // namespace vstg::designer

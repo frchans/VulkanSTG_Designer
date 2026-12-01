@@ -22,36 +22,44 @@ class QPushButton;
 class QScrollArea;
 class QVBoxLayout;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    struct EditorContext;
 
-struct EditorContext;
+    class BgmStyleTable final : public QWidget
+    {
+    public:
+        explicit BgmStyleTable(EditorContext &context, QWidget *parent = nullptr);
 
-class BgmStyleTable final : public QWidget {
-public:
-    explicit BgmStyleTable(EditorContext& context, QWidget* parent = nullptr);
+        void retranslate();
 
-    void retranslate();
-    void setRules(const std::vector<vstg::data::BgmStyleRule>& rules);
-    [[nodiscard]] const std::vector<vstg::data::BgmStyleRule>& rules() const { return rules_; }
+        void setRules(const std::vector<vstg::data::BgmStyleRule> &rules);
 
-    std::function<void(const std::vector<vstg::data::BgmStyleRule>&)> onChanged;
+        [[nodiscard]] const std::vector<vstg::data::BgmStyleRule> &rules() const { return rules_; }
 
-private:
-    void rebuild();
-    void emitChanged();
-    void addRule();
-    void removeRule(int index);
-    void moveRule(int index, int delta);
-    [[nodiscard]] QStringList musicTrackIds() const;
-    [[nodiscard]] QString translateKey(const char* key, const char* fallback) const;
+        std::function<void(const std::vector<vstg::data::BgmStyleRule> &)> onChanged;
 
-    EditorContext& context_;
-    std::vector<vstg::data::BgmStyleRule> rules_;
-    QScrollArea* scroll_{nullptr};
-    QWidget* rowsHost_{nullptr};
-    QVBoxLayout* rows_{nullptr};
-    QPushButton* addButton_{nullptr};
-    bool updating_{false};
-};
+    private:
+        void rebuild();
 
+        void emitChanged();
+
+        void addRule();
+
+        void removeRule(int index);
+
+        void moveRule(int index, int delta);
+
+        [[nodiscard]] QStringList musicTrackIds() const;
+
+        [[nodiscard]] QString translateKey(const char *key, const char *fallback) const;
+
+        EditorContext &context_;
+        std::vector<vstg::data::BgmStyleRule> rules_;
+        QScrollArea *scroll_{nullptr};
+        QWidget *rowsHost_{nullptr};
+        QVBoxLayout *rows_{nullptr};
+        QPushButton *addButton_{nullptr};
+        bool updating_{false};
+    };
 } // namespace vstg::designer

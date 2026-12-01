@@ -14,118 +14,111 @@
 using namespace vstg;
 using namespace vstg::stg;
 
-namespace {
-
-data::DanmakuPattern ringPattern(int count, float speed, int duration, int interval) {
-    data::DanmakuPattern pattern;
-    pattern.id = "ring_test";
-    pattern.name = data::LocalizedText{std::string("Ring Test")};
-    pattern.loop = false;
-    data::EmitterSpec emitter;
-    emitter.id = "ring";
-    emitter.type = data::EmitterType::Ring;
-    emitter.startTick = 0;
-    emitter.duration = duration;
-    emitter.interval = interval;
-    emitter.count = count;
-    emitter.speed = speed;
-    emitter.spread = 360.0f;
-    emitter.bullet.size = 12.0f;
-    emitter.bullet.lifetime = 1000;
-    emitter.bullet.sprite = "bullet_orb_red";
-    pattern.emitters.push_back(emitter);
-    return pattern;
-}
-
-struct SessionFixture {
-    std::filesystem::path root;
-    data::ContentDatabase database;
-
-    ~SessionFixture() {
-        if (!root.empty()) {
-            vstgtest::removeTree(root);
-        }
+namespace
+{
+    data::DanmakuPattern ringPattern(int count, float speed, int duration, int interval)
+    {
+        data::DanmakuPattern pattern;
+        pattern.id = "ring_test";
+        pattern.name = data::LocalizedText{std::string("Ring Test")};
+        pattern.loop = false;
+        data::EmitterSpec emitter;
+        emitter.id = "ring";
+        emitter.type = data::EmitterType::Ring;
+        emitter.startTick = 0;
+        emitter.duration = duration;
+        emitter.interval = interval;
+        emitter.count = count;
+        emitter.speed = speed;
+        emitter.spread = 360.0f;
+        emitter.bullet.size = 12.0f;
+        emitter.bullet.lifetime = 1000;
+        emitter.bullet.sprite = "bullet_orb_red";
+        pattern.emitters.push_back(emitter);
+        return pattern;
     }
 
-    bool create(const std::string& prefix, const data::Stage& stage, const data::Character& character,
-                const std::vector<data::DanmakuPattern>& patterns) {
-        root = vstgtest::makeTempDir(prefix);
-        vstgtest::writeTextFile(root / "game.json",
-                                R"({"formatVersion":1,"id":"test_game","tickRate":60})");
-        std::string error;
-        if (!database.load(root, &error)) {
-            return false;
+    struct SessionFixture
+    {
+        std::filesystem::path root;
+        data::ContentDatabase database;
+
+        ~SessionFixture() { if (!root.empty()) { vstgtest::removeTree(root); } }
+
+        bool create(const std::string &prefix, const data::Stage &stage, const data::Character &character,
+                    const std::vector<data::DanmakuPattern> &patterns)
+        {
+            root = vstgtest::makeTempDir(prefix);
+            vstgtest::writeTextFile(root / "game.json",
+                                    R"({"formatVersion":1,"id":"test_game","tickRate":60})");
+            std::string error;
+            if (!database.load(root, &error)) { return false; }
+            if (!database.saveCharacter(character, &error)) return false;
+            for (const auto &pattern: patterns) { if (!database.savePattern(pattern, &error)) return false; }
+            if (!database.saveStage(stage, &error)) return false;
+            return true;
         }
-        if (!database.saveCharacter(character, &error)) return false;
-        for (const auto& pattern : patterns) {
-            if (!database.savePattern(pattern, &error)) return false;
-        }
-        if (!database.saveStage(stage, &error)) return false;
-        return true;
+    };
+
+    data::Stage combatStage(const std::string &patternId, const Vec2f &enemyStart, int enemyHp,
+                            int clearTick = 2000)
+    {
+        data::Stage stage;
+        stage.id = "combat";
+        stage.name = data::LocalizedText{std::string("Combat")};
+        stage.length = 10000;
+        stage.playerSpawn = Vec2f{480.0f, 640.0f};
+        data::StageEvent wave;
+        wave.tick = 0;
+        wave.type = data::StageEventType::Wave;
+        wave.wave.sprite = "enemy_fairy";
+        wave.wave.pattern = patternId;
+        wave.wave.count = 1;
+        wave.wave.spawnInterval = 1;
+        wave.wave.hp = enemyHp;
+        wave.wave.path = data::EnemyPath::TopCenter;
+        wave.wave.start = enemyStart;
+        wave.wave.speed = 0.0f;
+        stage.events.push_back(wave);
+        data::StageEvent clear;
+        clear.tick = clearTick;
+        clear.type = data::StageEventType::Clear;
+        stage.events.push_back(clear);
+        return stage;
     }
-};
 
-data::Stage combatStage(const std::string& patternId, const Vec2f& enemyStart, int enemyHp,
-                        int clearTick = 2000) {
-    data::Stage stage;
-    stage.id = "combat";
-    stage.name = data::LocalizedText{std::string("Combat")};
-    stage.length = 10000;
-    stage.playerSpawn = Vec2f{480.0f, 640.0f};
-    data::StageEvent wave;
-    wave.tick = 0;
-    wave.type = data::StageEventType::Wave;
-    wave.wave.sprite = "enemy_fairy";
-    wave.wave.pattern = patternId;
-    wave.wave.count = 1;
-    wave.wave.spawnInterval = 1;
-    wave.wave.hp = enemyHp;
-    wave.wave.path = data::EnemyPath::TopCenter;
-    wave.wave.start = enemyStart;
-    wave.wave.speed = 0.0f;
-    stage.events.push_back(wave);
-    data::StageEvent clear;
-    clear.tick = clearTick;
-    clear.type = data::StageEventType::Clear;
-    stage.events.push_back(clear);
-    return stage;
-}
-
-data::DanmakuPattern staticBulletPattern(float bulletSpeed, int duration, int interval) {
-    data::DanmakuPattern pattern;
-    pattern.id = "sit";
-    data::EmitterSpec emitter;
-    emitter.id = "sit";
-    emitter.type = data::EmitterType::Ring;
-    emitter.startTick = 0;
-    emitter.duration = duration;
-    emitter.interval = interval;
-    emitter.count = 1;
-    emitter.speed = bulletSpeed;
-    emitter.spread = 0.0f;
-    emitter.bullet.size = 12.0f;
-    emitter.bullet.hitbox = 4.0f;
-    emitter.bullet.lifetime = 600;
-    pattern.emitters.push_back(emitter);
-    return pattern;
-}
-
+    data::DanmakuPattern staticBulletPattern(float bulletSpeed, int duration, int interval)
+    {
+        data::DanmakuPattern pattern;
+        pattern.id = "sit";
+        data::EmitterSpec emitter;
+        emitter.id = "sit";
+        emitter.type = data::EmitterType::Ring;
+        emitter.startTick = 0;
+        emitter.duration = duration;
+        emitter.interval = interval;
+        emitter.count = 1;
+        emitter.speed = bulletSpeed;
+        emitter.spread = 0.0f;
+        emitter.bullet.size = 12.0f;
+        emitter.bullet.hitbox = 4.0f;
+        emitter.bullet.lifetime = 600;
+        pattern.emitters.push_back(emitter);
+        return pattern;
+    }
 } // namespace
 
-VSTG_TEST(PatternRuntimeWaveCounts) {
+VSTG_TEST (PatternRuntimeWaveCounts)
+{
     PatternRuntime runtime(ringPattern(12, 0.0f, 12, 6));
     BulletSystem bullets;
     Rng rng(1);
     VSTG_CHECK_FALSE(runtime.finished());
     runtime.tick(Vec2f{480.0f, 180.0f}, nullptr, bullets, rng);
     VSTG_CHECK_EQ(bullets.activeCount(), static_cast<std::size_t>(12));
-    for (int i = 1; i < 7; ++i) {
-        runtime.tick(Vec2f{480.0f, 180.0f}, nullptr, bullets, rng);
-    }
+    for (int i = 1; i < 7; ++i) { runtime.tick(Vec2f{480.0f, 180.0f}, nullptr, bullets, rng); }
     VSTG_CHECK_EQ(bullets.activeCount(), static_cast<std::size_t>(24));
-    for (int i = 7; i < 13; ++i) {
-        runtime.tick(Vec2f{480.0f, 180.0f}, nullptr, bullets, rng);
-    }
+    for (int i = 7; i < 13; ++i) { runtime.tick(Vec2f{480.0f, 180.0f}, nullptr, bullets, rng); }
     VSTG_CHECK_EQ(bullets.activeCount(), static_cast<std::size_t>(36));
     VSTG_CHECK_EQ(runtime.currentTick(), 13);
     VSTG_CHECK(runtime.finished());
@@ -144,7 +137,8 @@ VSTG_TEST(PatternRuntimeWaveCounts) {
     VSTG_CHECK_EQ(bullets.activeCount(), static_cast<std::size_t>(48));
 }
 
-VSTG_TEST(PatternRuntimeRingGeometry) {
+VSTG_TEST (PatternRuntimeRingGeometry)
+{
     data::DanmakuPattern pattern = ringPattern(4, 1.0f, 0, 1);
     PatternRuntime runtime(pattern);
     BulletSystem bullets;
@@ -153,13 +147,15 @@ VSTG_TEST(PatternRuntimeRingGeometry) {
     VSTG_REQUIRE(bullets.activeCount() == 4);
     // angles 0/90/180/270 degrees in content space -> right/up/left/down.
     const std::vector<Vec2f> expected = {{1.0f, 0.0f}, {0.0f, -1.0f}, {-1.0f, 0.0f}, {0.0f, 1.0f}};
-    for (std::size_t i = 0; i < 4; ++i) {
+    for (std::size_t i = 0; i < 4; ++i)
+    {
         VSTG_CHECK_NEAR(bullets.bullets()[i].velocity.x, expected[i].x, 1e-4);
         VSTG_CHECK_NEAR(bullets.bullets()[i].velocity.y, expected[i].y, 1e-4);
     }
 }
 
-VSTG_TEST(PatternRuntimeAimedTargeting) {
+VSTG_TEST (PatternRuntimeAimedTargeting)
+{
     data::DanmakuPattern pattern;
     pattern.id = "aimed";
     data::EmitterSpec emitter;
@@ -196,10 +192,11 @@ VSTG_TEST(PatternRuntimeAimedTargeting) {
     PatternRuntime noTargetRuntime(pattern);
     noTargetRuntime.tick(source, nullptr, none, rng);
     VSTG_REQUIRE(none.activeCount() == 1);
-    VSTG_CHECK_NEAR(none.bullets()[0].velocity.x, 2.0f, 1e-4);  // angle 0 = +X
+    VSTG_CHECK_NEAR(none.bullets()[0].velocity.x, 2.0f, 1e-4); // angle 0 = +X
 }
 
-VSTG_TEST(PatternRuntimeDeterministicRng) {
+VSTG_TEST (PatternRuntimeDeterministicRng)
+{
     data::DanmakuPattern pattern;
     pattern.id = "random";
     data::EmitterSpec emitter;
@@ -214,17 +211,14 @@ VSTG_TEST(PatternRuntimeDeterministicRng) {
     emitter.bullet.lifetime = 500;
     pattern.emitters.push_back(emitter);
 
-    auto run = [&](std::uint64_t seed) {
+    auto run = [&](std::uint64_t seed)
+    {
         PatternRuntime runtime(pattern);
         BulletSystem bullets;
         Rng rng(seed);
-        for (int i = 0; i < 30; ++i) {
-            runtime.tick(Vec2f{480.0f, 180.0f}, nullptr, bullets, rng);
-        }
+        for (int i = 0; i < 30; ++i) { runtime.tick(Vec2f{480.0f, 180.0f}, nullptr, bullets, rng); }
         std::vector<float> angles;
-        for (const Bullet& bullet : bullets.bullets()) {
-            angles.push_back(bullet.angle);
-        }
+        for (const Bullet &bullet: bullets.bullets()) { angles.push_back(bullet.angle); }
         return angles;
     };
 
@@ -233,15 +227,9 @@ VSTG_TEST(PatternRuntimeDeterministicRng) {
     const std::vector<float> different = run(0x1235);
     VSTG_REQUIRE(!first.empty());
     VSTG_CHECK_EQ(first.size(), second.size());
-    for (std::size_t i = 0; i < first.size(); ++i) {
-        VSTG_CHECK_EQ(first[i], second[i]);
-    }
+    for (std::size_t i = 0; i < first.size(); ++i) { VSTG_CHECK_EQ(first[i], second[i]); }
     bool differs = first.size() != different.size();
-    if (!differs) {
-        for (std::size_t i = 0; i < first.size(); ++i) {
-            if (first[i] != different[i]) differs = true;
-        }
-    }
+    if (!differs) { for (std::size_t i = 0; i < first.size(); ++i) { if (first[i] != different[i]) differs = true; } }
     VSTG_CHECK(differs);
 
     // Fan distributes symmetrically around the base angle.
@@ -266,22 +254,22 @@ VSTG_TEST(PatternRuntimeDeterministicRng) {
     VSTG_CHECK_NEAR(fanBullets.bullets()[2].angle, radians(45.0f), 1e-4);
 }
 
-VSTG_TEST(PatternRuntimeLooping) {
+VSTG_TEST (PatternRuntimeLooping)
+{
     data::DanmakuPattern pattern = ringPattern(2, 0.0f, 0, 1);
     pattern.loop = true;
     PatternRuntime runtime(pattern);
     BulletSystem bullets;
     Rng rng(11);
-    for (int i = 0; i < 10; ++i) {
-        runtime.tick(Vec2f{0.0f, 0.0f}, nullptr, bullets, rng);
-    }
+    for (int i = 0; i < 10; ++i) { runtime.tick(Vec2f{0.0f, 0.0f}, nullptr, bullets, rng); }
     VSTG_CHECK_EQ(bullets.activeCount(), static_cast<std::size_t>(20));
     VSTG_CHECK_FALSE(runtime.finished());
     VSTG_CHECK_EQ(runtime.currentTick(), 0);
     VSTG_CHECK_EQ(runtime.emitterStates()[0].wavesSpawned, 0);
 }
 
-VSTG_TEST(BulletSystemIntegration) {
+VSTG_TEST (BulletSystemIntegration)
+{
     BulletSystem bullets;
     data::BulletSpec spec;
     spec.size = 8.0f;
@@ -307,9 +295,7 @@ VSTG_TEST(BulletSystemIntegration) {
     bullet.maxSpeed = 2.0f;
     bullet.lifetime = 100;
     bullets.spawn(bullet);
-    for (int i = 0; i < 10; ++i) {
-        bullets.advanceOneTick();
-    }
+    for (int i = 0; i < 10; ++i) { bullets.advanceOneTick(); }
     VSTG_REQUIRE(bullets.activeCount() == 1);
     VSTG_CHECK_NEAR(bullets.bullets()[0].speed, 2.0f, 1e-5);
 
@@ -322,9 +308,7 @@ VSTG_TEST(BulletSystemIntegration) {
     spinner.angularVelocity = radians(90.0f);
     spinner.lifetime = 100;
     bullets.spawn(spinner);
-    for (int i = 0; i < 2; ++i) {
-        bullets.advanceOneTick();
-    }
+    for (int i = 0; i < 2; ++i) { bullets.advanceOneTick(); }
     VSTG_REQUIRE(bullets.activeCount() == 1);
     VSTG_CHECK_NEAR(bullets.bullets()[0].angle, radians(180.0f), 1e-5);
     VSTG_CHECK_NEAR(bullets.bullets()[0].velocity.x, -1.0f, 1e-4);
@@ -356,7 +340,8 @@ VSTG_TEST(BulletSystemIntegration) {
 
     // Capacity is enforced by dropping spawns.
     bullets.clear();
-    for (std::size_t i = 0; i < BulletSystem::kMaxBullets + 100; ++i) {
+    for (std::size_t i = 0; i < BulletSystem::kMaxBullets + 100; ++i)
+    {
         bullets.spawn(spec, Vec2f{480.0f, 360.0f}, 0.0f, 0.0f);
     }
     VSTG_CHECK_EQ(bullets.activeCount(), BulletSystem::kMaxBullets);
@@ -365,13 +350,14 @@ VSTG_TEST(BulletSystemIntegration) {
     VSTG_CHECK_EQ(bullets.activeCount(), static_cast<std::size_t>(0));
 }
 
-VSTG_TEST(GameSessionDeterminism) {
+VSTG_TEST (GameSessionDeterminism)
+{
     std::string failure;
     auto fixture = std::make_unique<SessionFixture>();
     // Reuse the real sample content for the deterministic stage run.
     fixture->root = vstgtest::sampleContentDir();
     VSTG_REQUIRE(fixture->database.load(fixture->root, &failure));
-    fixture->root.clear();  // do not delete the sample content!
+    fixture->root.clear(); // do not delete the sample content!
 
     SessionConfig config;
     config.characterId = "reimu";
@@ -387,14 +373,13 @@ VSTG_TEST(GameSessionDeterminism) {
     VSTG_CHECK_EQ(first.bombs(), 3);
 
     vstgtest::ScriptedInput script;
-    for (int tick = 0; tick < 1200; ++tick) {
+    for (int tick = 0; tick < 1200; ++tick)
+    {
         const InputFrame input = script.frame(tick);
         first.tick(input);
         second.tick(input);
         VSTG_CHECK_EQ(first.stateHash(), second.stateHash());
-        if (tick % 200 == 0) {
-            VSTG_CHECK_EQ(first.tickCount(), tick + 1);
-        }
+        if (tick % 200 == 0) { VSTG_CHECK_EQ(first.tickCount(), tick + 1); }
     }
     VSTG_CHECK_EQ(first.tickCount(), 1200);
     VSTG_CHECK_EQ(first.stateHash(), second.stateHash());
@@ -405,13 +390,9 @@ VSTG_TEST(GameSessionDeterminism) {
     SessionConfig otherConfig = config;
     otherConfig.seed = 0x1111111111111111ull;
     GameSession other(fixture->database, otherConfig);
-    for (int tick = 0; tick < 300; ++tick) {
-        other.tick(script.frame(tick));
-    }
+    for (int tick = 0; tick < 300; ++tick) { other.tick(script.frame(tick)); }
     GameSession third(fixture->database, config);
-    for (int tick = 0; tick < 300; ++tick) {
-        third.tick(script.frame(tick));
-    }
+    for (int tick = 0; tick < 300; ++tick) { third.tick(script.frame(tick)); }
     VSTG_CHECK(other.stateHash() != third.stateHash());
 
     // Resetting rewinds everything, hi-score is preserved by setHiScore().
@@ -423,7 +404,8 @@ VSTG_TEST(GameSessionDeterminism) {
     VSTG_CHECK_EQ(first.stateHash(), GameSession(fixture->database, config).stateHash());
 }
 
-VSTG_TEST(GameSessionReplayReproducesState) {
+VSTG_TEST (GameSessionReplayReproducesState)
+{
     std::string failure;
     auto fixture = std::make_unique<SessionFixture>();
     fixture->root = vstgtest::sampleContentDir();
@@ -447,7 +429,8 @@ VSTG_TEST(GameSessionReplayReproducesState) {
     GameSession original(fixture->database, config);
     vstgtest::ScriptedInput script;
     constexpr int kTicks = 900;
-    for (int tick = 0; tick < kTicks; ++tick) {
+    for (int tick = 0; tick < kTicks; ++tick)
+    {
         const InputFrame input = script.frame(tick);
         recorder.record(input);
         original.tick(input);
@@ -472,9 +455,7 @@ VSTG_TEST(GameSessionReplayReproducesState) {
         VSTG_REQUIRE(replay::saveReplay(path, playable, &failure));
         VSTG_REQUIRE(player.open(path, &failure));
         GameSession replayed(fixture->database, config);
-        for (std::size_t i = 0; i < player.frameCount(); ++i) {
-            replayed.tick(player.next());
-        }
+        for (std::size_t i = 0; i < player.frameCount(); ++i) { replayed.tick(player.next()); }
         VSTG_CHECK_EQ(replayed.tickCount(), kTicks);
         VSTG_CHECK_EQ(replayed.stateHash(), expectedHash);
         VSTG_CHECK_EQ(replayed.score(), original.score());
@@ -483,7 +464,8 @@ VSTG_TEST(GameSessionReplayReproducesState) {
     }
 }
 
-VSTG_TEST(GameSessionSeekToTick) {
+VSTG_TEST (GameSessionSeekToTick)
+{
     std::string failure;
     auto fixture = std::make_unique<SessionFixture>();
     fixture->root = vstgtest::sampleContentDir();
@@ -498,24 +480,21 @@ VSTG_TEST(GameSessionSeekToTick) {
     VSTG_CHECK_EQ(session.tickCount(), 600);
 
     GameSession reference(fixture->database, config);
-    for (int i = 0; i < 600; ++i) {
-        reference.tick(InputFrame{});
-    }
+    for (int i = 0; i < 600; ++i) { reference.tick(InputFrame{}); }
     VSTG_CHECK_EQ(reference.stateHash(), session.stateHash());
 
     // Seeking backwards restarts from a fresh reset.
     session.seekToTick(120);
     VSTG_CHECK_EQ(session.tickCount(), 120);
     GameSession shortReference(fixture->database, config);
-    for (int i = 0; i < 120; ++i) {
-        shortReference.tick(InputFrame{});
-    }
+    for (int i = 0; i < 120; ++i) { shortReference.tick(InputFrame{}); }
     VSTG_CHECK_EQ(session.stateHash(), shortReference.stateHash());
     session.seekToTick(-5);
     VSTG_CHECK_EQ(session.tickCount(), 0);
 }
 
-VSTG_TEST(GameSessionStageFlowAndDialogue) {
+VSTG_TEST (GameSessionStageFlowAndDialogue)
+{
     std::string failure;
     auto fixture = std::make_unique<SessionFixture>();
     fixture->root = vstgtest::sampleContentDir();
@@ -543,14 +522,10 @@ VSTG_TEST(GameSessionStageFlowAndDialogue) {
     VSTG_CHECK(session.dialogueLineIndex() >= 0);
 
     // Auto-duration advancement: first line is 150 ticks.
-    for (int i = 0; i < 140; ++i) {
-        session.tick(InputFrame{});
-    }
+    for (int i = 0; i < 140; ++i) { session.tick(InputFrame{}); }
     VSTG_CHECK(session.dialogueActive());
     VSTG_CHECK_EQ(session.dialogueLineIndex(), 0);
-    for (int i = 0; i < 15; ++i) {
-        session.tick(InputFrame{});
-    }
+    for (int i = 0; i < 15; ++i) { session.tick(InputFrame{}); }
     VSTG_CHECK(session.dialogueActive());
     VSTG_CHECK_EQ(session.dialogueLineIndex(), 1);
 
@@ -574,14 +549,17 @@ VSTG_TEST(GameSessionStageFlowAndDialogue) {
     bool sawBoss = false;
     bool sawBossActive = false;
     bool sawBossPattern = false;
-    for (int tick = 0; tick < 5300; ++tick) {
+    for (int tick = 0; tick < 5300; ++tick)
+    {
         InputFrame input;
         if (tick % 30 == 0) input.press(Button::Ok);
         if (tick % 7 < 5) input.press(Button::Shot);
         full.tick(input);
-        if (full.boss() != nullptr) {
+        if (full.boss() != nullptr)
+        {
             sawBoss = true;
-            if (full.bossActive()) {
+            if (full.bossActive())
+            {
                 sawBossActive = true;
                 if (!full.currentBossPattern().empty()) sawBossPattern = true;
             }
@@ -597,7 +575,8 @@ VSTG_TEST(GameSessionStageFlowAndDialogue) {
     VSTG_CHECK(full.bossHpRatio() >= 0.0f && full.bossHpRatio() <= 1.0f);
 }
 
-VSTG_TEST(GameSessionPlayerMechanics) {
+VSTG_TEST (GameSessionPlayerMechanics)
+{
     std::string failure;
     auto fixture = std::make_unique<SessionFixture>();
     fixture->root = vstgtest::sampleContentDir();
@@ -647,7 +626,8 @@ VSTG_TEST(GameSessionPlayerMechanics) {
     spec.size = 12.0f;
     spec.hitbox = 3.0f;
     spec.lifetime = 500;
-    for (int i = 0; i < 20; ++i) {
+    for (int i = 0; i < 20; ++i)
+    {
         bomber.bullets().spawn(spec,
                                bomber.player().position + Vec2f{static_cast<float>(i) * 10.0f, 0.0f},
                                0.0f, 0.0f);
@@ -678,7 +658,7 @@ VSTG_TEST(GameSessionPlayerMechanics) {
     VSTG_CHECK_EQ(grazer.graze(), 1);
 }
 
-VSTG_TEST(GameSessionCombatAndGameOver) {
+VSTG_TEST (GameSessionCombatAndGameOver){
     // Enemy dies to player shots and drops score/items.
     {
         auto fixture = std::make_unique<SessionFixture>();
@@ -693,10 +673,12 @@ VSTG_TEST(GameSessionCombatAndGameOver) {
         shoot.press(Button::Shot);
         for (int i = 0; i < 120; ++i) {
             session.tick(shoot);
+
         }
         VSTG_CHECK(session.enemies().empty());
         VSTG_CHECK(session.score() > 0);
         VSTG_CHECK(session.power() >= 0);
+
     }
 
     // A stationary player standing inside a stream of bullets dies three times.
@@ -715,6 +697,7 @@ VSTG_TEST(GameSessionCombatAndGameOver) {
         while (session.state() == SessionState::Playing && ticks < 3000) {
             session.tick(InputFrame{});
             ++ticks;
+
         }
         VSTG_CHECK_EQ(session.state(), SessionState::GameOver);
         VSTG_CHECK_EQ(session.lives(), 0);
@@ -725,8 +708,10 @@ VSTG_TEST(GameSessionCombatAndGameOver) {
         GameSession previewSession(fixture->database, config);
         for (int i = 0; i < 3000; ++i) {
             previewSession.tick(InputFrame{});
+
         }
         VSTG_CHECK(previewSession.state() != SessionState::GameOver);
         VSTG_CHECK_EQ(previewSession.lives(), 3);
+
     }
 }

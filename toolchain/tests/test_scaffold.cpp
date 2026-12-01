@@ -14,7 +14,8 @@
 using namespace vstg::toolchains;
 using namespace vstg::test;
 
-VSTG_TEST(scaffoldCreatesValidProjectTree) {
+VSTG_TEST (scaffoldCreatesValidProjectTree)
+{
     TempDir temp;
     const std::filesystem::path project = temp.file("my_game");
     const ScaffoldResult result = ProjectScaffold::create(project, "Test Game");
@@ -22,9 +23,9 @@ VSTG_TEST(scaffoldCreatesValidProjectTree) {
     CHECK_EQ(result.files.size(), std::size_t(8));
 
     const std::vector<std::string> expected = {
-        "README.md",                 "backgrounds/bg_main.json", "characters/player.json",
-        "danmaku/pattern_basic.json", "dialogue/intro.json",      "game.json",
-        "stages/stage1.json",         "textures/README.md",
+        "README.md", "backgrounds/bg_main.json", "characters/player.json",
+        "danmaku/pattern_basic.json", "dialogue/intro.json", "game.json",
+        "stages/stage1.json", "textures/README.md",
     };
     const std::vector<std::string> actual = listFiles(project);
     CHECK_TRUE(actual == expected);
@@ -47,15 +48,18 @@ VSTG_TEST(scaffoldCreatesValidProjectTree) {
     CHECK_TRUE(strict.validate(project).valid());
 }
 
-VSTG_TEST(scaffoldRefusesNonEmptyDirectoryWithoutForce) {
+VSTG_TEST (scaffoldRefusesNonEmptyDirectoryWithoutForce)
+{
     TempDir temp;
     const std::filesystem::path project = temp.file("guarded");
-    (void)ProjectScaffold::create(project, "First Name");
+    (void) ProjectScaffold::create(project, "First Name");
     bool threw = false;
-    try {
+    try
+    {
         const ScaffoldResult ignored = ProjectScaffold::create(project, "Second Name");
-        (void)ignored;
-    } catch (const Error& error) {
+        (void) ignored;
+    } catch (const Error &error)
+    {
         threw = true;
         CHECK_EQ(static_cast<int>(error.kind()), static_cast<int>(ErrorKind::Usage));
     }
@@ -68,10 +72,11 @@ VSTG_TEST(scaffoldRefusesNonEmptyDirectoryWithoutForce) {
     CHECK_TRUE(validator.validate(project).valid());
 }
 
-VSTG_TEST(scaffoldPacksAndUnpacksCleanly) {
+VSTG_TEST (scaffoldPacksAndUnpacksCleanly)
+{
     TempDir temp;
     const std::filesystem::path project = temp.file("packable");
-    (void)ProjectScaffold::create(project, "Packable Game");
+    (void) ProjectScaffold::create(project, "Packable Game");
 
     PackFile::BuildOptions options;
     options.excludePatterns = {"*.md"};
@@ -94,13 +99,12 @@ VSTG_TEST(scaffoldPacksAndUnpacksCleanly) {
     CHECK_TRUE(report.valid());
     const std::vector<std::string> unpackedFiles = listFiles(unpacked);
     std::vector<std::string> packedPaths;
-    for (const PackFile::Entry& entry : loaded.entries()) {
-        packedPaths.push_back(entry.path);
-    }
+    for (const PackFile::Entry &entry: loaded.entries()) { packedPaths.push_back(entry.path); }
     CHECK_TRUE(unpackedFiles == packedPaths);
 }
 
-VSTG_TEST(scaffoldSupportsCustomIds) {
+VSTG_TEST (scaffoldSupportsCustomIds)
+{
     TempDir temp;
     const std::filesystem::path project = temp.file("custom");
     ScaffoldOptions options;
@@ -126,7 +130,8 @@ VSTG_TEST(scaffoldSupportsCustomIds) {
     CHECK_TRUE(stageJson.find("\"dialogue\": \"talk\"") != std::string::npos);
 }
 
-VSTG_TEST(scaffoldRejectsInvalidInput) {
+VSTG_TEST (scaffoldRejectsInvalidInput)
+{
     TempDir temp;
     CHECK_THROWS_AS(ProjectScaffold::create(temp.file("empty_name"), ""), Error);
 

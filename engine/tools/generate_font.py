@@ -53,7 +53,7 @@ def main() -> int:
         "inline constexpr std::uint8_t kFontColumns[128][5] = {",
     ]
     for index in range(128):
-        chunk = values[index * 5 : index * 5 + 5]
+        chunk = values[index * 5: index * 5 + 5]
         label = chr(index) if 32 <= index < 127 else "?"
         escaped = label.replace("\\", "\\\\").replace("'", "\\'")
         lines.append(

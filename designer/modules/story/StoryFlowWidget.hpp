@@ -15,35 +15,42 @@
 
 class QListWidget;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    struct EditorContext;
+    class Project;
 
-struct EditorContext;
-class Project;
+    class StoryFlowWidget final : public QWidget
+    {
+        Q_OBJECT
 
-class StoryFlowWidget final : public QWidget {
-    Q_OBJECT
+    public:
+        explicit StoryFlowWidget(EditorContext &context, QWidget *parent = nullptr);
 
-public:
-    explicit StoryFlowWidget(EditorContext& context, QWidget* parent = nullptr);
-    ~StoryFlowWidget() override;
+        ~StoryFlowWidget() override;
 
-    void setProject(Project* project);
-    void setStory(const QString& storyId);
-    void refresh();
-    void retranslate();
-    void selectScene(const QString& sceneId);
+        void setProject(Project *project);
 
-signals:
-    void sceneActivated(const QString& sceneId);
+        void setStory(const QString &storyId);
 
-private:
-    [[nodiscard]] vstg::data::Story* story() const;
+        void refresh();
 
-    EditorContext* context_{nullptr};
-    Project* project_{nullptr};
-    QString storyId_{};
-    QListWidget* list_{nullptr};
-    bool updating_{false};
-};
+        void retranslate();
 
+        void selectScene(const QString &sceneId);
+
+        signals:
+
+
+        void sceneActivated(const QString &sceneId);
+
+    private:
+        [[nodiscard]] vstg::data::Story *story() const;
+
+        EditorContext *context_{nullptr};
+        Project *project_{nullptr};
+        QString storyId_{};
+        QListWidget *list_{nullptr};
+        bool updating_{false};
+    };
 } // namespace vstg::designer

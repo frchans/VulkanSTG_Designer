@@ -27,56 +27,66 @@
 
 class QTimer;
 
-namespace vstg::audio {
-class AudioEngine;
+namespace vstg::audio
+{
+    class AudioEngine;
 }
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    struct EditorContext;
 
-struct EditorContext;
+    class AudioAuditioner : public QObject
+    {
+    public:
+        explicit AudioAuditioner(EditorContext &context, QObject *parent = nullptr);
 
-class AudioAuditioner : public QObject {
-public:
-    explicit AudioAuditioner(EditorContext& context, QObject* parent = nullptr);
-    ~AudioAuditioner() override;
+        ~AudioAuditioner() override;
 
-    // Starts auditioning `asset`. Returns true when playback started; on failure
-    // returns false and fills `status` with a message for the status line.
-    bool play(const vstg::data::AudioAsset& asset, const QString& absoluteFile,
-              const QString& displayTitle, QString* status);
-    // Toggles pause for the currently playing music/ambience track.
-    void pause(QString* status);
-    // Stops the music channel (respects the asset fadeOutTicks of the playing
-    // document when `fadeOutTicks` is given) and clears the playback state.
-    void stop(QString* status, int fadeOutTicks = 0);
-    void shutdown();
+        // Starts auditioning `asset`. Returns true when playback started; on failure
+        // returns false and fills `status` with a message for the status line.
+        bool play(const vstg::data::AudioAsset &asset, const QString &absoluteFile,
+                  const QString &displayTitle, QString *status);
 
-    [[nodiscard]] bool playing() const { return !playingId_.isEmpty(); }
-    [[nodiscard]] bool paused() const { return paused_; }
-    [[nodiscard]] QString playingId() const { return playingId_; }
-    [[nodiscard]] bool deviceReady() const;
+        // Toggles pause for the currently playing music/ambience track.
+        void pause(QString *status);
 
-    // Decodes the file and returns its duration in ticks (0 when unknown). Used
-    // when importing audio so the asset metadata is complete right away.
-    [[nodiscard]] int probeDurationTicks(const QString& id, const QString& absoluteFile);
+        // Stops the music channel (respects the asset fadeOutTicks of the playing
+        // document when `fadeOutTicks` is given) and clears the playback state.
+        void stop(QString *status, int fadeOutTicks = 0);
 
-private:
-    bool ensureDevice();
-    void applyConfigVolumes();
-    void updateClock();
-    void stopTimer();
-    [[nodiscard]] int tickRate() const;
+        void shutdown();
 
-    EditorContext& context_;
-    std::unique_ptr<vstg::audio::AudioEngine> engine_{};
-    QTimer* timer_{nullptr};
-    QElapsedTimer clock_{};
-    QString playingId_{};
-    bool paused_{false};
-    float master_{0.9f};
-    float music_{0.8f};
-    float sfx_{0.9f};
-    float voice_{1.0f};
-};
+        [[nodiscard]] bool playing() const { return !playingId_.isEmpty(); }
+        [[nodiscard]] bool paused() const { return paused_; }
+        [[nodiscard]] QString playingId() const { return playingId_; }
 
+        [[nodiscard]] bool deviceReady() const;
+
+        // Decodes the file and returns its duration in ticks (0 when unknown). Used
+        // when importing audio so the asset metadata is complete right away.
+        [[nodiscard]] int probeDurationTicks(const QString &id, const QString &absoluteFile);
+
+    private:
+        bool ensureDevice();
+
+        void applyConfigVolumes();
+
+        void updateClock();
+
+        void stopTimer();
+
+        [[nodiscard]] int tickRate() const;
+
+        EditorContext &context_;
+        std::unique_ptr<vstg::audio::AudioEngine> engine_{};
+        QTimer *timer_{nullptr};
+        QElapsedTimer clock_{};
+        QString playingId_{};
+        bool paused_{false};
+        float master_{0.9f};
+        float music_{0.8f};
+        float sfx_{0.9f};
+        float voice_{1.0f};
+    };
 } // namespace vstg::designer

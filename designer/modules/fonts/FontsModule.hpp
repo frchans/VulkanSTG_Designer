@@ -29,81 +29,106 @@
 
 class QAction;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class FontsInspector;
+    class FontPreviewScene;
 
-class FontsInspector;
-class FontPreviewScene;
+    class FontsModule final : public EditorModule
+    {
+        Q_OBJECT
 
-class FontsModule final : public EditorModule {
-    Q_OBJECT
+    public:
+        explicit FontsModule(QObject *parent = nullptr);
 
-public:
-    explicit FontsModule(QObject* parent = nullptr);
-    ~FontsModule() override;
+        ~FontsModule() override;
 
-    // ---- EditorModule ------------------------------------------------------
-    [[nodiscard]] QString id() const override { return QStringLiteral("fonts"); }
-    [[nodiscard]] QString titleKey() const override { return QStringLiteral("module.fonts.title"); }
-    [[nodiscard]] QString iconText() const override { return QStringLiteral("FNT"); }
-    [[nodiscard]] int order() const override { return 70; }
+        // ---- EditorModule ------------------------------------------------------
+        [[nodiscard]] QString id() const override { return QStringLiteral("fonts"); }
+        [[nodiscard]] QString titleKey() const override { return QStringLiteral("module.fonts.title"); }
+        [[nodiscard]] QString iconText() const override { return QStringLiteral("FNT"); }
+        [[nodiscard]] int order() const override { return 70; }
 
-    void initialize(EditorContext& context) override;
-    void shutdown() override;
-    void retranslate() override;
+        void initialize(EditorContext &context) override;
 
-    [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
-    bool openDocument(vstg::data::DocumentType type, const QString& id) override;
+        void shutdown() override;
 
-    QWidget* inspectorWidget() override;
-    [[nodiscard]] QString inspectorTitleKey() const override {
-        return QStringLiteral("module.fonts.inspector");
-    }
+        void retranslate() override;
 
-    [[nodiscard]] QList<QAction*> moduleActions() override;
-    PreviewScene* previewScene() override;
+        [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
 
-    void onActivated() override;
-    void onProjectOpened() override;
-    void onProjectClosed() override;
-    void onProjectSaved() override;
+        bool openDocument(vstg::data::DocumentType type, const QString &id) override;
 
-    [[nodiscard]] bool hasUnsavedChanges() const override;
-    bool saveCurrentDocument(QString* error = nullptr) override;
-    [[nodiscard]] QString currentDocumentName() const override;
+        QWidget *inspectorWidget() override;
 
-private:
-    void createActions();
-    void refreshActionTexts();
-    void updateActionStates();
-    void ensureWidgets();
+        [[nodiscard]] QString inspectorTitleKey() const override { return QStringLiteral("module.fonts.inspector"); }
 
-    [[nodiscard]] vstg::data::ContentDatabase* mutableContent();
-    [[nodiscard]] const vstg::data::ContentDatabase* content() const;
-    [[nodiscard]] vstg::data::FontSpec* currentFont();
-    [[nodiscard]] const vstg::data::FontSpec* currentFont() const;
-    void registerDocument(const QString& id);
-    void selectFirstDocument();
-    void updatePreview();
-    void onDocumentSelected(const QString& id);
-    void onDocumentEdited(const QString& id);
+        [[nodiscard]] QList<QAction *> moduleActions() override;
 
-    void createFont();
-    void importFonts();
-    void deleteCurrent();
-    void setAsDefaultUiFont();
+        PreviewScene *previewScene() override;
 
-    void setStatus(const QString& text);
-    void showError(const QString& title, const QString& message);
-    [[nodiscard]] QString translateKey(const char* key, const char* fallback) const;
+        void onActivated() override;
 
-    FontsInspector* inspector_{nullptr};
-    std::unique_ptr<FontPreviewScene> scene_{};
-    QAction* importAction_{nullptr};
-    QAction* setDefaultAction_{nullptr};
-    QString currentId_{};
-    bool currentDirty_{false};
-};
+        void onProjectOpened() override;
 
-std::unique_ptr<EditorModule> createFontsModule();
+        void onProjectClosed() override;
 
+        void onProjectSaved() override;
+
+        [[nodiscard]] bool hasUnsavedChanges() const override;
+
+        bool saveCurrentDocument(QString *error = nullptr) override;
+
+        [[nodiscard]] QString currentDocumentName() const override;
+
+    private:
+        void createActions();
+
+        void refreshActionTexts();
+
+        void updateActionStates();
+
+        void ensureWidgets();
+
+        [[nodiscard]] vstg::data::ContentDatabase *mutableContent();
+
+        [[nodiscard]] const vstg::data::ContentDatabase *content() const;
+
+        [[nodiscard]] vstg::data::FontSpec *currentFont();
+
+        [[nodiscard]] const vstg::data::FontSpec *currentFont() const;
+
+        void registerDocument(const QString &id);
+
+        void selectFirstDocument();
+
+        void updatePreview();
+
+        void onDocumentSelected(const QString &id);
+
+        void onDocumentEdited(const QString &id);
+
+        void createFont();
+
+        void importFonts();
+
+        void deleteCurrent();
+
+        void setAsDefaultUiFont();
+
+        void setStatus(const QString &text);
+
+        void showError(const QString &title, const QString &message);
+
+        [[nodiscard]] QString translateKey(const char *key, const char *fallback) const;
+
+        FontsInspector *inspector_{nullptr};
+        std::unique_ptr<FontPreviewScene> scene_{};
+        QAction *importAction_{nullptr};
+        QAction *setDefaultAction_{nullptr};
+        QString currentId_{};
+        bool currentDirty_{false};
+    };
+
+    std::unique_ptr<EditorModule> createFontsModule();
 } // namespace vstg::designer

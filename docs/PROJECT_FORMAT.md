@@ -42,14 +42,14 @@ MyGame/
 }
 ```
 
-| Field | Meaning |
-|---|---|
-| `projectId` | stable id, `[a-z0-9_-]+`, also the default folder name |
-| `name` | localized project name (LocalizedText) |
-| `contentRoot` | content root relative to the project |
-| `enginePath` | engine location used when the project is built |
-| `vendoredEngine` | project carries its own engine copy (`vendor/…`) |
-| `defaultLocale` / `locales` | content localization set |
+| Field                       | Meaning                                                |
+|-----------------------------|--------------------------------------------------------|
+| `projectId`                 | stable id, `[a-z0-9_-]+`, also the default folder name |
+| `name`                      | localized project name (LocalizedText)                 |
+| `contentRoot`               | content root relative to the project                   |
+| `enginePath`                | engine location used when the project is built         |
+| `vendoredEngine`            | project carries its own engine copy (`vendor/…`)       |
+| `defaultLocale` / `locales` | content localization set                               |
 
 ## 2. Content root
 
@@ -89,15 +89,15 @@ Rules:
 
 ## 3. Common value types
 
-| Type | JSON | Example |
-|---|---|---|
+| Type            | JSON                                                      | Example                           |
+|-----------------|-----------------------------------------------------------|-----------------------------------|
 | `LocalizedText` | object locale→string (a plain string is accepted as `en`) | `{"en":"Boss","zh-CN":"Boss 战"}` |
-| `Color` | `[r,g,b,a]` floats 0..1 | `[1,0.35,0.35,1]` |
-| `Vec2` | `[x,y]` | `[480,640]` |
-| `Rect` | `[x,y,w,h]` | `[0,0,200,48]` |
-| enum | lower_snake_case string | `"left_to_right"` |
-| tick time | integer ticks at `tickRate` (default 60) | `120` = 2 s |
-| angles | degrees | `45` |
+| `Color`         | `[r,g,b,a]` floats 0..1                                   | `[1,0.35,0.35,1]`                 |
+| `Vec2`          | `[x,y]`                                                   | `[480,640]`                       |
+| `Rect`          | `[x,y,w,h]`                                               | `[0,0,200,48]`                    |
+| enum            | lower_snake_case string                                   | `"left_to_right"`                 |
+| tick time       | integer ticks at `tickRate` (default 60)                  | `120` = 2 s                       |
+| angles          | degrees                                                   | `45`                              |
 
 Locales: `en`, `zh-CN`, `zh-TW`, `ja`, `ko`. Resolution order:
 active locale → `en` → first authored entry.
@@ -180,24 +180,24 @@ Event `type`: `wave` · `dialogue` · `boss` · `clear` · `music` · `effect` �
 
 ### Other documents
 
-| Type | Key fields |
-|---|---|
-| `Character` | `name`, `role`, `sprite`, `focusSprite`, `speed`, `focusSpeed`, `hitbox`, `lives`, `bombs`, `defaultFont`, `nameColor`, `portraits[]` (`id`, `label`, `texture`, `frames[{texture,durationTicks}]`, `loop`, `scale`, `offset`, `anchorX/Y`) |
-| `Dialogue` | `name`, `lines[]` (`speaker`, `portrait`, `side`, `text`, `duration`, `fontId`, `voiceId`, `expression`) |
-| `Background` | `name`, `topColor`, `bottomColor`, `starCount`, `starSpeed`, `starColor`, `layers[]` (`texture`, `scroll`, `repeat`, `alpha`, `tint`, `scale`, `offset`) |
-| `AudioAsset` | `title`, `path`, `category` (`music/sfx/ambience/voice`), `volume`, `loop`, `fadeInTicks`, `fadeOutTicks`, `styleTags[]`, `loopStartTick`, `durationTicks` |
-| `ScreenSpec` | `title`, `kind` (`splash/title/main_menu/stage_select/hud/pause/game_over/story/ending/custom`), `background`, `music`, `ambience`, `elements[]`, `autoAdvanceTicks`, `nextScreen`, `skipAction`, `fadeInTicks`, `fadeOutTicks`, `drawGameWorld` |
-| `UiElement` | `id`, `kind` (`label/button/image/bar/panel/spacer`), `text`, `texture`, `rect`, `rotation`, `color`, `textColor`, `fontId`, `fontSize`, `zOrder`, `visible`, `action`, `actionTarget`, `visibleFlag`, `name`, `value`, `barColor` |
-| `Story` | `title`, `startScene`, `scenes[]` (`id`, `name`, `backgroundId`, `musicId`, `nodes[]`), `endings[]` |
-| `StoryNode` | `kind` (`line/choice/jump/end/ending/music_change/background_change/effect/wait`), `speakerId`, `expression`, `side`, `text`, `fontId`, `autoAdvanceTicks`, `voiceId`, `backgroundId`, `musicId`, `effectId`, `choices[]`, `targetScene`, `setFlag`, `requireFlag`, `endingId`, `waitTicks` |
-| `EndingSpec` | `id`, `title`, `description`, `condition`, `sceneId`, `screenId`, `musicId`, `backgroundId`, `imageTexture`, `trueEnding`, `sortOrder` |
-| `FontSpec` | `name`, `family`, `file`, `pixelSize`, `weight`, `italic`, `pixelArt`, `lineHeight`, `letterSpacing`, `locales[]`, `usages[]`, `fallbackId` |
-| `BulletShape` | `name`, `kind` (`texture/circle/ellipse/polygon/ring/star/capsule`), `texture`, `color`, `radius`, `outline`, `additive`, `sides`, `innerRadius`, `points[]`, `generatorExpression` |
-| `BulletMotion` | `name`, `kind`, `speedExpression`, `angleExpression`, `accelExpression`, `xExpression`, `yExpression`, `sizeExpression`, `latexSource`, `variables[]` |
-| `LaserSpec` | `name`, `kind`, `width`, `length`, `warmupTicks`, `activeTicks`, `cooldownTicks`, `rotateSpeed`, `lengthSpeed`, `hitboxEnabled`, `grazeEnabled`, `texture`, `color`, `warmupAlpha`, `motionId` |
-| `AdvancedBulletSpec` | `name`, `shapeId`, `motionId`, `aim`, `aimSpread`, `aimLeadTicks`, `count`, `spread`, `speed`, `accel`, `maxSpeed`, `angularVelocity`, `lifetime`, `hitbox`, `grazeRadius`, `splitShapeId`, `splitAtTick`, `splitCount`, `splitSpeed`, `splitSpread` |
-| `SpellCard` | `name`, `owner`, `characterId`, `patternId`, `durationTicks`, `hp`, `bonus`, `timeOut`, `backgroundTexture`, `backgroundTint`, `portraitExpression`, `effectKind`, effect parameters, `startSfx`, `declareVoice`, `bgmStyle` |
-| `GameConfig` | `title`, display fields, audio volumes + `bgmStyles[]`, `keyBindings[]`, gameplay fields, startup entry points |
+| Type                 | Key fields                                                                                                                                                                                                                                                                                  |
+|----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Character`          | `name`, `role`, `sprite`, `focusSprite`, `speed`, `focusSpeed`, `hitbox`, `lives`, `bombs`, `defaultFont`, `nameColor`, `portraits[]` (`id`, `label`, `texture`, `frames[{texture,durationTicks}]`, `loop`, `scale`, `offset`, `anchorX/Y`)                                                 |
+| `Dialogue`           | `name`, `lines[]` (`speaker`, `portrait`, `side`, `text`, `duration`, `fontId`, `voiceId`, `expression`)                                                                                                                                                                                    |
+| `Background`         | `name`, `topColor`, `bottomColor`, `starCount`, `starSpeed`, `starColor`, `layers[]` (`texture`, `scroll`, `repeat`, `alpha`, `tint`, `scale`, `offset`)                                                                                                                                    |
+| `AudioAsset`         | `title`, `path`, `category` (`music/sfx/ambience/voice`), `volume`, `loop`, `fadeInTicks`, `fadeOutTicks`, `styleTags[]`, `loopStartTick`, `durationTicks`                                                                                                                                  |
+| `ScreenSpec`         | `title`, `kind` (`splash/title/main_menu/stage_select/hud/pause/game_over/story/ending/custom`), `background`, `music`, `ambience`, `elements[]`, `autoAdvanceTicks`, `nextScreen`, `skipAction`, `fadeInTicks`, `fadeOutTicks`, `drawGameWorld`                                            |
+| `UiElement`          | `id`, `kind` (`label/button/image/bar/panel/spacer`), `text`, `texture`, `rect`, `rotation`, `color`, `textColor`, `fontId`, `fontSize`, `zOrder`, `visible`, `action`, `actionTarget`, `visibleFlag`, `name`, `value`, `barColor`                                                          |
+| `Story`              | `title`, `startScene`, `scenes[]` (`id`, `name`, `backgroundId`, `musicId`, `nodes[]`), `endings[]`                                                                                                                                                                                         |
+| `StoryNode`          | `kind` (`line/choice/jump/end/ending/music_change/background_change/effect/wait`), `speakerId`, `expression`, `side`, `text`, `fontId`, `autoAdvanceTicks`, `voiceId`, `backgroundId`, `musicId`, `effectId`, `choices[]`, `targetScene`, `setFlag`, `requireFlag`, `endingId`, `waitTicks` |
+| `EndingSpec`         | `id`, `title`, `description`, `condition`, `sceneId`, `screenId`, `musicId`, `backgroundId`, `imageTexture`, `trueEnding`, `sortOrder`                                                                                                                                                      |
+| `FontSpec`           | `name`, `family`, `file`, `pixelSize`, `weight`, `italic`, `pixelArt`, `lineHeight`, `letterSpacing`, `locales[]`, `usages[]`, `fallbackId`                                                                                                                                                 |
+| `BulletShape`        | `name`, `kind` (`texture/circle/ellipse/polygon/ring/star/capsule`), `texture`, `color`, `radius`, `outline`, `additive`, `sides`, `innerRadius`, `points[]`, `generatorExpression`                                                                                                         |
+| `BulletMotion`       | `name`, `kind`, `speedExpression`, `angleExpression`, `accelExpression`, `xExpression`, `yExpression`, `sizeExpression`, `latexSource`, `variables[]`                                                                                                                                       |
+| `LaserSpec`          | `name`, `kind`, `width`, `length`, `warmupTicks`, `activeTicks`, `cooldownTicks`, `rotateSpeed`, `lengthSpeed`, `hitboxEnabled`, `grazeEnabled`, `texture`, `color`, `warmupAlpha`, `motionId`                                                                                              |
+| `AdvancedBulletSpec` | `name`, `shapeId`, `motionId`, `aim`, `aimSpread`, `aimLeadTicks`, `count`, `spread`, `speed`, `accel`, `maxSpeed`, `angularVelocity`, `lifetime`, `hitbox`, `grazeRadius`, `splitShapeId`, `splitAtTick`, `splitCount`, `splitSpeed`, `splitSpread`                                        |
+| `SpellCard`          | `name`, `owner`, `characterId`, `patternId`, `durationTicks`, `hp`, `bonus`, `timeOut`, `backgroundTexture`, `backgroundTint`, `portraitExpression`, `effectKind`, effect parameters, `startSfx`, `declareVoice`, `bgmStyle`                                                                |
+| `GameConfig`         | `title`, display fields, audio volumes + `bgmStyles[]`, `keyBindings[]`, gameplay fields, startup entry points                                                                                                                                                                              |
 
 ## 6. Motion expressions (BulletMotion)
 

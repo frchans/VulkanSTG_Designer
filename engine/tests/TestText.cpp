@@ -36,247 +36,252 @@
 
 using namespace vstg;
 
-namespace {
+namespace
+{
+    // ---- embedded fixture font -------------------------------------------------
 
-// ---- embedded fixture font -------------------------------------------------
-
-const char* const kFixtureFontBase64[] = {
-    "AAEAAAAKAIAAAwAgT1MvMkfNTskAAAEoAAAAYGNtYXBxfUVBAAAClAAAAYpnbHlm9y/xlgAABNgAAAkKaGVhZDFltk4AAACsAAAA"
-    "NmhoZWEHCgN/AAAA5AAAACRobXR4bAIU8AAAAYgAAAEMbG9jYWbVZJkAAAQgAAAAtm1heHAAXAAGAAABCAAAACBuYW1lsiCSygAA"
-    "DeQAAAGtcG9zdKBQe4kAAA+UAAADlgABAAAAAQAAiHrdzl8PPPUAAwPoAAAAAOczOVkAAAAA5zM5WQAy/84DtgLuAAAAAwACAAAA"
-    "AAAAAAEAAAMg/zgAAAPoADIAMgO2AAEAAAAAAAAAAAAAAAAAAAAsAAEAAABaAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwMm"
-    "AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCQcAAAAAABAAAAAAPz8/PwAAACD/DAMg/zgAAAMgAMgA"
-    "AAAAAAAAAAH0ArwAAAAgAAACWAA8ASwAAAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJY"
-    "AGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQC"
-    "WABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkA+gAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAy"
-    "ADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyAAAAAgAAAAMAAAAUAAMA"
-    "AQAAABQABAF2AAAAUABAAAUAEAAhAC4AOQA/AHowAjANMEIwRDBGMEgwVTBXMFkwWzBdMPxOAE4JThZOLU6MTpRPYFbbWX1iEWXl"
-    "Zyx1TIqerACwmLLkt3y5yLwUwKz/DP//AAAAIAAsADAAPwBhMAEwDDBCMEQwRjBIMEowVzBZMFswXTD8TgBOCU4WTi1OjE6UT2BW"
-    "21l9YhFl5WcsdUyKnqwAsJiy5Ld8uci8FMCs/wz//wAAAAD/7P/q/6EAANBLz/fP9s/1z/QAAM/tz+zP68/qz12yK7Iksh6yBrGg"
-    "sZuw0alTprWeH5pRmQuK6XWaVE1Ptk1rSNRGiUQ+P6cBSgABAFAAUgAAAAAAAABQAAAAAAAAAAAAAABIAAAAAAAAAAAAAAAAAAAA"
-    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAoACcAKgAmAFUAVAA9AD4ASAA/AEkAQABKAEEASwBC"
-    "AEwAQwAAAAAADQANABoAJwA0AEEATgBbAGgAdQCCAI8AnACpALYAwwDQAN0A6gD3AQQBEQEeASsBOAFFAVIBXwFsAXkBhgGTAaAB"
-    "rQG6AccB1AHhAe4B+wIIAhUCIgIvAjwCSQJWAmMCcAJ9AooClwKkArECvgLLAtgC5QLyAv8DDAMZAyYDMwNAA00DWgNnA3QDgQOO"
-    "A5sDqAO1A8IDzwPcA+kD9gQDBBAEHQQqBDcERARRBF4EawR4BIUAAAABADwAAAIcArwAAwAAMxEhETwB4AK8/UQAAAEAZAAAAfQC"
-    "WAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAA"
-    "AfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY/agAAAEA"
-    "ZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY/agA"
-    "AAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY"
-    "/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEhEWQB"
-    "kAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEh"
-    "EWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAA"
-    "MxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgA"
-    "AwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0"
-    "AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQA"
-    "AAH0AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAAB"
-    "AGQAAAH0AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2o"
-    "AAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZAC"
-    "WP2oAAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFk"
-    "AZACWP2oAAABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcR"
-    "IREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMA"
-    "ABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLu"
-    "AAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84D"
-    "tgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy"
-    "/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAA"
-    "AQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg"
-    "/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOE"
-    "MgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESER"
-    "MgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAX"
-    "ESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gAD"
-    "AAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC"
-    "7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/O"
-    "A7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEA"
-    "Mv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzg"
-    "AAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDID"
-    "IPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAAAAAAwAlgABAAAAAAABAAwAAAABAAAAAAACAAcADAABAAAAAAADABgAEwAB"
-    "AAAAAAAEABQAKwABAAAAAAAFAAsAPwABAAAAAAAGABMASgADAAEECQABABgAXQADAAEECQACAA4AdQADAAEECQADADAAgwADAAEE"
-    "CQAEACgAswADAAEECQAFABYA2wADAAEECQAGACYA8VZTVEcgRml4dHVyZVJlZ3VsYXJWU1RHIEZpeHR1cmUgUmVndWxhciAxLjBW"
-    "U1RHIEZpeHR1cmUgUmVndWxhclZlcnNpb24gMS4wVlNUR0ZpeHR1cmUtUmVndWxhcgBWAFMAVABHACAARgBpAHgAdAB1AHIAZQBS"
-    "AGUAZwB1AGwAYQByAFYAUwBUAEcAIABGAGkAeAB0AHUAcgBlACAAUgBlAGcAdQBsAGEAcgAgADEALgAwAFYAUwBUAEcAIABGAGkA"
-    "eAB0AHUAcgBlACAAUgBlAGcAdQBsAGEAcgBWAGUAcgBzAGkAbwBuACAAMQAuADAAVgBTAFQARwBGAGkAeAB0AHUAcgBlAC0AUgBl"
-    "AGcAdQBsAGEAcgAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFoAAAADAQIBAwEEAQUBBgEHAQgBCQEKAQsBDAEN"
-    "AQ4BDwEQAREBEgETARQBFQEWARcBGAEZARoBGwEcAR0BHgEfASABIQEiASMBJAElASYBJwEoASkBKgErASwBLQEuAS8BMAExATIB"
-    "MwE0ATUBNgE3ATgBOQE6ATsBPAE9AT4BPwFAAUEBQgFDAUQBRQFGAUcBSAFJAUoBSwFMAU0BTgFPAVABUQFSAVMBVAFVAVYBVwFY"
-    "AVkHdW5pMDA2MQd1bmkwMDYyB3VuaTAwNjMHdW5pMDA2NAd1bmkwMDY1B3VuaTAwNjYHdW5pMDA2Nwd1bmkwMDY4B3VuaTAwNjkH"
-    "dW5pMDA2QQd1bmkwMDZCB3VuaTAwNkMHdW5pMDA2RAd1bmkwMDZFB3VuaTAwNkYHdW5pMDA3MAd1bmkwMDcxB3VuaTAwNzIHdW5p"
-    "MDA3Mwd1bmkwMDc0B3VuaTAwNzUHdW5pMDA3Ngd1bmkwMDc3B3VuaTAwNzgHdW5pMDA3OQd1bmkwMDdBB3VuaTAwMzAHdW5pMDAz"
-    "MQd1bmkwMDMyB3VuaTAwMzMHdW5pMDAzNAd1bmkwMDM1B3VuaTAwMzYHdW5pMDAzNwd1bmkwMDM4B3VuaTAwMzkHdW5pMDAyRQd1"
-    "bmkwMDJDB3VuaTAwMjEHdW5pMDAzRgd1bmkwMDJEB3VuaTRFMDAHdW5pNEU4Qwd1bmk0RTA5B3VuaTU2REIHdW5pNEU5NAd1bmk2"
-    "MjExB3VuaTRGNjAHdW5pNTk3RAd1bmk0RTJEB3VuaTRFMTYHdW5pNzU0Qwd1bmk2NUU1B3VuaTY3MkMHdW5pOEE5RQd1bmkzMDQy"
-    "B3VuaTMwNDQHdW5pMzA0Ngd1bmkzMDQ4B3VuaTMwNEEHdW5pMzA0Qgd1bmkzMDREB3VuaTMwNEYHdW5pMzA1MQd1bmkzMDUzB3Vu"
-    "aTMwNTUHdW5pMzA1Nwd1bmkzMDU5B3VuaTMwNUIHdW5pMzA1RAd1bmkzMDRDB3VuaTMwNEUHdW5pMzA1MAd1bmkzMDUyB3VuaTMw"
-    "NTQHdW5pQUMwMAd1bmlCMDk4B3VuaUIyRTQHdW5pQjc3Qwd1bmlCOUM4B3VuaUJDMTQHdW5pQzBBQwd1bmkzMDAyB3VuaTMwMDEH"
-    "dW5pRkYwQwd1bmkzMDBDB3VuaTMwMEQHdW5pMzBGQwAA"
-};
-
-std::vector<std::uint8_t> decodeBase64(std::string_view encoded) {
-    auto valueOf = [](char character) -> int {
-        if (character >= 'A' && character <= 'Z') return character - 'A';
-        if (character >= 'a' && character <= 'z') return character - 'a' + 26;
-        if (character >= '0' && character <= '9') return character - '0' + 52;
-        if (character == '+') return 62;
-        if (character == '/') return 63;
-        return -1;
+    const char *const kFixtureFontBase64[] = {
+        "AAEAAAAKAIAAAwAgT1MvMkfNTskAAAEoAAAAYGNtYXBxfUVBAAAClAAAAYpnbHlm9y/xlgAABNgAAAkKaGVhZDFltk4AAACsAAAA"
+        "NmhoZWEHCgN/AAAA5AAAACRobXR4bAIU8AAAAYgAAAEMbG9jYWbVZJkAAAQgAAAAtm1heHAAXAAGAAABCAAAACBuYW1lsiCSygAA"
+        "DeQAAAGtcG9zdKBQe4kAAA+UAAADlgABAAAAAQAAiHrdzl8PPPUAAwPoAAAAAOczOVkAAAAA5zM5WQAy/84DtgLuAAAAAwACAAAA"
+        "AAAAAAEAAAMg/zgAAAPoADIAMgO2AAEAAAAAAAAAAAAAAAAAAAAsAAEAAABaAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwMm"
+        "AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCQcAAAAAABAAAAAAPz8/PwAAACD/DAMg/zgAAAMgAMgA"
+        "AAAAAAAAAAH0ArwAAAAgAAACWAA8ASwAAAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJY"
+        "AGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQC"
+        "WABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkAlgAZAJYAGQCWABkA+gAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAy"
+        "ADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyADIAMgAyAAAAAgAAAAMAAAAUAAMA"
+        "AQAAABQABAF2AAAAUABAAAUAEAAhAC4AOQA/AHowAjANMEIwRDBGMEgwVTBXMFkwWzBdMPxOAE4JThZOLU6MTpRPYFbbWX1iEWXl"
+        "Zyx1TIqerACwmLLkt3y5yLwUwKz/DP//AAAAIAAsADAAPwBhMAEwDDBCMEQwRjBIMEowVzBZMFswXTD8TgBOCU4WTi1OjE6UT2BW"
+        "21l9YhFl5WcsdUyKnqwAsJiy5Ld8uci8FMCs/wz//wAAAAD/7P/q/6EAANBLz/fP9s/1z/QAAM/tz+zP68/qz12yK7Iksh6yBrGg"
+        "sZuw0alTprWeH5pRmQuK6XWaVE1Ptk1rSNRGiUQ+P6cBSgABAFAAUgAAAAAAAABQAAAAAAAAAAAAAABIAAAAAAAAAAAAAAAAAAAA"
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAoACcAKgAmAFUAVAA9AD4ASAA/AEkAQABKAEEASwBC"
+        "AEwAQwAAAAAADQANABoAJwA0AEEATgBbAGgAdQCCAI8AnACpALYAwwDQAN0A6gD3AQQBEQEeASsBOAFFAVIBXwFsAXkBhgGTAaAB"
+        "rQG6AccB1AHhAe4B+wIIAhUCIgIvAjwCSQJWAmMCcAJ9AooClwKkArECvgLLAtgC5QLyAv8DDAMZAyYDMwNAA00DWgNnA3QDgQOO"
+        "A5sDqAO1A8IDzwPcA+kD9gQDBBAEHQQqBDcERARRBF4EawR4BIUAAAABADwAAAIcArwAAwAAMxEhETwB4AK8/UQAAAEAZAAAAfQC"
+        "WAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAA"
+        "AfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY/agAAAEA"
+        "ZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY/agA"
+        "AAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY"
+        "/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEhEWQB"
+        "kAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAAMxEh"
+        "EWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgAAwAA"
+        "MxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0AlgA"
+        "AwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQAAAH0"
+        "AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAABAGQA"
+        "AAH0AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2oAAAB"
+        "AGQAAAH0AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZACWP2o"
+        "AAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFkAZAC"
+        "WP2oAAABAGQAAAH0AlgAAwAAMxEhEWQBkAJY/agAAAEAZAAAAfQCWAADAAAzESERZAGQAlj9qAAAAQBkAAAB9AJYAAMAADMRIRFk"
+        "AZACWP2oAAABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcR"
+        "IREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMA"
+        "ABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLu"
+        "AAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84D"
+        "tgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy"
+        "/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAA"
+        "AQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg"
+        "/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESERMgOE"
+        "MgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAXESER"
+        "MgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gADAAAX"
+        "ESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC7gAD"
+        "AAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/OA7YC"
+        "7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEAMv/O"
+        "A7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzgAAEA"
+        "Mv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDIDIPzg"
+        "AAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAQAy/84DtgLuAAMAABcRIREyA4QyAyD84AABADL/zgO2Au4AAwAAFxEhETIDhDID"
+        "IPzgAAEAMv/OA7YC7gADAAAXESERMgOEMgMg/OAAAAAAAAwAlgABAAAAAAABAAwAAAABAAAAAAACAAcADAABAAAAAAADABgAEwAB"
+        "AAAAAAAEABQAKwABAAAAAAAFAAsAPwABAAAAAAAGABMASgADAAEECQABABgAXQADAAEECQACAA4AdQADAAEECQADADAAgwADAAEE"
+        "CQAEACgAswADAAEECQAFABYA2wADAAEECQAGACYA8VZTVEcgRml4dHVyZVJlZ3VsYXJWU1RHIEZpeHR1cmUgUmVndWxhciAxLjBW"
+        "U1RHIEZpeHR1cmUgUmVndWxhclZlcnNpb24gMS4wVlNUR0ZpeHR1cmUtUmVndWxhcgBWAFMAVABHACAARgBpAHgAdAB1AHIAZQBS"
+        "AGUAZwB1AGwAYQByAFYAUwBUAEcAIABGAGkAeAB0AHUAcgBlACAAUgBlAGcAdQBsAGEAcgAgADEALgAwAFYAUwBUAEcAIABGAGkA"
+        "eAB0AHUAcgBlACAAUgBlAGcAdQBsAGEAcgBWAGUAcgBzAGkAbwBuACAAMQAuADAAVgBTAFQARwBGAGkAeAB0AHUAcgBlAC0AUgBl"
+        "AGcAdQBsAGEAcgAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFoAAAADAQIBAwEEAQUBBgEHAQgBCQEKAQsBDAEN"
+        "AQ4BDwEQAREBEgETARQBFQEWARcBGAEZARoBGwEcAR0BHgEfASABIQEiASMBJAElASYBJwEoASkBKgErASwBLQEuAS8BMAExATIB"
+        "MwE0ATUBNgE3ATgBOQE6ATsBPAE9AT4BPwFAAUEBQgFDAUQBRQFGAUcBSAFJAUoBSwFMAU0BTgFPAVABUQFSAVMBVAFVAVYBVwFY"
+        "AVkHdW5pMDA2MQd1bmkwMDYyB3VuaTAwNjMHdW5pMDA2NAd1bmkwMDY1B3VuaTAwNjYHdW5pMDA2Nwd1bmkwMDY4B3VuaTAwNjkH"
+        "dW5pMDA2QQd1bmkwMDZCB3VuaTAwNkMHdW5pMDA2RAd1bmkwMDZFB3VuaTAwNkYHdW5pMDA3MAd1bmkwMDcxB3VuaTAwNzIHdW5p"
+        "MDA3Mwd1bmkwMDc0B3VuaTAwNzUHdW5pMDA3Ngd1bmkwMDc3B3VuaTAwNzgHdW5pMDA3OQd1bmkwMDdBB3VuaTAwMzAHdW5pMDAz"
+        "MQd1bmkwMDMyB3VuaTAwMzMHdW5pMDAzNAd1bmkwMDM1B3VuaTAwMzYHdW5pMDAzNwd1bmkwMDM4B3VuaTAwMzkHdW5pMDAyRQd1"
+        "bmkwMDJDB3VuaTAwMjEHdW5pMDAzRgd1bmkwMDJEB3VuaTRFMDAHdW5pNEU4Qwd1bmk0RTA5B3VuaTU2REIHdW5pNEU5NAd1bmk2"
+        "MjExB3VuaTRGNjAHdW5pNTk3RAd1bmk0RTJEB3VuaTRFMTYHdW5pNzU0Qwd1bmk2NUU1B3VuaTY3MkMHdW5pOEE5RQd1bmkzMDQy"
+        "B3VuaTMwNDQHdW5pMzA0Ngd1bmkzMDQ4B3VuaTMwNEEHdW5pMzA0Qgd1bmkzMDREB3VuaTMwNEYHdW5pMzA1MQd1bmkzMDUzB3Vu"
+        "aTMwNTUHdW5pMzA1Nwd1bmkzMDU5B3VuaTMwNUIHdW5pMzA1RAd1bmkzMDRDB3VuaTMwNEUHdW5pMzA1MAd1bmkzMDUyB3VuaTMw"
+        "NTQHdW5pQUMwMAd1bmlCMDk4B3VuaUIyRTQHdW5pQjc3Qwd1bmlCOUM4B3VuaUJDMTQHdW5pQzBBQwd1bmkzMDAyB3VuaTMwMDEH"
+        "dW5pRkYwQwd1bmkzMDBDB3VuaTMwMEQHdW5pMzBGQwAA"
     };
-    std::vector<std::uint8_t> bytes;
-    bytes.reserve(encoded.size() * 3u / 4u + 3u);
-    std::uint32_t buffer = 0;
-    int bits = 0;
-    for (const char character : encoded) {
-        if (character == '=') {
-            break;
-        }
-        const int value = valueOf(character);
-        if (value < 0) {
-            continue; // whitespace / line breaks between chunks
-        }
-        buffer = (buffer << 6u) | static_cast<std::uint32_t>(value);
-        bits += 6;
-        if (bits >= 8) {
-            bits -= 8;
-            bytes.push_back(static_cast<std::uint8_t>((buffer >> bits) & 0xFFu));
-        }
-    }
-    return bytes;
-}
 
-std::vector<std::uint8_t> fixtureFontBytes() {
-    std::string encoded;
-    for (const char* chunk : kFixtureFontBase64) {
-        encoded += chunk;
-    }
-    return decodeBase64(encoded);
-}
-
-// Writes the embedded font once per process; the temp directory is removed on
-// process exit (tests never depend on the file outliving the run).
-struct FixtureFont {
-    std::filesystem::path directory{};
-    std::filesystem::path file{};
-
-    FixtureFont() {
-        directory = vstgtest::makeTempDir("vstg_font_fixture");
-        file = directory / "vstg_fixture.ttf";
-        const std::vector<std::uint8_t> bytes = fixtureFontBytes();
-        std::ofstream stream(file, std::ios::binary | std::ios::trunc);
-        if (!stream) {
-            throw std::runtime_error("cannot write fixture font to " + file.string());
-        }
-        stream.write(reinterpret_cast<const char*>(bytes.data()),
-                     static_cast<std::streamsize>(bytes.size()));
-        if (!stream) {
-            throw std::runtime_error("cannot write fixture font bytes");
-        }
-    }
-    ~FixtureFont() {
-        std::error_code ignored;
-        std::filesystem::remove_all(directory, ignored);
-    }
-    FixtureFont(const FixtureFont&) = delete;
-    FixtureFont& operator=(const FixtureFont&) = delete;
-};
-
-const std::filesystem::path& fixtureFontPath() {
-    static const FixtureFont fixture;
-    return fixture.file;
-}
-
-// Renderer + font library pair used by every font test. No initialization is
-// performed, so this stays valid on machines without a Vulkan device.
-struct FontContext {
-    gfx::Renderer2D renderer{};
-    gfx::FontLibrary library{renderer};
-};
-
-gfx::GameFont* loadFixtureFont(FontContext& context, int pixelSize = 20) {
-    return context.library.load(fixtureFontPath(), pixelSize);
-}
-
-// ---- system font discovery (best effort) -----------------------------------
-
-std::vector<std::filesystem::path> systemFontCandidates() {
-    std::vector<std::filesystem::path> candidates;
-    const char* environment = std::getenv("VSTG_TEST_FONT");
-    if (environment != nullptr && *environment != '\0') {
-        candidates.emplace_back(environment);
-    }
-#ifdef VSTG_TEST_ASSET_DIR
-    const std::filesystem::path assetFontDir =
-        std::filesystem::path(VSTG_TEST_ASSET_DIR) / "fonts";
-    std::error_code assetError;
-    if (std::filesystem::is_directory(assetFontDir, assetError)) {
-        for (const auto& entry : std::filesystem::directory_iterator(assetFontDir, assetError)) {
-            const auto extension = entry.path().extension().string();
-            if (extension == ".ttf" || extension == ".otf") {
-                candidates.push_back(entry.path());
+    std::vector<std::uint8_t> decodeBase64(std::string_view encoded)
+    {
+        auto valueOf = [](char character) -> int
+        {
+            if (character >= 'A' && character <= 'Z') return character - 'A';
+            if (character >= 'a' && character <= 'z') return character - 'a' + 26;
+            if (character >= '0' && character <= '9') return character - '0' + 52;
+            if (character == '+') return 62;
+            if (character == '/') return 63;
+            return -1;
+        };
+        std::vector<std::uint8_t> bytes;
+        bytes.reserve(encoded.size() * 3u / 4u + 3u);
+        std::uint32_t buffer = 0;
+        int bits = 0;
+        for (const char character: encoded)
+        {
+            if (character == '=') { break; }
+            const int value = valueOf(character);
+            if (value < 0)
+            {
+                continue; // whitespace / line breaks between chunks
+            }
+            buffer = (buffer << 6u) | static_cast<std::uint32_t>(value);
+            bits += 6;
+            if (bits >= 8)
+            {
+                bits -= 8;
+                bytes.push_back(static_cast<std::uint8_t>((buffer >> bits) & 0xFFu));
             }
         }
+        return bytes;
     }
+
+    std::vector<std::uint8_t> fixtureFontBytes()
+    {
+        std::string encoded;
+        for (const char *chunk: kFixtureFontBase64) { encoded += chunk; }
+        return decodeBase64(encoded);
+    }
+
+    // Writes the embedded font once per process; the temp directory is removed on
+    // process exit (tests never depend on the file outliving the run).
+    struct FixtureFont
+    {
+        std::filesystem::path directory{};
+        std::filesystem::path file{};
+
+        FixtureFont()
+        {
+            directory = vstgtest::makeTempDir("vstg_font_fixture");
+            file = directory / "vstg_fixture.ttf";
+            const std::vector<std::uint8_t> bytes = fixtureFontBytes();
+            std::ofstream stream(file, std::ios::binary | std::ios::trunc);
+            if (!stream) { throw std::runtime_error("cannot write fixture font to " + file.string()); }
+            stream.write(reinterpret_cast<const char *>(bytes.data()),
+                         static_cast<std::streamsize>(bytes.size()));
+            if (!stream) { throw std::runtime_error("cannot write fixture font bytes"); }
+        }
+
+        ~FixtureFont()
+        {
+            std::error_code ignored;
+            std::filesystem::remove_all(directory, ignored);
+        }
+
+        FixtureFont(const FixtureFont &) = delete;
+
+        FixtureFont &operator=(const FixtureFont &) = delete;
+    };
+
+    const std::filesystem::path &fixtureFontPath()
+    {
+        static const FixtureFont fixture;
+        return fixture.file;
+    }
+
+    // Renderer + font library pair used by every font test. No initialization is
+    // performed, so this stays valid on machines without a Vulkan device.
+    struct FontContext
+    {
+        gfx::Renderer2D renderer{};
+        gfx::FontLibrary library{renderer};
+    };
+
+    gfx::GameFont *loadFixtureFont(FontContext &context, int pixelSize = 20)
+    {
+        return context.library.load(fixtureFontPath(), pixelSize);
+    }
+
+    // ---- system font discovery (best effort) -----------------------------------
+
+    std::vector<std::filesystem::path> systemFontCandidates()
+    {
+        std::vector<std::filesystem::path> candidates;
+        const char *environment = std::getenv("VSTG_TEST_FONT");
+        if (environment != nullptr && *environment != '\0') { candidates.emplace_back(environment); }
+#ifdef VSTG_TEST_ASSET_DIR
+        const std::filesystem::path assetFontDir =
+                std::filesystem::path(VSTG_TEST_ASSET_DIR) / "fonts";
+        std::error_code assetError;
+        if (std::filesystem::is_directory(assetFontDir, assetError))
+        {
+            for (const auto &entry: std::filesystem::directory_iterator(assetFontDir, assetError))
+            {
+                const auto extension = entry.path().extension().string();
+                if (extension == ".ttf" || extension == ".otf") { candidates.push_back(entry.path()); }
+            }
+        }
 #endif
-    static const char* const known[] = {
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
-        "/System/Library/Fonts/Geneva.ttf",
-        "/System/Library/Fonts/Monaco.ttf",
-        "/System/Library/Fonts/Supplemental/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/TTF/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-    };
-    for (const char* path : known) {
-        std::error_code error;
-        if (std::filesystem::is_regular_file(path, error)) {
-            candidates.emplace_back(path);
+        static const char *const known[] = {
+            "/System/Library/Fonts/Supplemental/Arial.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+            "/System/Library/Fonts/Geneva.ttf",
+            "/System/Library/Fonts/Monaco.ttf",
+            "/System/Library/Fonts/Supplemental/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        };
+        for (const char *path: known)
+        {
+            std::error_code error;
+            if (std::filesystem::is_regular_file(path, error)) { candidates.emplace_back(path); }
         }
+        return candidates;
     }
-    return candidates;
-}
 
-// Returns the first system font from `candidates` that FontLibrary can load,
-// or nullptr when there is none (test then skips instead of failing).
-gfx::GameFont* loadFirstSystemFont(FontContext& context,
-                                   const std::vector<std::filesystem::path>& candidates,
-                                   int pixelSize) {
-    for (const std::filesystem::path& path : candidates) {
-        if (gfx::GameFont* font = context.library.load(path, pixelSize)) {
-            return font;
+    // Returns the first system font from `candidates` that FontLibrary can load,
+    // or nullptr when there is none (test then skips instead of failing).
+    gfx::GameFont *loadFirstSystemFont(FontContext &context,
+                                       const std::vector<std::filesystem::path> &candidates,
+                                       int pixelSize)
+    {
+        for (const std::filesystem::path &path: candidates)
+        {
+            if (gfx::GameFont *font = context.library.load(path, pixelSize)) { return font; }
         }
+        return nullptr;
     }
-    return nullptr;
-}
 
-// A system font that actually contains CJK glyphs, for the multilingual metric
-// checks. Returns nullptr when none is available.
-std::vector<std::filesystem::path> cjkFontCandidates() {
-    static const char* const known[] = {
-        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
-        "/System/Library/Fonts/PingFang.ttc",
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-        "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    };
-    std::vector<std::filesystem::path> candidates;
-    for (const char* path : known) {
-        std::error_code error;
-        if (std::filesystem::is_regular_file(path, error)) {
-            candidates.emplace_back(path);
+    // A system font that actually contains CJK glyphs, for the multilingual metric
+    // checks. Returns nullptr when none is available.
+    std::vector<std::filesystem::path> cjkFontCandidates()
+    {
+        static const char *const known[] = {
+            "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+            "/System/Library/Fonts/PingFang.ttc",
+            "/System/Library/Fonts/Hiragino Sans GB.ttc",
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        };
+        std::vector<std::filesystem::path> candidates;
+        for (const char *path: known)
+        {
+            std::error_code error;
+            if (std::filesystem::is_regular_file(path, error)) { candidates.emplace_back(path); }
         }
+        return candidates;
     }
-    return candidates;
-}
-
 } // namespace
 
 // ===========================================================================
 // UTF-8 codec
 // ===========================================================================
 
-VSTG_TEST(Utf8DecodesAsciiAndMultibyte) {
+VSTG_TEST (Utf8DecodesAsciiAndMultibyte){
     {
         const core::Utf8Codepoint decoded = core::decode("A", 0);
         VSTG_CHECK_TRUE(decoded.valid);
         VSTG_CHECK_EQ(decoded.length, static_cast<std::size_t>(1));
         VSTG_CHECK_EQ(decoded.codepoint, static_cast<std::uint32_t>(0x41u));
+
     }
     {
         // "é" = U+00E9, "中" = U+4E2D, "😀" = U+1F600.
@@ -284,18 +289,21 @@ VSTG_TEST(Utf8DecodesAsciiAndMultibyte) {
         VSTG_CHECK_TRUE(decoded.valid);
         VSTG_CHECK_EQ(decoded.length, static_cast<std::size_t>(2));
         VSTG_CHECK_EQ(decoded.codepoint, static_cast<std::uint32_t>(0x00E9u));
+
     }
     {
         const core::Utf8Codepoint decoded = core::decode("\xE4\xB8\xAD", 0);
         VSTG_CHECK_TRUE(decoded.valid);
         VSTG_CHECK_EQ(decoded.length, static_cast<std::size_t>(3));
         VSTG_CHECK_EQ(decoded.codepoint, static_cast<std::uint32_t>(0x4E2Du));
+
     }
     {
         const core::Utf8Codepoint decoded = core::decode("\xF0\x9F\x98\x80", 0);
         VSTG_CHECK_TRUE(decoded.valid);
         VSTG_CHECK_EQ(decoded.length, static_cast<std::size_t>(4));
         VSTG_CHECK_EQ(decoded.codepoint, static_cast<std::uint32_t>(0x1F600u));
+
     }
     {
         // Offset decoding: the second code point of a mixed string.
@@ -308,34 +316,36 @@ VSTG_TEST(Utf8DecodesAsciiAndMultibyte) {
         VSTG_CHECK_EQ(core::nextCodepoint(text, offset), static_cast<std::uint32_t>(0x1F600u));
         VSTG_CHECK_EQ(offset, text.size());
         VSTG_CHECK_EQ(core::codepointCount(text), static_cast<std::size_t>(3));
+
     }
     {
         // Decoding past the end is a total operation.
         const core::Utf8Codepoint decoded = core::decode("a", 1);
         VSTG_CHECK_TRUE(decoded.atEnd());
         VSTG_CHECK_EQ(decoded.length, static_cast<std::size_t>(0));
+
     }
     {
         const core::Utf8Codepoint decoded = core::decode("a", 99);
         VSTG_CHECK_TRUE(decoded.atEnd());
+
     }
 }
 
-VSTG_TEST(Utf8RejectsMalformedInput) {
+VSTG_TEST (Utf8RejectsMalformedInput)
+{
     // Overlong, surrogate, out-of-range, truncated and stray bytes.
-    static const char* const invalid[] = {
-        "\xC0\x80",            // overlong NUL
-        "\xE0\x80\x80",        // overlong 3-byte
-        "\xED\xA0\x80",        // UTF-16 surrogate U+D800
-        "\xF4\x90\x80\x80",    // U+110000, above the Unicode range
-        "\xF5\x80\x80\x80",    // invalid lead byte
-        "\xE4\xB8",            // truncated 3-byte sequence
-        "\x80",                // stray continuation byte
-        "ok\xFFok",            // invalid byte in the middle
+    static const char *const invalid[] = {
+        "\xC0\x80", // overlong NUL
+        "\xE0\x80\x80", // overlong 3-byte
+        "\xED\xA0\x80", // UTF-16 surrogate U+D800
+        "\xF4\x90\x80\x80", // U+110000, above the Unicode range
+        "\xF5\x80\x80\x80", // invalid lead byte
+        "\xE4\xB8", // truncated 3-byte sequence
+        "\x80", // stray continuation byte
+        "ok\xFFok", // invalid byte in the middle
     };
-    for (const char* text : invalid) {
-        VSTG_CHECK_FALSE(core::isValid(text));
-    }
+    for (const char *text: invalid) { VSTG_CHECK_FALSE(core::isValid(text)); }
     // The decoder reports U+FFFD and consumes exactly one byte per bad byte.
     {
         const core::Utf8Codepoint decoded = core::decode("\xC0\x80", 0);
@@ -352,21 +362,26 @@ VSTG_TEST(Utf8RejectsMalformedInput) {
     VSTG_CHECK_FALSE(core::isValid("\xE4\xB8")); // truncated sequence
 }
 
-VSTG_TEST(Utf8EncodeRoundTripsEveryScalarValue) {
+VSTG_TEST (Utf8EncodeRoundTripsEveryScalarValue)
+{
     char encoded[4]{};
-    for (std::uint32_t codepoint = 1; codepoint <= 0x10FFFFu; ++codepoint) {
-        if (codepoint >= 0xD800u && codepoint <= 0xDFFFu) {
+    for (std::uint32_t codepoint = 1; codepoint <= 0x10FFFFu; ++codepoint)
+    {
+        if (codepoint >= 0xD800u && codepoint <= 0xDFFFu)
+        {
             VSTG_CHECK_EQ(core::encode(codepoint, encoded), static_cast<std::size_t>(0));
             continue;
         }
         const std::size_t length = core::encode(codepoint, encoded);
         VSTG_CHECK_TRUE(length >= 1 && length <= 4);
         const core::Utf8Codepoint decoded = core::decode(std::string_view(encoded, length), 0);
-        if (!decoded.valid) {
+        if (!decoded.valid)
+        {
             VSTG_CHECK_EQ(codepoint, core::kReplacementCharacter); // never happens
             break;
         }
-        if (decoded.codepoint != codepoint || decoded.length != length) {
+        if (decoded.codepoint != codepoint || decoded.length != length)
+        {
             VSTG_CHECK_EQ(decoded.codepoint, codepoint);
             VSTG_CHECK_EQ(decoded.length, length);
             break;
@@ -388,10 +403,12 @@ VSTG_TEST(Utf8EncodeRoundTripsEveryScalarValue) {
     VSTG_CHECK_EQ(core::codepointCount(built), static_cast<std::size_t>(3));
 }
 
-VSTG_TEST(Utf8CodepointRangeIterates) {
+VSTG_TEST (Utf8CodepointRangeIterates)
+{
     std::vector<std::uint32_t> values;
     std::vector<bool> validity;
-    for (const core::Utf8Codepoint& codepoint : core::codepoints("a\xE4\xB8\xAD\xF0\x9F\x98\x80")) {
+    for (const core::Utf8Codepoint &codepoint: core::codepoints("a\xE4\xB8\xAD\xF0\x9F\x98\x80"))
+    {
         values.push_back(codepoint.codepoint);
         validity.push_back(codepoint.valid);
     }
@@ -404,19 +421,16 @@ VSTG_TEST(Utf8CodepointRangeIterates) {
     // Malformed bytes become individual U+FFFD entries.
     std::size_t replacementCount = 0;
     std::size_t iterationCount = 0;
-    for (const core::Utf8Codepoint& codepoint : core::codepoints("a\xFF\x80z")) {
+    for (const core::Utf8Codepoint &codepoint: core::codepoints("a\xFF\x80z"))
+    {
         ++iterationCount;
-        if (!codepoint.valid && codepoint.codepoint == core::kReplacementCharacter) {
-            ++replacementCount;
-        }
+        if (!codepoint.valid && codepoint.codepoint == core::kReplacementCharacter) { ++replacementCount; }
     }
     VSTG_CHECK_EQ(iterationCount, static_cast<std::size_t>(4));
     VSTG_CHECK_EQ(replacementCount, static_cast<std::size_t>(2));
 
     std::size_t emptyCount = 0;
-    for ([[maybe_unused]] const core::Utf8Codepoint& codepoint : core::codepoints("")) {
-        ++emptyCount;
-    }
+    for ([[maybe_unused]] const core::Utf8Codepoint &codepoint: core::codepoints("")) { ++emptyCount; }
     VSTG_CHECK_EQ(emptyCount, static_cast<std::size_t>(0));
 }
 
@@ -424,9 +438,10 @@ VSTG_TEST(Utf8CodepointRangeIterates) {
 // Font metrics / measuring (no GPU required)
 // ===========================================================================
 
-VSTG_TEST(FixtureFontLoadsWithExactMetrics) {
+VSTG_TEST (FixtureFontLoadsWithExactMetrics)
+{
     FontContext context;
-    gfx::GameFont* font = loadFixtureFont(context, 20);
+    gfx::GameFont *font = loadFixtureFont(context, 20);
     VSTG_REQUIRE(font != nullptr);
     VSTG_CHECK_TRUE(font->valid());
     VSTG_CHECK_TRUE(font->error().empty());
@@ -443,19 +458,20 @@ VSTG_TEST(FixtureFontLoadsWithExactMetrics) {
     VSTG_CHECK_TRUE(font->hasGlyph(static_cast<std::uint32_t>(0x4E2Du))); // 中
     VSTG_CHECK_TRUE(font->hasGlyph(static_cast<std::uint32_t>(0x3001u))); // 、
     VSTG_CHECK_TRUE(font->hasGlyph(static_cast<std::uint32_t>(0xAC00u))); // 가
-    VSTG_CHECK_FALSE(font->hasGlyph(static_cast<std::uint32_t>(U'Z')));   // not in the subset
+    VSTG_CHECK_FALSE(font->hasGlyph(static_cast<std::uint32_t>(U'Z'))); // not in the subset
     VSTG_CHECK_FALSE(font->hasGlyph(static_cast<std::uint32_t>(0x0041u))); // 'A'
     VSTG_CHECK_FALSE(font->hasGlyph(static_cast<std::uint32_t>(0)));
 }
 
-VSTG_TEST(FixtureFontMeasureText) {
+VSTG_TEST (FixtureFontMeasureText)
+{
     FontContext context;
-    gfx::GameFont* font = loadFixtureFont(context, 20);
+    gfx::GameFont *font = loadFixtureFont(context, 20);
     VSTG_REQUIRE(font != nullptr);
 
     VSTG_CHECK_NEAR(font->measureText(""), 0.0f, 0.001f);
-    VSTG_CHECK_NEAR(font->measureText("hello"), 60.0f, 0.001f);       // 5 * 12 px
-    VSTG_CHECK_NEAR(font->measureText("hello "), 60.0f, 0.001f);      // trailing spaces trimmed
+    VSTG_CHECK_NEAR(font->measureText("hello"), 60.0f, 0.001f); // 5 * 12 px
+    VSTG_CHECK_NEAR(font->measureText("hello "), 60.0f, 0.001f); // trailing spaces trimmed
     VSTG_CHECK_NEAR(font->measureText("hello world"), 126.0f, 0.001f); // 60 + 6 + 60
     VSTG_CHECK_NEAR(font->measureText("\xE4\xBD\xA0\xE5\xA5\xBD\xE4\xB8\x96\xE7\x95\x8C"), 80.0f,
                     0.001f); // 你好世界: 4 * 20 px
@@ -476,41 +492,52 @@ VSTG_TEST(FixtureFontMeasureText) {
     VSTG_CHECK_TRUE(std::isfinite(font->measureText("a\xFF" "b")));
 }
 
-VSTG_TEST(FixtureFontMeasureTextIsMonotonic) {
+VSTG_TEST (FixtureFontMeasureTextIsMonotonic)
+{
     FontContext context;
-    gfx::GameFont* font = loadFixtureFont(context, 20);
+    gfx::GameFont *font = loadFixtureFont(context, 20);
     VSTG_REQUIRE(font != nullptr);
 
     // Each sample is a prefix-extension of the previous one within its script,
     // so width must never shrink as text grows.
-    const auto checkNonDecreasing = [&](const std::vector<std::string>& samples) {
-        for (std::size_t index = 1; index < samples.size(); ++index) {
+    const auto checkNonDecreasing = [&](const std::vector<std::string> &samples)
+    {
+        for (std::size_t index = 1; index < samples.size(); ++index)
+        {
             const float previous = font->measureText(samples[index - 1]);
             const float current = font->measureText(samples[index]);
             VSTG_CHECK_TRUE(current >= previous - 0.001f);
         }
     };
-    checkNonDecreasing({"a", "ab", "abc", "hello", "hello ", "hello w", "hello wo",
-                        "hello world"});
-    checkNonDecreasing({std::string("\xE4\xBD\xA0"),                 // 你
-                        std::string("\xE4\xBD\xA0\xE5\xA5\xBD"),   // 你好
-                        std::string("\xE4\xBD\xA0\xE5\xA5\xBD\xE4\xB8\x96\xE7\x95\x8C")});
-    checkNonDecreasing({std::string("ab\xE4\xBD\xA0"),
-                        std::string("ab\xE4\xBD\xA0\xE5\xA5\xBD")});
+    checkNonDecreasing({
+        "a", "ab", "abc", "hello", "hello ", "hello w", "hello wo",
+        "hello world"
+    });
+    checkNonDecreasing({
+        std::string("\xE4\xBD\xA0"), // 你
+        std::string("\xE4\xBD\xA0\xE5\xA5\xBD"), // 你好
+        std::string("\xE4\xBD\xA0\xE5\xA5\xBD\xE4\xB8\x96\xE7\x95\x8C")
+    });
+    checkNonDecreasing({
+        std::string("ab\xE4\xBD\xA0"),
+        std::string("ab\xE4\xBD\xA0\xE5\xA5\xBD")
+    });
 
     // Prefixes of one string never shrink either.
     const std::string text = "wrap the text";
     float previous = 0.0f;
-    for (std::size_t length = 0; length <= text.size(); ++length) {
+    for (std::size_t length = 0; length <= text.size(); ++length)
+    {
         const float width = font->measureText(std::string_view(text).substr(0, length));
         VSTG_CHECK_TRUE(width >= previous - 0.001f);
         previous = width;
     }
 }
 
-VSTG_TEST(FixtureFontCountLines) {
+VSTG_TEST (FixtureFontCountLines)
+{
     FontContext context;
-    gfx::GameFont* font = loadFixtureFont(context, 20);
+    gfx::GameFont *font = loadFixtureFont(context, 20);
     VSTG_REQUIRE(font != nullptr);
 
     // maxWidth <= 0 disables automatic wrapping; explicit newlines still split.
@@ -543,9 +570,10 @@ VSTG_TEST(FixtureFontCountLines) {
     VSTG_CHECK_EQ(font->countLines("hello", 1.0f, 5.0f), 5);
 }
 
-VSTG_TEST(FixtureFontKinsokuKeepsPunctuationWithPrevious) {
+VSTG_TEST (FixtureFontKinsokuKeepsPunctuationWithPrevious)
+{
     FontContext context;
-    gfx::GameFont* font = loadFixtureFont(context, 20);
+    gfx::GameFont *font = loadFixtureFont(context, 20);
     VSTG_REQUIRE(font != nullptr);
 
     // "ab。c" at 40 px: "ab" would fill 36 px and leave "。c" on the next line.
@@ -556,19 +584,20 @@ VSTG_TEST(FixtureFontKinsokuKeepsPunctuationWithPrevious) {
     VSTG_CHECK_EQ(font->countLines("\xE4\xBD\xA0\xE5\xA5\xBD\xE3\x80\x82", 1.0f, 45.0f), 2);
 }
 
-VSTG_TEST(FontLibraryCachesAndReportsErrors) {
+VSTG_TEST (FontLibraryCachesAndReportsErrors)
+{
     FontContext context;
-    const std::filesystem::path& fixture = fixtureFontPath();
+    const std::filesystem::path &fixture = fixtureFontPath();
 
-    gfx::GameFont* first = context.library.load(fixture, 20);
+    gfx::GameFont *first = context.library.load(fixture, 20);
     VSTG_REQUIRE(first != nullptr);
-    gfx::GameFont* second = context.library.load(fixture, 20);
+    gfx::GameFont *second = context.library.load(fixture, 20);
     VSTG_CHECK_TRUE(second == first); // cached, same object
     VSTG_CHECK_TRUE(context.library.find(fixture, 20) == first);
     VSTG_CHECK_TRUE(context.library.find(fixture, 21) == nullptr);
     VSTG_CHECK_TRUE(context.library.lastError().empty());
 
-    gfx::GameFont* larger = context.library.load(fixture, 40);
+    gfx::GameFont *larger = context.library.load(fixture, 40);
     VSTG_REQUIRE(larger != nullptr);
     VSTG_CHECK_TRUE(larger != first);
     VSTG_CHECK_NEAR(larger->lineHeight(1.0f), 40.0f, 0.001f);
@@ -601,12 +630,13 @@ VSTG_TEST(FontLibraryCachesAndReportsErrors) {
     // clear() drops the cache.
     context.library.clear();
     VSTG_CHECK_TRUE(context.library.find(fixture, 20) == nullptr);
-    gfx::GameFont* reloaded = context.library.load(fixture, 20);
+    gfx::GameFont *reloaded = context.library.load(fixture, 20);
     VSTG_REQUIRE(reloaded != nullptr);
     VSTG_CHECK_TRUE(reloaded->valid());
 }
 
-VSTG_TEST(GameFontDefaultIsInvalidButSafe) {
+VSTG_TEST (GameFontDefaultIsInvalidButSafe)
+{
     gfx::GameFont font;
     VSTG_CHECK_FALSE(font.valid());
     VSTG_CHECK_FALSE(font.error().empty());
@@ -626,9 +656,10 @@ VSTG_TEST(GameFontDefaultIsInvalidButSafe) {
 // Drawing (needs an active frame; otherwise the calls are safe no-ops)
 // ===========================================================================
 
-VSTG_TEST(FontDrawCallsAreSafe) {
+VSTG_TEST (FontDrawCallsAreSafe)
+{
     FontContext context;
-    gfx::GameFont* font = loadFixtureFont(context, 20);
+    gfx::GameFont *font = loadFixtureFont(context, 20);
     VSTG_REQUIRE(font != nullptr);
     const bool frameActive = context.renderer.frameActive();
 
@@ -655,13 +686,14 @@ VSTG_TEST(FontDrawCallsAreSafe) {
     VSTG_CHECK_NEAR(single.w, 60.0f, 0.001f);
     VSTG_CHECK_NEAR(single.h, 20.0f, 0.001f);
 
-    const gfx::GameFont* const observe = font;
+    const gfx::GameFont *const observe = font;
     const int lines = observe->countLines("hello world", 1.0f, 70.0f);
     const Rect wrapped = observe->drawWrappedText(context.renderer, "hello world",
                                                   Vec2f{0.0f, 0.0f}, 70.0f, Color::White);
     VSTG_CHECK_NEAR(wrapped.h, 20.0f + static_cast<float>(lines - 1) * 20.0f, 0.001f);
     VSTG_CHECK_NEAR(wrapped.w, 60.0f, 0.001f);
-    if (frameActive) {
+    if (frameActive)
+    {
         // Stub renderer harness (active frame): atlas glyphs were uploaded and
         // drawn, so measureText must remain stable afterwards.
         VSTG_CHECK_NEAR(font->measureText("hello world"), 126.0f, 0.001f);
@@ -673,10 +705,12 @@ VSTG_TEST(FontDrawCallsAreSafe) {
 // Optional real system fonts (skip gracefully)
 // ===========================================================================
 
-VSTG_TEST(SystemFontMetricsWhenAvailable) {
+VSTG_TEST (SystemFontMetricsWhenAvailable)
+{
     FontContext context;
-    gfx::GameFont* font = loadFirstSystemFont(context, systemFontCandidates(), 24);
-    if (font == nullptr) {
+    gfx::GameFont *font = loadFirstSystemFont(context, systemFontCandidates(), 24);
+    if (font == nullptr)
+    {
         return; // no font installed: skip, the embedded fixture covers the API
     }
     VSTG_CHECK_TRUE(font->valid());
@@ -693,14 +727,15 @@ VSTG_TEST(SystemFontMetricsWhenAvailable) {
     VSTG_CHECK_NEAR(font->measureText("Hello", 2.0f), hello * 2.0f, 0.5f);
 }
 
-VSTG_TEST(FontRequestRasterizationOptions) {
+VSTG_TEST (FontRequestRasterizationOptions)
+{
     FontContext context;
     gfx::FontRequest request;
     request.file = fixtureFontPath();
     request.pixelSize = 20;
-    request.pixelArt = true;  // thresholded rasterization (verified in the GPU harness)
-    request.hinting = false;  // keep fractional advances instead of pixel snapping
-    gfx::GameFont* font = context.library.load(request);
+    request.pixelArt = true; // thresholded rasterization (verified in the GPU harness)
+    request.hinting = false; // keep fractional advances instead of pixel snapping
+    gfx::GameFont *font = context.library.load(request);
     VSTG_REQUIRE(font != nullptr);
     // The fixture's metrics are integral at 20 px, so both modes agree exactly.
     VSTG_CHECK_TRUE(font->valid());
@@ -712,27 +747,26 @@ VSTG_TEST(FontRequestRasterizationOptions) {
     VSTG_CHECK_TRUE(context.library.load(fixtureFontPath(), 20, false) == font);
 }
 
-VSTG_TEST(SystemOpenTypeFontWhenAvailable) {
+VSTG_TEST (SystemOpenTypeFontWhenAvailable)
+{
     FontContext context;
     // The engine supports OpenType/CFF outlines as well as TrueType.
-    static const char* const candidates[] = {
+    static const char *const candidates[] = {
         "/System/Library/Fonts/Supplemental/STIXGeneral.otf",
         "/System/Library/Fonts/Supplemental/DejaVuSerif.otf",
         "/usr/share/fonts/opentype/stix/STIXGeneral.otf",
         "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc",
     };
-    gfx::GameFont* font = nullptr;
-    for (const char* candidate : candidates) {
+    gfx::GameFont *font = nullptr;
+    for (const char *candidate: candidates)
+    {
         std::error_code error;
-        if (!std::filesystem::is_regular_file(candidate, error)) {
-            continue;
-        }
+        if (!std::filesystem::is_regular_file(candidate, error)) { continue; }
         font = context.library.load(candidate, 24);
-        if (font != nullptr) {
-            break;
-        }
+        if (font != nullptr) { break; }
     }
-    if (font == nullptr) {
+    if (font == nullptr)
+    {
         return; // no OpenType font installed: skip
     }
     VSTG_CHECK_TRUE(font->valid());
@@ -741,19 +775,23 @@ VSTG_TEST(SystemOpenTypeFontWhenAvailable) {
     VSTG_CHECK_TRUE(font->countLines("one two three four", 1.0f, 40.0f) >= 2);
 }
 
-VSTG_TEST(SystemFontCjkMetricsWhenAvailable) {
+VSTG_TEST (SystemFontCjkMetricsWhenAvailable)
+{
     FontContext context;
     const std::vector<std::filesystem::path> candidates = cjkFontCandidates();
-    gfx::GameFont* font = nullptr;
-    for (const std::filesystem::path& path : candidates) {
-        gfx::GameFont* candidate = context.library.load(path, 24);
+    gfx::GameFont *font = nullptr;
+    for (const std::filesystem::path &path: candidates)
+    {
+        gfx::GameFont *candidate = context.library.load(path, 24);
         if (candidate != nullptr && candidate->hasGlyph(static_cast<std::uint32_t>(0x4E2Du)) &&
-            candidate->hasGlyph(static_cast<std::uint32_t>(0xAC00u))) {
+            candidate->hasGlyph(static_cast<std::uint32_t>(0xAC00u)))
+        {
             font = candidate;
             break;
         }
     }
-    if (font == nullptr) {
+    if (font == nullptr)
+    {
         return; // no CJK-capable font installed: skip
     }
     const std::string_view chinese = "\xE4\xBD\xA0\xE5\xA5\xBD\xE4\xB8\x96\xE7\x95\x8C"; // 你好世界

@@ -16,38 +16,46 @@
 
 class QComboBox;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    struct EditorContext;
+    class Project;
+    class PropertyGrid;
 
-struct EditorContext;
-class Project;
-class PropertyGrid;
+    class CharacterInspector final : public QWidget
+    {
+        Q_OBJECT
 
-class CharacterInspector final : public QWidget {
-    Q_OBJECT
+    public:
+        explicit CharacterInspector(EditorContext &context, QWidget *parent = nullptr);
 
-public:
-    explicit CharacterInspector(EditorContext& context, QWidget* parent = nullptr);
-    ~CharacterInspector() override;
+        ~CharacterInspector() override;
 
-    void setProject(Project* project);
-    void setCharacter(const QString& characterId);
-    void refresh();
-    void retranslate();
+        void setProject(Project *project);
 
-signals:
-    void edited();
-    void characterActivated(const QString& characterId);
+        void setCharacter(const QString &characterId);
 
-private:
-    [[nodiscard]] vstg::data::Character* character() const;
-    void rebuild();
+        void refresh();
 
-    EditorContext* context_{nullptr};
-    Project* project_{nullptr};
-    QString characterId_{};
-    QComboBox* characterCombo_{nullptr};
-    PropertyGrid* grid_{nullptr};
-    bool updating_{false};
-};
+        void retranslate();
 
+        signals:
+
+
+        void edited();
+
+        void characterActivated(const QString &characterId);
+
+    private:
+        [[nodiscard]] vstg::data::Character *character() const;
+
+        void rebuild();
+
+        EditorContext *context_{nullptr};
+        Project *project_{nullptr};
+        QString characterId_{};
+        QComboBox *characterCombo_{nullptr};
+        PropertyGrid *grid_{nullptr};
+        bool updating_{false};
+    };
 } // namespace vstg::designer

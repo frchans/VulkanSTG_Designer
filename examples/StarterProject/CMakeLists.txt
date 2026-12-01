@@ -26,84 +26,84 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type (Debug, Release, RelWithDebInfo)" FORCE)
-endif()
+endif ()
 
 # ---- Engine discovery -------------------------------------------------------
 set(VSTG_ENGINE_DIR "" CACHE PATH "VulkanSTG_Engine source tree (the folder with CMakeLists.txt)")
 
-if(NOT VSTG_ENGINE_DIR AND DEFINED ENV{VSTG_ENGINE_DIR} AND NOT "$ENV{VSTG_ENGINE_DIR}" STREQUAL "")
+if (NOT VSTG_ENGINE_DIR AND DEFINED ENV{VSTG_ENGINE_DIR} AND NOT "$ENV{VSTG_ENGINE_DIR}" STREQUAL "")
     file(TO_CMAKE_PATH "$ENV{VSTG_ENGINE_DIR}" VSTG_ENGINE_DIR)
     message(STATUS "starter_project: engine from $VSTG_ENGINE_DIR")
-endif()
+endif ()
 
-if(NOT VSTG_ENGINE_DIR)
+if (NOT VSTG_ENGINE_DIR)
     include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ProjectDefaults.cmake" OPTIONAL)
-    if(DEFINED VSTG_PROJECT_ENGINE_DIR AND NOT "${VSTG_PROJECT_ENGINE_DIR}" STREQUAL "")
-        if(NOT IS_ABSOLUTE "${VSTG_PROJECT_ENGINE_DIR}")
+    if (DEFINED VSTG_PROJECT_ENGINE_DIR AND NOT "${VSTG_PROJECT_ENGINE_DIR}" STREQUAL "")
+        if (NOT IS_ABSOLUTE "${VSTG_PROJECT_ENGINE_DIR}")
             set(VSTG_PROJECT_ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/${VSTG_PROJECT_ENGINE_DIR}")
-        endif()
+        endif ()
         set(VSTG_ENGINE_DIR "${VSTG_PROJECT_ENGINE_DIR}")
         message(STATUS "starter_project: engine from recorded project default: ${VSTG_ENGINE_DIR}")
-    endif()
-endif()
+    endif ()
+endif ()
 
-if(NOT VSTG_ENGINE_DIR AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/vendor/VulkanSTG_Engine/CMakeLists.txt")
+if (NOT VSTG_ENGINE_DIR AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/vendor/VulkanSTG_Engine/CMakeLists.txt")
     set(VSTG_ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/vendor/VulkanSTG_Engine")
     message(STATUS "starter_project: using vendored engine: ${VSTG_ENGINE_DIR}")
-endif()
+endif ()
 
-if(NOT VSTG_ENGINE_DIR OR NOT EXISTS "${VSTG_ENGINE_DIR}/CMakeLists.txt")
+if (NOT VSTG_ENGINE_DIR OR NOT EXISTS "${VSTG_ENGINE_DIR}/CMakeLists.txt")
     message(FATAL_ERROR
-        "starter_project: VulkanSTG_Engine not found.\n"
-        "Provide the engine source tree in one of these ways:\n"
-        "  * cmake ... -DVSTG_ENGINE_DIR=/path/to/VulkanSTG_Engine\n"
-        "  * set the VSTG_ENGINE_DIR environment variable\n"
-        "  * regenerate this project with the vendored engine enabled\n"
-        "(the engine is the folder that contains CMakeLists.txt and include/vstg).")
-endif()
+            "starter_project: VulkanSTG_Engine not found.\n"
+            "Provide the engine source tree in one of these ways:\n"
+            "  * cmake ... -DVSTG_ENGINE_DIR=/path/to/VulkanSTG_Engine\n"
+            "  * set the VSTG_ENGINE_DIR environment variable\n"
+            "  * regenerate this project with the vendored engine enabled\n"
+            "(the engine is the folder that contains CMakeLists.txt and include/vstg).")
+endif ()
 get_filename_component(VSTG_ENGINE_DIR "${VSTG_ENGINE_DIR}" ABSOLUTE)
 
 # Options the engine inherits when it is added as a subproject.  Do not build
 # the engine test suite / demo / install rules inside a game build.
-if(NOT DEFINED VSTG_BUILD_TESTS)
+if (NOT DEFINED VSTG_BUILD_TESTS)
     set(VSTG_BUILD_TESTS OFF CACHE BOOL "Build the engine test suite")
-endif()
-if(NOT DEFINED VSTG_BUILD_EXAMPLES)
+endif ()
+if (NOT DEFINED VSTG_BUILD_EXAMPLES)
     set(VSTG_BUILD_EXAMPLES OFF CACHE BOOL "Build the engine demo game")
-endif()
-if(NOT DEFINED VSTG_BUILD_INSTALL)
+endif ()
+if (NOT DEFINED VSTG_BUILD_INSTALL)
     set(VSTG_INSTALL OFF CACHE BOOL "Generate engine install rules")
-endif()
+endif ()
 
 add_subdirectory("${VSTG_ENGINE_DIR}" "${CMAKE_BINARY_DIR}/vstg_engine")
 
-if(NOT TARGET vstg_engine)
+if (NOT TARGET vstg_engine)
     message(FATAL_ERROR "starter_project: the engine at ${VSTG_ENGINE_DIR} did not define the vstg_engine target")
-endif()
+endif ()
 
 # ---- Game executable --------------------------------------------------------
 add_executable(starter_project
-    Source/main.cpp
-    Source/GameApp.cpp)
+        Source/main.cpp
+        Source/GameApp.cpp)
 
 target_include_directories(starter_project PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
 target_link_libraries(starter_project PRIVATE vstg_engine)
 target_compile_definitions(starter_project PRIVATE
-    "VSTG_GAME_CONTENT_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/Content\""
-    "VSTG_GAME_PROJECT_FILE=\"${CMAKE_CURRENT_SOURCE_DIR}/project.vstg.json\"")
+        "VSTG_GAME_CONTENT_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/Content\""
+        "VSTG_GAME_PROJECT_FILE=\"${CMAKE_CURRENT_SOURCE_DIR}/project.vstg.json\"")
 
-if(MSVC)
+if (MSVC)
     target_compile_options(starter_project PRIVATE /W4 /permissive-)
     target_compile_definitions(starter_project PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
-else()
+else ()
     target_compile_options(starter_project PRIVATE -Wall -Wextra -Wpedantic)
-endif()
+endif ()
 
 set_target_properties(starter_project PROPERTIES
-    OUTPUT_NAME "starter_project"
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+        OUTPUT_NAME "starter_project"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 message(STATUS "starter_project: content root ${CMAKE_CURRENT_SOURCE_DIR}/Content")
 message(STATUS "starter_project: engine ${VSTG_ENGINE_DIR}")

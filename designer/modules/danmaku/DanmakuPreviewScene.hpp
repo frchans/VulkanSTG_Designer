@@ -20,64 +20,80 @@
 #include "framework/canvas/PreviewScene.hpp"
 #include "vstg/preview/Previews.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class DanmakuModule;
 
-class DanmakuModule;
+    class DanmakuPreviewScene final : public PreviewScene
+    {
+    public:
+        explicit DanmakuPreviewScene(DanmakuModule *module);
 
-class DanmakuPreviewScene final : public PreviewScene {
-public:
-    explicit DanmakuPreviewScene(DanmakuModule* module);
+        [[nodiscard]] QString previewName() const override;
 
-    [[nodiscard]] QString previewName() const override;
-    [[nodiscard]] QSize logicalSize() const override;
-    [[nodiscard]] bool usesTimeline() const override { return true; }
-    [[nodiscard]] int timelineLength() const override;
+        [[nodiscard]] QSize logicalSize() const override;
 
-    void onAttached(PreviewServices& services) override;
-    void onDetached() override;
-    void onProjectReloaded() override;
+        [[nodiscard]] bool usesTimeline() const override { return true; }
 
-    void seek(int tick) override;
-    void advance(int tick) override;
-    void draw(vstg::gfx::Renderer2D& renderer, const PreviewServices& services,
-              double interpolation) override;
-    [[nodiscard]] QString statusLine(int tick) const override;
+        [[nodiscard]] int timelineLength() const override;
 
-    // ---- direct canvas manipulation (UPGRADE_SPEC §1) ----------------------
-    [[nodiscard]] bool wantsPointerInput() const override { return true; }
-    [[nodiscard]] QString pointerHint() const override;
-    void onPointerPress(const PreviewPointerEvent& event) override;
-    void onPointerMove(const PreviewPointerEvent& event) override;
-    void onPointerRelease(const PreviewPointerEvent& event) override;
-    void onPointerDoubleClick(const PreviewPointerEvent& event) override;
+        void onAttached(PreviewServices &services) override;
 
-    void refresh();
-    void invalidate();
+        void onDetached() override;
 
-    [[nodiscard]] bool valid() const { return valid_; }
-    [[nodiscard]] QString lastError() const { return lastError_; }
-    [[nodiscard]] bool targetEnabled() const { return targetEnabled_; }
-    [[nodiscard]] vstg::Vec2f targetPosition() const { return target_; }
-    [[nodiscard]] bool targetInitialized() const { return targetInitialized_; }
+        void onProjectReloaded() override;
 
-private:
-    void rebuild();
-    void applyTarget();
-    [[nodiscard]] QString trText(const char* key, const char* fallback) const;
+        void seek(int tick) override;
 
-    DanmakuModule* module_{nullptr};
-    PreviewServices services_{};
-    vstg::preview::BulletPreview preview_{};
-    vstg::preview::PreviewOptions options_{};
-    bool valid_{false};
-    QString lastError_{};
-    int lengthTicks_{3600};
+        void advance(int tick) override;
 
-    // Sandbox aim-target state (never persisted in the document).
-    bool targetInitialized_{false};
-    bool targetEnabled_{true};
-    bool dragging_{false};
-    vstg::Vec2f target_{480.0f, 590.0f};
-};
+        void draw(vstg::gfx::Renderer2D &renderer, const PreviewServices &services,
+                  double interpolation) override;
 
+        [[nodiscard]] QString statusLine(int tick) const override;
+
+        // ---- direct canvas manipulation (UPGRADE_SPEC §1) ----------------------
+        [[nodiscard]] bool wantsPointerInput() const override { return true; }
+
+        [[nodiscard]] QString pointerHint() const override;
+
+        void onPointerPress(const PreviewPointerEvent &event) override;
+
+        void onPointerMove(const PreviewPointerEvent &event) override;
+
+        void onPointerRelease(const PreviewPointerEvent &event) override;
+
+        void onPointerDoubleClick(const PreviewPointerEvent &event) override;
+
+        void refresh();
+
+        void invalidate();
+
+        [[nodiscard]] bool valid() const { return valid_; }
+        [[nodiscard]] QString lastError() const { return lastError_; }
+        [[nodiscard]] bool targetEnabled() const { return targetEnabled_; }
+        [[nodiscard]] vstg::Vec2f targetPosition() const { return target_; }
+        [[nodiscard]] bool targetInitialized() const { return targetInitialized_; }
+
+    private:
+        void rebuild();
+
+        void applyTarget();
+
+        [[nodiscard]] QString trText(const char *key, const char *fallback) const;
+
+        DanmakuModule *module_{nullptr};
+        PreviewServices services_{};
+        vstg::preview::BulletPreview preview_{};
+        vstg::preview::PreviewOptions options_{};
+        bool valid_{false};
+        QString lastError_{};
+        int lengthTicks_{3600};
+
+        // Sandbox aim-target state (never persisted in the document).
+        bool targetInitialized_{false};
+        bool targetEnabled_{true};
+        bool dragging_{false};
+        vstg::Vec2f target_{480.0f, 590.0f};
+    };
 } // namespace vstg::designer

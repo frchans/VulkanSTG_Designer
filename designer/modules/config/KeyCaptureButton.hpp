@@ -16,38 +16,45 @@
 #include <QPushButton>
 #include <QString>
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class LanguageManager;
 
-class LanguageManager;
+    class KeyCaptureButton final : public QPushButton
+    {
+        Q_OBJECT
 
-class KeyCaptureButton final : public QPushButton {
-    Q_OBJECT
+    public:
+        explicit KeyCaptureButton(const LanguageManager *i18n, QWidget *parent = nullptr);
 
-public:
-    explicit KeyCaptureButton(const LanguageManager* i18n, QWidget* parent = nullptr);
+        void setCode(int code);
 
-    void setCode(int code);
-    [[nodiscard]] int code() const { return code_; }
+        [[nodiscard]] int code() const { return code_; }
 
-    // Display name of a platform-independent key code ("W", "Esc", "Shift", ...).
-    [[nodiscard]] static QString codeLabel(int code);
+        // Display name of a platform-independent key code ("W", "Esc", "Shift", ...).
+        [[nodiscard]] static QString codeLabel(int code);
 
-signals:
-    void codeCaptured(int code);
+        signals:
 
-protected:
-    void keyPressEvent(QKeyEvent* event) override;
-    void mousePressEvent(QMouseEvent* event) override;
-    void focusOutEvent(QFocusEvent* event) override;
 
-private:
-    void beginCapture();
-    void endCapture();
-    void refreshText();
+        void codeCaptured(int code);
 
-    const LanguageManager* i18n_{nullptr};
-    int code_{0};
-    bool capturing_{false};
-};
+    protected:
+        void keyPressEvent(QKeyEvent *event) override;
 
+        void mousePressEvent(QMouseEvent *event) override;
+
+        void focusOutEvent(QFocusEvent *event) override;
+
+    private:
+        void beginCapture();
+
+        void endCapture();
+
+        void refreshText();
+
+        const LanguageManager *i18n_{nullptr};
+        int code_{0};
+        bool capturing_{false};
+    };
 } // namespace vstg::designer

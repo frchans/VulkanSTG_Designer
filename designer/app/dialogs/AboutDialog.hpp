@@ -21,54 +21,64 @@
 
 class QLabel;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class CanvasManager;
+    class EditorSettings;
+    class LanguageManager;
 
-class CanvasManager;
-class EditorSettings;
-class LanguageManager;
+    namespace dialogs
+    {
+        class TranslationBinder;
+    }
 
-namespace dialogs {
-class TranslationBinder;
-}
+    class AboutDialog final : public QDialog
+    {
+        Q_OBJECT
 
-class AboutDialog final : public QDialog {
-    Q_OBJECT
+    public:
+        explicit AboutDialog(CanvasManager *canvas, QWidget *parent = nullptr,
+                             LanguageManager *i18n = nullptr, EditorSettings *settings = nullptr);
 
-public:
-    explicit AboutDialog(CanvasManager* canvas, QWidget* parent = nullptr,
-                         LanguageManager* i18n = nullptr, EditorSettings* settings = nullptr);
-    ~AboutDialog() override;
+        ~AboutDialog() override;
 
-private:
-    void buildUi();
-    void retranslateUi();
-    void refreshValues();
+    private:
+        void buildUi();
 
-    [[nodiscard]] QString designerVersionText() const;
-    [[nodiscard]] QString engineVersionText() const;
-    [[nodiscard]] QString toolchainVersionText() const;
-    [[nodiscard]] QString qtVersionText() const;
-    [[nodiscard]] QString platformText() const;
-    [[nodiscard]] QString vulkanStatusText() const;
-    [[nodiscard]] QString rendererDeviceText() const;
+        void retranslateUi();
 
-    CanvasManager* canvas_{nullptr};
-    LanguageManager* i18n_{nullptr};
-    std::unique_ptr<LanguageManager> ownedI18n_;
-    EditorSettings* settings_{nullptr};
-    std::unique_ptr<dialogs::TranslationBinder> binder_;
+        void refreshValues();
 
-    QLabel* titleLabel_{nullptr};
-    QLabel* subtitleLabel_{nullptr};
-    QLabel* designerVersionValue_{nullptr};
-    QLabel* engineVersionValue_{nullptr};
-    QLabel* toolchainVersionValue_{nullptr};
-    QLabel* qtVersionValue_{nullptr};
-    QLabel* platformValue_{nullptr};
-    QLabel* vulkanValue_{nullptr};
-    QLabel* rendererValue_{nullptr};
-    QLabel* licenseLabel_{nullptr};
-    QLabel* creditsLabel_{nullptr};
-};
+        [[nodiscard]] QString designerVersionText() const;
 
+        [[nodiscard]] QString engineVersionText() const;
+
+        [[nodiscard]] QString toolchainVersionText() const;
+
+        [[nodiscard]] QString qtVersionText() const;
+
+        [[nodiscard]] QString platformText() const;
+
+        [[nodiscard]] QString vulkanStatusText() const;
+
+        [[nodiscard]] QString rendererDeviceText() const;
+
+        CanvasManager *canvas_{nullptr};
+        LanguageManager *i18n_{nullptr};
+        std::unique_ptr<LanguageManager> ownedI18n_;
+        EditorSettings *settings_{nullptr};
+        std::unique_ptr<dialogs::TranslationBinder> binder_;
+
+        QLabel *titleLabel_{nullptr};
+        QLabel *subtitleLabel_{nullptr};
+        QLabel *designerVersionValue_{nullptr};
+        QLabel *engineVersionValue_{nullptr};
+        QLabel *toolchainVersionValue_{nullptr};
+        QLabel *qtVersionValue_{nullptr};
+        QLabel *platformValue_{nullptr};
+        QLabel *vulkanValue_{nullptr};
+        QLabel *rendererValue_{nullptr};
+        QLabel *licenseLabel_{nullptr};
+        QLabel *creditsLabel_{nullptr};
+    };
 } // namespace vstg::designer

@@ -24,53 +24,60 @@
 #include <QString>
 #include <QStringList>
 
-namespace {
+namespace
+{
+    using vstg::designer::EditorSettings;
 
-using vstg::designer::EditorSettings;
+    QString settingsFilePath() { return EditorSettings::settingsFilePath(); }
 
-QString settingsFilePath() { return EditorSettings::settingsFilePath(); }
+    bool settingsAreIsolated() { return settingsFilePath().contains(QStringLiteral("qttest")); }
 
-bool settingsAreIsolated() { return settingsFilePath().contains(QStringLiteral("qttest")); }
+    void removeSettingsFile() { QFile::remove(settingsFilePath()); }
 
-void removeSettingsFile() { QFile::remove(settingsFilePath()); }
+    // Removes any settings file before and after the test so tests stay independent
+    // and the test-mode config directory is left clean.
+    struct SettingsFileGuard
+    {
+        SettingsFileGuard() { removeSettingsFile(); }
+        ~SettingsFileGuard() { removeSettingsFile(); }
 
-// Removes any settings file before and after the test so tests stay independent
-// and the test-mode config directory is left clean.
-struct SettingsFileGuard {
-    SettingsFileGuard() { removeSettingsFile(); }
-    ~SettingsFileGuard() { removeSettingsFile(); }
-    SettingsFileGuard(const SettingsFileGuard&) = delete;
-    SettingsFileGuard& operator=(const SettingsFileGuard&) = delete;
-};
+        SettingsFileGuard(const SettingsFileGuard &) = delete;
 
-bool writeSettingsFile(const QByteArray& contents) {
-    const QString path = settingsFilePath();
-    if (!QDir().mkpath(QFileInfo(path).absolutePath())) return false;
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
-    const qint64 written = file.write(contents);
-    file.close();
-    return written == static_cast<qint64>(contents.size());
-}
+        SettingsFileGuard &operator=(const SettingsFileGuard &) = delete;
+    };
 
-QJsonObject readSettingsFile() {
-    QFile file(settingsFilePath());
-    if (!file.open(QIODevice::ReadOnly)) return QJsonObject();
-    const QJsonDocument document = QJsonDocument::fromJson(file.readAll());
-    return document.object();
-}
-
-QStringList makeRecentPaths(int count) {
-    QStringList paths;
-    for (int index = 0; index < count; ++index) {
-        paths.append(QStringLiteral("/projects/project_%1.vstg.json").arg(index));
+    bool writeSettingsFile(const QByteArray &contents)
+    {
+        const QString path = settingsFilePath();
+        if (!QDir().mkpath(QFileInfo(path).absolutePath())) return false;
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+        const qint64 written = file.write(contents);
+        file.close();
+        return written == static_cast<qint64>(contents.size());
     }
-    return paths;
-}
 
+    QJsonObject readSettingsFile()
+    {
+        QFile file(settingsFilePath());
+        if (!file.open(QIODevice::ReadOnly)) return QJsonObject();
+        const QJsonDocument document = QJsonDocument::fromJson(file.readAll());
+        return document.object();
+    }
+
+    QStringList makeRecentPaths(int count)
+    {
+        QStringList paths;
+        for (int index = 0; index < count; ++index)
+        {
+            paths.append(QStringLiteral("/projects/project_%1.vstg.json").arg(index));
+        }
+        return paths;
+    }
 } // namespace
 
-TEST(settings_defaults_without_file) {
+TEST (settings_defaults_without_file)
+{
     SettingsFileGuard guard;
     CHECK(settingsAreIsolated());
 
@@ -107,7 +114,8 @@ TEST(settings_defaults_without_file) {
     EXPECT_TRUE(settings.recentProjects().isEmpty());
 }
 
-TEST(settings_setters_and_getters) {
+TEST (settings_setters_and_getters)
+{
     EditorSettings settings;
 
     settings.setLanguage(QStringLiteral("ja"));
@@ -144,18 +152,17 @@ TEST(settings_setters_and_getters) {
     EXPECT_EQ(settings.engineSourceDir(), QStringLiteral("/opt/vulkanstg/engine"));
 }
 
-TEST(settings_recent_projects_dedupe_and_cap) {
+TEST (settings_recent_projects_dedupe_and_cap)
+{
     EditorSettings settings;
     const QStringList paths = makeRecentPaths(13);
 
-    for (const QString& path : paths) {
-        settings.addRecentProject(path);
-    }
+    for (const QString &path: paths) { settings.addRecentProject(path); }
     QStringList recent = settings.recentProjects();
     // addRecentProject prepends and caps the list at 12 entries.
     EXPECT_EQ(static_cast<int>(recent.size()), 12);
     EXPECT_EQ(recent.first(), paths.last());
-    EXPECT_EQ(recent.last(), paths.at(1));  // project_0 fell off the end
+    EXPECT_EQ(recent.last(), paths.at(1)); // project_0 fell off the end
     EXPECT_FALSE(recent.contains(paths.at(0)));
 
     // Re-adding an existing path moves it to the front without duplicating it.
@@ -184,7 +191,8 @@ TEST(settings_recent_projects_dedupe_and_cap) {
     EXPECT_EQ(settings.lastProject(), QStringLiteral("/projects/last.vstg.json"));
 }
 
-TEST(settings_module_state_and_shortcut_overrides) {
+TEST (settings_module_state_and_shortcut_overrides)
+{
     EditorSettings settings;
 
     EXPECT_TRUE(settings.moduleState(QStringLiteral("stage")).isEmpty());
@@ -210,7 +218,8 @@ TEST(settings_module_state_and_shortcut_overrides) {
     EXPECT_EQ(static_cast<int>(settings.shortcutOverrides().size()), 2);
 }
 
-TEST(settings_changed_signal_emitted_by_setters) {
+TEST (settings_changed_signal_emitted_by_setters)
+{
     EditorSettings settings;
     int changes = 0;
     QObject::connect(&settings, &EditorSettings::changed, [&changes]() { ++changes; });
@@ -233,7 +242,8 @@ TEST(settings_changed_signal_emitted_by_setters) {
     EXPECT_TRUE(changes > beforeRecent);
 }
 
-TEST(settings_save_and_load_round_trip) {
+TEST (settings_save_and_load_round_trip)
+{
     SettingsFileGuard guard;
     CHECK(settingsAreIsolated());
 
@@ -268,14 +278,14 @@ TEST(settings_save_and_load_round_trip) {
     CHECK(root.contains(QStringLiteral("designer")));
     const QJsonObject designer = root.value(QStringLiteral("designer")).toObject();
     EXPECT_EQ(designer.value(QStringLiteral("general"))
-                  .toObject()
-                  .value(QStringLiteral("language"))
-                  .toString(),
+              .toObject()
+              .value(QStringLiteral("language"))
+              .toString(),
               QStringLiteral("zh-TW"));
     EXPECT_EQ(designer.value(QStringLiteral("build"))
-                  .toObject()
-                  .value(QStringLiteral("preset"))
-                  .toString(),
+              .toObject()
+              .value(QStringLiteral("preset"))
+              .toString(),
               QStringLiteral("Debug"));
 
     EditorSettings loaded;
@@ -285,8 +295,10 @@ TEST(settings_save_and_load_round_trip) {
     EXPECT_FALSE(loaded.showWelcomeOnStartup());
     EXPECT_FALSE(loaded.openLastProject());
     EXPECT_EQ(loaded.recentProjects(),
-              (QStringList{QStringLiteral("/projects/two.vstg.json"),
-                           QStringLiteral("/projects/one.vstg.json")}));
+              (QStringList{
+                  QStringLiteral("/projects/two.vstg.json"),
+                  QStringLiteral("/projects/one.vstg.json")
+              }));
     EXPECT_EQ(loaded.lastProject(), QStringLiteral("/projects/two.vstg.json"));
     EXPECT_TRUE(loaded.canvasGrid());
     EXPECT_TRUE(loaded.canvasSafeArea());
@@ -303,14 +315,15 @@ TEST(settings_save_and_load_round_trip) {
     EXPECT_EQ(loaded.moduleState(QStringLiteral("stage")), moduleState);
 }
 
-TEST(settings_load_merges_defaults) {
+TEST (settings_load_merges_defaults)
+{
     SettingsFileGuard guard;
     CHECK(settingsAreIsolated());
 
     // A partial file only overrides the keys it mentions; every other preference
     // falls back to the built-in default.
     const QByteArray partial =
-        R"({"designer":{"general":{"language":"ja"},"canvas":{"grid":true}}})";
+            R"({"designer":{"general":{"language":"ja"},"canvas":{"grid":true}}})";
     CHECK(writeSettingsFile(partial));
 
     EditorSettings settings;
@@ -326,7 +339,7 @@ TEST(settings_load_merges_defaults) {
     // Unknown groups/keys are preserved so forward-compatible settings survive a
     // downgrade round-trip.
     const QByteArray extra =
-        R"({"designer":{"general":{"language":"ko"},"future":{"flag":true}}})";
+            R"({"designer":{"general":{"language":"ko"},"future":{"flag":true}}})";
     CHECK(writeSettingsFile(extra));
     EditorSettings second;
     second.load();
@@ -334,17 +347,18 @@ TEST(settings_load_merges_defaults) {
     second.save();
     const QJsonObject written = readSettingsFile();
     EXPECT_TRUE(written.value(QStringLiteral("designer"))
-                    .toObject()
-                    .contains(QStringLiteral("future")));
+        .toObject()
+        .contains(QStringLiteral("future")));
     EXPECT_TRUE(written.value(QStringLiteral("designer"))
-                    .toObject()
-                    .value(QStringLiteral("future"))
-                    .toObject()
-                    .value(QStringLiteral("flag"))
-                    .toBool());
+        .toObject()
+        .value(QStringLiteral("future"))
+        .toObject()
+        .value(QStringLiteral("flag"))
+        .toBool());
 }
 
-TEST(settings_load_ignores_invalid_json) {
+TEST (settings_load_ignores_invalid_json)
+{
     SettingsFileGuard guard;
     CHECK(settingsAreIsolated());
 
@@ -362,7 +376,8 @@ TEST(settings_load_ignores_invalid_json) {
     EXPECT_EQ(arrayRoot.canvasLogicalWidth(), 960);
 }
 
-TEST(settings_save_skips_clean_settings) {
+TEST (settings_save_skips_clean_settings)
+{
     SettingsFileGuard guard;
     CHECK(settingsAreIsolated());
 
@@ -385,7 +400,8 @@ TEST(settings_save_skips_clean_settings) {
     EXPECT_EQ(QFileInfo(settingsFilePath()).lastModified(), modified);
 }
 
-TEST(settings_restore_defaults) {
+TEST (settings_restore_defaults)
+{
     SettingsFileGuard guard;
     CHECK(settingsAreIsolated());
 
@@ -414,8 +430,10 @@ TEST(settings_restore_defaults) {
     // must survive a "restore defaults".
     EXPECT_EQ(settings.language(), QStringLiteral("zh-TW"));
     EXPECT_EQ(settings.recentProjects(),
-              (QStringList{QStringLiteral("/projects/b.vstg.json"),
-                           QStringLiteral("/projects/a.vstg.json")}));
+              (QStringList{
+                  QStringLiteral("/projects/b.vstg.json"),
+                  QStringLiteral("/projects/a.vstg.json")
+              }));
 
     // Everything else returns to the documented defaults.
     EXPECT_EQ(settings.theme(), QStringLiteral("dark"));

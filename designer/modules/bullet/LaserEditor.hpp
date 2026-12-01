@@ -17,64 +17,71 @@
 
 #include "vstg/data/Types.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class PropertyGrid;
+    class ThemeManager;
 
-class PropertyGrid;
-class ThemeManager;
+    namespace bullet
+    {
+        struct BulletEditorHost;
+        class BulletUi;
 
-namespace bullet {
+        // Small lifecycle bar: warmup (dim) / active (bright) / cooldown (dim) scaled by
+        // their tick counts so an author sees the laser's timing at a glance.
+        class LaserLifecycleStrip : public QWidget
+        {
+            Q_OBJECT
 
-struct BulletEditorHost;
-class BulletUi;
+        public:
+            explicit LaserLifecycleStrip(QWidget *parent = nullptr);
 
-// Small lifecycle bar: warmup (dim) / active (bright) / cooldown (dim) scaled by
-// their tick counts so an author sees the laser's timing at a glance.
-class LaserLifecycleStrip : public QWidget {
-    Q_OBJECT
+            ~LaserLifecycleStrip() override;
 
-public:
-    explicit LaserLifecycleStrip(QWidget* parent = nullptr);
-    ~LaserLifecycleStrip() override;
+            void setTicks(int warmupTicks, int activeTicks, int cooldownTicks);
 
-    void setTicks(int warmupTicks, int activeTicks, int cooldownTicks);
-    void setTheme(ThemeManager* theme);
+            void setTheme(ThemeManager *theme);
 
-    [[nodiscard]] QSize sizeHint() const override;
+            [[nodiscard]] QSize sizeHint() const override;
 
-protected:
-    void paintEvent(QPaintEvent* event) override;
+        protected:
+            void paintEvent(QPaintEvent *event) override;
 
-private:
-    ThemeManager* theme_{nullptr};
-    int warmupTicks_{30};
-    int activeTicks_{120};
-    int cooldownTicks_{60};
-};
+        private:
+            ThemeManager *theme_{nullptr};
+            int warmupTicks_{30};
+            int activeTicks_{120};
+            int cooldownTicks_{60};
+        };
 
-class LaserEditor : public QWidget {
-    Q_OBJECT
+        class LaserEditor : public QWidget
+        {
+            Q_OBJECT
 
-public:
-    using DocumentAccessor = std::function<vstg::data::LaserSpec*()>;
+        public:
+            using DocumentAccessor = std::function<vstg::data::LaserSpec*()>;
 
-    LaserEditor(BulletEditorHost& host, DocumentAccessor document, QWidget* parent = nullptr);
-    ~LaserEditor() override;
+            LaserEditor(BulletEditorHost &host, DocumentAccessor document, QWidget *parent = nullptr);
 
-    void loadDocument();
-    void retranslate();
+            ~LaserEditor() override;
 
-signals:
-    void documentChanged();
+            void loadDocument();
 
-private:
-    void rebuild();
+            void retranslate();
 
-    BulletEditorHost* host_{nullptr};
-    DocumentAccessor document_{};
-    std::unique_ptr<BulletUi> ui_;
-    PropertyGrid* grid_{nullptr};
-    LaserLifecycleStrip* lifecycle_{nullptr};
-};
+            signals:
 
-} // namespace bullet
+
+            void documentChanged();
+
+        private:
+            void rebuild();
+
+            BulletEditorHost *host_{nullptr};
+            DocumentAccessor document_{};
+            std::unique_ptr<BulletUi> ui_;
+            PropertyGrid *grid_{nullptr};
+            LaserLifecycleStrip *lifecycle_{nullptr};
+        };
+    } // namespace bullet
 } // namespace vstg::designer

@@ -31,62 +31,79 @@ class QLineEdit;
 class QPushButton;
 class QTableWidget;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class EditorSettings;
+    class LanguageManager;
+    class ShortcutManager;
 
-class EditorSettings;
-class LanguageManager;
-class ShortcutManager;
+    namespace dialogs
+    {
+        class TranslationBinder;
+    }
 
-namespace dialogs {
-class TranslationBinder;
-}
+    class ShortcutEditorDialog final : public QDialog
+    {
+        Q_OBJECT
 
-class ShortcutEditorDialog final : public QDialog {
-    Q_OBJECT
+    public:
+        ShortcutEditorDialog(ShortcutManager &shortcuts, LanguageManager &i18n,
+                             EditorSettings &settings, QWidget *parent = nullptr);
 
-public:
-    ShortcutEditorDialog(ShortcutManager& shortcuts, LanguageManager& i18n,
-                         EditorSettings& settings, QWidget* parent = nullptr);
-    ~ShortcutEditorDialog() override;
+        ~ShortcutEditorDialog() override;
 
-signals:
-    // Emitted after a shortcut assignment/reset was applied through the manager.
-    void shortcutsEdited();
+        signals:
+        // Emitted after a shortcut assignment/reset was applied through the manager.
 
-private:
-    void buildUi();
-    void retranslateUi();
-    void reloadTable();
-    void refreshRows();
-    void applyFilter();
-    void updateButtons();
-    void updateFeedback();
-    void commitShortcut(const QString& id, const QKeySequence& sequence);
-    void resetSelectedAction();
-    void resetSelectedCategory();
-    void resetAllWithConfirmation();
-    void showError(const QString& message);
-    void showInfo(const QString& message);
-    void clearError();
 
-    [[nodiscard]] QString selectedId() const;
+        void shortcutsEdited();
 
-    ShortcutManager& shortcuts_;
-    LanguageManager& i18n_;
-    EditorSettings& settings_;
-    std::unique_ptr<dialogs::TranslationBinder> binder_;
+    private:
+        void buildUi();
 
-    QLineEdit* searchEdit_{nullptr};
-    QTableWidget* table_{nullptr};
-    QLabel* feedbackLabel_{nullptr};
-    QLabel* noteLabel_{nullptr};
-    QPushButton* resetActionButton_{nullptr};
-    QPushButton* resetCategoryButton_{nullptr};
-    QPushButton* resetAllButton_{nullptr};
+        void retranslateUi();
 
-    QHash<QString, int> rowById_;
-    QString lastError_;
-    QString infoMessage_;
-};
+        void reloadTable();
 
+        void refreshRows();
+
+        void applyFilter();
+
+        void updateButtons();
+
+        void updateFeedback();
+
+        void commitShortcut(const QString &id, const QKeySequence &sequence);
+
+        void resetSelectedAction();
+
+        void resetSelectedCategory();
+
+        void resetAllWithConfirmation();
+
+        void showError(const QString &message);
+
+        void showInfo(const QString &message);
+
+        void clearError();
+
+        [[nodiscard]] QString selectedId() const;
+
+        ShortcutManager &shortcuts_;
+        LanguageManager &i18n_;
+        EditorSettings &settings_;
+        std::unique_ptr<dialogs::TranslationBinder> binder_;
+
+        QLineEdit *searchEdit_{nullptr};
+        QTableWidget *table_{nullptr};
+        QLabel *feedbackLabel_{nullptr};
+        QLabel *noteLabel_{nullptr};
+        QPushButton *resetActionButton_{nullptr};
+        QPushButton *resetCategoryButton_{nullptr};
+        QPushButton *resetAllButton_{nullptr};
+
+        QHash<QString, int> rowById_;
+        QString lastError_;
+        QString infoMessage_;
+    };
 } // namespace vstg::designer

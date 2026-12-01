@@ -4,9 +4,16 @@
   "name": "Scarlet Forest",
   "background": "bg_forest",
   "length": 1800,
-  "playerSpawn": [480, 640],
+  "playerSpawn": [
+    480,
+    640
+  ],
   "events": [
-    { "tick": 60, "type": "dialogue", "dialogue": "intro" },
+    {
+      "tick": 60,
+      "type": "dialogue",
+      "dialogue": "intro"
+    },
     {
       "tick": 120,
       "type": "wave",
@@ -17,10 +24,16 @@
         "spawnInterval": 24,
         "hp": 30,
         "path": "left_to_right",
-        "start": [80, 160],
+        "start": [
+          80,
+          160
+        ],
         "dropItem": "point"
       }
     },
-    { "tick": 1700, "type": "clear" }
+    {
+      "tick": 1700,
+      "type": "clear"
+    }
   ]
 }

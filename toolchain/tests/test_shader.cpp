@@ -13,7 +13,8 @@
 using namespace vstg::toolchains;
 using namespace vstg::test;
 
-VSTG_TEST(shaderStageDetection) {
+VSTG_TEST (shaderStageDetection)
+{
     CHECK_EQ(static_cast<int>(shaderStageFromPath("shader.vert")), static_cast<int>(ShaderStage::Vertex));
     CHECK_EQ(static_cast<int>(shaderStageFromPath("shader.frag")), static_cast<int>(ShaderStage::Fragment));
     CHECK_EQ(static_cast<int>(shaderStageFromPath("shader.comp")), static_cast<int>(ShaderStage::Compute));
@@ -24,15 +25,17 @@ VSTG_TEST(shaderStageDetection) {
     CHECK_EQ(std::string(shaderStageName(ShaderStage::Compute)), std::string("comp"));
 }
 
-VSTG_TEST(shaderCompilesToSpirvAndEmbedsHeader) {
+VSTG_TEST (shaderCompilesToSpirvAndEmbedsHeader)
+{
     const ShaderCompiler compiler = ShaderCompiler::detect();
-    if (!compiler.available()) {
+    if (!compiler.available())
+    {
         std::cout << "  SKIP: no glslc/glslangValidator found (set PATH, VULKAN_SDK or "
-                     "VSTG_SHADER_COMPILER to enable this test)\n";
+                "VSTG_SHADER_COMPILER to enable this test)\n";
         return;
     }
     std::cout << "  using shader compiler: " << compiler.executablePath() << " (" << compiler.compilerName()
-              << ")\n";
+            << ")\n";
     TempDir temp;
 
     ShaderCompileOptions compileOptions;
@@ -68,9 +71,11 @@ VSTG_TEST(shaderCompilesToSpirvAndEmbedsHeader) {
     CHECK_TRUE(readTextFile(temp.file("auto.hpp")).find("unsigned char triangle[]") != std::string::npos);
 }
 
-VSTG_TEST(shaderCompilerFailuresAreReported) {
+VSTG_TEST (shaderCompilerFailuresAreReported)
+{
     const ShaderCompiler compiler = ShaderCompiler::detect();
-    if (!compiler.available()) {
+    if (!compiler.available())
+    {
         std::cout << "  SKIP: no shader compiler available for failure-path test\n";
         return;
     }
@@ -78,10 +83,12 @@ VSTG_TEST(shaderCompilerFailuresAreReported) {
     ShaderCompileOptions options;
     options.outputPath = temp.file("broken.vert.spv");
     bool threw = false;
-    try {
+    try
+    {
         const ShaderCompileResult result = compiler.compile(fixturePath("shaders/broken.vert"), options);
-        (void)result;
-    } catch (const Error& error) {
+        (void) result;
+    } catch (const Error &error)
+    {
         threw = true;
         CHECK_EQ(static_cast<int>(error.kind()), static_cast<int>(ErrorKind::Process));
     }
@@ -89,19 +96,23 @@ VSTG_TEST(shaderCompilerFailuresAreReported) {
     CHECK_FALSE(std::filesystem::exists(temp.file("broken.vert.spv")));
 }
 
-VSTG_TEST(shaderUsageErrors) {
+VSTG_TEST (shaderUsageErrors)
+{
     const ShaderCompiler compiler = ShaderCompiler::detect();
-    if (!compiler.available()) {
+    if (!compiler.available())
+    {
         std::cout << "  SKIP: no shader compiler available for usage-error test\n";
         return;
     }
     TempDir temp;
     ShaderCompileOptions noOutput;
     bool threw = false;
-    try {
+    try
+    {
         const ShaderCompileResult result = compiler.compile(fixturePath("shaders/triangle.vert"), noOutput);
-        (void)result;
-    } catch (const Error& error) {
+        (void) result;
+    } catch (const Error &error)
+    {
         threw = true;
         CHECK_EQ(static_cast<int>(error.kind()), static_cast<int>(ErrorKind::Usage));
     }

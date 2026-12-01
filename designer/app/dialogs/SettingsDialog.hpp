@@ -35,94 +35,116 @@ class QPushButton;
 class QSpinBox;
 class QTabWidget;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class CanvasManager;
+    class EditorSettings;
+    class LanguageManager;
+    class OpenFolderButton;
+    class ShortcutManager;
+    class ThemeManager;
 
-class CanvasManager;
-class EditorSettings;
-class LanguageManager;
-class OpenFolderButton;
-class ShortcutManager;
-class ThemeManager;
+    namespace dialogs
+    {
+        class TranslationBinder;
+    }
 
-namespace dialogs {
-class TranslationBinder;
-}
+    class SettingsDialog final : public QDialog
+    {
+        Q_OBJECT
 
-class SettingsDialog final : public QDialog {
-    Q_OBJECT
+    public:
+        SettingsDialog(EditorSettings &settings, LanguageManager &i18n, ThemeManager &theme,
+                       CanvasManager *canvas, QWidget *parent = nullptr,
+                       ShortcutManager *shortcuts = nullptr);
 
-public:
-    SettingsDialog(EditorSettings& settings, LanguageManager& i18n, ThemeManager& theme,
-                   CanvasManager* canvas, QWidget* parent = nullptr,
-                   ShortcutManager* shortcuts = nullptr);
-    ~SettingsDialog() override;
+        ~SettingsDialog() override;
 
-signals:
-    // Emitted after Apply/OK persisted settings or after a live appearance
-    // change (language/theme). MainWindow may use it to refresh dependent UI.
-    void settingsApplied();
+        signals:
+        // Emitted after Apply/OK persisted settings or after a live appearance
+        // change (language/theme). MainWindow may use it to refresh dependent UI.
 
-private:
-    void buildUi();
-    QWidget* buildAppearanceTab();
-    QWidget* buildCanvasTab();
-    QWidget* buildBuildTab();
-    QWidget* buildShortcutsTab();
-    QWidget* buildStartupTab();
-    void loadFromSettings();
-    void retranslateUi();
-    void onApply();
-    void onLanguageActivated(int index);
-    void onThemeActivated(int index);
-    void onScreenshot();
-    void onBrowseEngineDirectory();
-    void onCustomizeShortcuts();
-    void onRestoreDefaultShortcuts();
-    void updateCanvasStatus();
-    void applyCanvasSettingsToManager();
-    void showFeedback(const QString& message, bool error);
-    void saveDialogState();
 
-    [[nodiscard]] QString scalingSetting() const;
+        void settingsApplied();
 
-    EditorSettings& settings_;
-    LanguageManager& i18n_;
-    ThemeManager& theme_;
-    CanvasManager* canvas_{nullptr};
-    ShortcutManager* shortcuts_{nullptr};
-    std::unique_ptr<dialogs::TranslationBinder> binder_;
+    private:
+        void buildUi();
 
-    QTabWidget* tabs_{nullptr};
-    QComboBox* languageCombo_{nullptr};
-    QComboBox* themeCombo_{nullptr};
+        QWidget *buildAppearanceTab();
 
-    QCheckBox* gridCheck_{nullptr};
-    QCheckBox* safeAreaCheck_{nullptr};
-    QCheckBox* fpsCheck_{nullptr};
-    QCheckBox* vsyncCheck_{nullptr};
-    QSpinBox* logicalWidthSpin_{nullptr};
-    QSpinBox* logicalHeightSpin_{nullptr};
-    QComboBox* scalingCombo_{nullptr};
-    QPushButton* screenshotButton_{nullptr};
-    QLabel* canvasStatusLabel_{nullptr};
-    QLabel* screenshotStatusLabel_{nullptr};
+        QWidget *buildCanvasTab();
 
-    QComboBox* presetCombo_{nullptr};
-    QSpinBox* jobsSpin_{nullptr};
-    QCheckBox* validateCheck_{nullptr};
-    QLineEdit* engineDirEdit_{nullptr};
-    QPushButton* engineDirBrowseButton_{nullptr};
-    OpenFolderButton* engineDirOpenButton_{nullptr};
+        QWidget *buildBuildTab();
 
-    QLabel* shortcutsNoteLabel_{nullptr};
-    QPushButton* customizeShortcutsButton_{nullptr};
-    QPushButton* restoreShortcutsButton_{nullptr};
+        QWidget *buildShortcutsTab();
 
-    QCheckBox* openLastProjectCheck_{nullptr};
-    QCheckBox* showWelcomeCheck_{nullptr};
+        QWidget *buildStartupTab();
 
-    QLabel* statusLabel_{nullptr};
-    bool loading_{false};
-};
+        void loadFromSettings();
 
+        void retranslateUi();
+
+        void onApply();
+
+        void onLanguageActivated(int index);
+
+        void onThemeActivated(int index);
+
+        void onScreenshot();
+
+        void onBrowseEngineDirectory();
+
+        void onCustomizeShortcuts();
+
+        void onRestoreDefaultShortcuts();
+
+        void updateCanvasStatus();
+
+        void applyCanvasSettingsToManager();
+
+        void showFeedback(const QString &message, bool error);
+
+        void saveDialogState();
+
+        [[nodiscard]] QString scalingSetting() const;
+
+        EditorSettings &settings_;
+        LanguageManager &i18n_;
+        ThemeManager &theme_;
+        CanvasManager *canvas_{nullptr};
+        ShortcutManager *shortcuts_{nullptr};
+        std::unique_ptr<dialogs::TranslationBinder> binder_;
+
+        QTabWidget *tabs_{nullptr};
+        QComboBox *languageCombo_{nullptr};
+        QComboBox *themeCombo_{nullptr};
+
+        QCheckBox *gridCheck_{nullptr};
+        QCheckBox *safeAreaCheck_{nullptr};
+        QCheckBox *fpsCheck_{nullptr};
+        QCheckBox *vsyncCheck_{nullptr};
+        QSpinBox *logicalWidthSpin_{nullptr};
+        QSpinBox *logicalHeightSpin_{nullptr};
+        QComboBox *scalingCombo_{nullptr};
+        QPushButton *screenshotButton_{nullptr};
+        QLabel *canvasStatusLabel_{nullptr};
+        QLabel *screenshotStatusLabel_{nullptr};
+
+        QComboBox *presetCombo_{nullptr};
+        QSpinBox *jobsSpin_{nullptr};
+        QCheckBox *validateCheck_{nullptr};
+        QLineEdit *engineDirEdit_{nullptr};
+        QPushButton *engineDirBrowseButton_{nullptr};
+        OpenFolderButton *engineDirOpenButton_{nullptr};
+
+        QLabel *shortcutsNoteLabel_{nullptr};
+        QPushButton *customizeShortcutsButton_{nullptr};
+        QPushButton *restoreShortcutsButton_{nullptr};
+
+        QCheckBox *openLastProjectCheck_{nullptr};
+        QCheckBox *showWelcomeCheck_{nullptr};
+
+        QLabel *statusLabel_{nullptr};
+        bool loading_{false};
+    };
 } // namespace vstg::designer

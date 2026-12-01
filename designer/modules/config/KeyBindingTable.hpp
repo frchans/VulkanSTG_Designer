@@ -22,38 +22,44 @@ class QPushButton;
 class QScrollArea;
 class QVBoxLayout;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    struct EditorContext;
 
-struct EditorContext;
+    class KeyBindingTable final : public QWidget
+    {
+    public:
+        explicit KeyBindingTable(EditorContext &context, QWidget *parent = nullptr);
 
-class KeyBindingTable final : public QWidget {
-public:
-    explicit KeyBindingTable(EditorContext& context, QWidget* parent = nullptr);
+        void retranslate();
 
-    void retranslate();
-    void setBindings(const std::vector<vstg::data::KeyBinding>& bindings);
-    [[nodiscard]] const std::vector<vstg::data::KeyBinding>& bindings() const { return bindings_; }
+        void setBindings(const std::vector<vstg::data::KeyBinding> &bindings);
 
-    std::function<void(const std::vector<vstg::data::KeyBinding>&)> onChanged;
+        [[nodiscard]] const std::vector<vstg::data::KeyBinding> &bindings() const { return bindings_; }
 
-    // Restores the canonical engine defaults (also used by the module action).
-    void resetToDefaults();
+        std::function<void(const std::vector<vstg::data::KeyBinding> &)> onChanged;
 
-private:
-    void rebuild();
-    void emitChanged();
-    void addBinding();
-    void removeBinding(int index);
-    [[nodiscard]] QString translateKey(const char* key, const char* fallback) const;
+        // Restores the canonical engine defaults (also used by the module action).
+        void resetToDefaults();
 
-    EditorContext& context_;
-    std::vector<vstg::data::KeyBinding> bindings_;
-    QScrollArea* scroll_{nullptr};
-    QWidget* rowsHost_{nullptr};
-    QVBoxLayout* rows_{nullptr};
-    QPushButton* addButton_{nullptr};
-    QPushButton* resetButton_{nullptr};
-    bool updating_{false};
-};
+    private:
+        void rebuild();
 
+        void emitChanged();
+
+        void addBinding();
+
+        void removeBinding(int index);
+
+        [[nodiscard]] QString translateKey(const char *key, const char *fallback) const;
+
+        EditorContext &context_;
+        std::vector<vstg::data::KeyBinding> bindings_;
+        QScrollArea *scroll_{nullptr};
+        QWidget *rowsHost_{nullptr};
+        QVBoxLayout *rows_{nullptr};
+        QPushButton *addButton_{nullptr};
+        QPushButton *resetButton_{nullptr};
+        bool updating_{false};
+    };
 } // namespace vstg::designer

@@ -22,89 +22,112 @@
 #include "vstg/data/ContentDatabase.hpp"
 #include "vstg/data/Types.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class ValidationService;
 
-class ValidationService;
+    class Project : public QObject
+    {
+        Q_OBJECT
 
-class Project : public QObject {
-    Q_OBJECT
+    public:
+        explicit Project(QObject *parent = nullptr);
 
-public:
-    explicit Project(QObject* parent = nullptr);
-    ~Project() override;
+        ~Project() override;
 
-    // Creates a fresh project through the embedded toolchain generator.
-    bool create(const QString& directory, const QString& name, bool vendorEngine,
-                QString* error = nullptr);
+        // Creates a fresh project through the embedded toolchain generator.
+        bool create(const QString &directory, const QString &name, bool vendorEngine,
+                    QString *error = nullptr);
 
-    // Opens an existing project folder (the folder containing project.vstg.json).
-    bool open(const QString& directory, QString* error = nullptr);
-    void close();
+        // Opens an existing project folder (the folder containing project.vstg.json).
+        bool open(const QString &directory, QString *error = nullptr);
 
-    [[nodiscard]] bool isOpen() const noexcept { return open_; }
-    [[nodiscard]] QString rootPath() const { return rootPath_; }
-    [[nodiscard]] QString contentRootPath() const { return contentRootPath_; }
-    [[nodiscard]] QString sourcePath() const { return sourcePath_; }
-    [[nodiscard]] QString buildPath() const;
-    [[nodiscard]] QString projectFilePath() const;
-    [[nodiscard]] QString name() const;
-    [[nodiscard]] const vstg::data::ProjectManifest& manifest() const { return manifest_; }
-    [[nodiscard]] vstg::data::ProjectManifest& manifest() { return manifest_; }
+        void close();
 
-    [[nodiscard]] vstg::data::ContentDatabase& content() { return content_; }
-    [[nodiscard]] const vstg::data::ContentDatabase& content() const { return content_; }
+        [[nodiscard]] bool isOpen() const noexcept { return open_; }
+        [[nodiscard]] QString rootPath() const { return rootPath_; }
+        [[nodiscard]] QString contentRootPath() const { return contentRootPath_; }
+        [[nodiscard]] QString sourcePath() const { return sourcePath_; }
 
-    // Display name of a content document in the active project locale.
-    [[nodiscard]] QString localizedName(vstg::data::DocumentType type, const QString& id,
-                                        const QString& locale) const;
+        [[nodiscard]] QString buildPath() const;
 
-    // Persistence
-    bool saveAll(QString* error = nullptr);
-    bool saveManifest(QString* error = nullptr);
-    bool saveContentDocument(vstg::data::DocumentType type, const QString& id,
-                             QString* error = nullptr);
-    bool deleteContentDocument(vstg::data::DocumentType type, const QString& id,
-                               QString* error = nullptr);
-    // Renames a document id (and its file), updating references inside the
-    // project content. The new id must be unique and match [a-z0-9_-]+.
-    bool renameContentDocument(vstg::data::DocumentType type, const QString& oldId,
-                               const QString& newId, QString* error = nullptr);
-    bool createContentDocument(vstg::data::DocumentType type, const QString& id,
-                               QString* error = nullptr);
+        [[nodiscard]] QString projectFilePath() const;
 
-    // Import helpers (copy into Content/textures|audio|fonts and refresh).
-    bool importTexture(const QStringList& files, QStringList* imported = nullptr,
-                       QString* error = nullptr);
-    bool importAudio(const QStringList& files, bool music, QStringList* imported = nullptr,
-                     QString* error = nullptr);
-    bool importFont(const QStringList& files, QStringList* imported = nullptr,
-                    QString* error = nullptr);
+        [[nodiscard]] QString name() const;
 
-    // Engine source used for building the project's game runtime.
-    [[nodiscard]] QString engineSourcePath() const;
+        [[nodiscard]] const vstg::data::ProjectManifest &manifest() const { return manifest_; }
+        [[nodiscard]] vstg::data::ProjectManifest &manifest() { return manifest_; }
 
-signals:
-    void opened();
-    void closed();
-    void contentChanged();
-    void documentSaved(vstg::data::DocumentType type, const QString& id);
-    void documentCreated(vstg::data::DocumentType type, const QString& id);
-    void documentDeleted(vstg::data::DocumentType type, const QString& id);
-    void documentRenamed(vstg::data::DocumentType type, const QString& oldId,
-                         const QString& newId);
-    void projectSaved();
+        [[nodiscard]] vstg::data::ContentDatabase &content() { return content_; }
+        [[nodiscard]] const vstg::data::ContentDatabase &content() const { return content_; }
 
-private:
-    bool loadContent(QString* error);
-    [[nodiscard]] QString resolveContentRelative(const QString& relative) const;
+        // Display name of a content document in the active project locale.
+        [[nodiscard]] QString localizedName(vstg::data::DocumentType type, const QString &id,
+                                            const QString &locale) const;
 
-    vstg::data::ProjectManifest manifest_{};
-    vstg::data::ContentDatabase content_{};
-    QString rootPath_{};
-    QString contentRootPath_{};
-    QString sourcePath_{};
-    QString name_{};
-    bool open_{false};
-};
+        // Persistence
+        bool saveAll(QString *error = nullptr);
 
+        bool saveManifest(QString *error = nullptr);
+
+        bool saveContentDocument(vstg::data::DocumentType type, const QString &id,
+                                 QString *error = nullptr);
+
+        bool deleteContentDocument(vstg::data::DocumentType type, const QString &id,
+                                   QString *error = nullptr);
+
+        // Renames a document id (and its file), updating references inside the
+        // project content. The new id must be unique and match [a-z0-9_-]+.
+        bool renameContentDocument(vstg::data::DocumentType type, const QString &oldId,
+                                   const QString &newId, QString *error = nullptr);
+
+        bool createContentDocument(vstg::data::DocumentType type, const QString &id,
+                                   QString *error = nullptr);
+
+        // Import helpers (copy into Content/textures|audio|fonts and refresh).
+        bool importTexture(const QStringList &files, QStringList *imported = nullptr,
+                           QString *error = nullptr);
+
+        bool importAudio(const QStringList &files, bool music, QStringList *imported = nullptr,
+                         QString *error = nullptr);
+
+        bool importFont(const QStringList &files, QStringList *imported = nullptr,
+                        QString *error = nullptr);
+
+        // Engine source used for building the project's game runtime.
+        [[nodiscard]] QString engineSourcePath() const;
+
+        signals:
+
+
+        void opened();
+
+        void closed();
+
+        void contentChanged();
+
+        void documentSaved(vstg::data::DocumentType type, const QString &id);
+
+        void documentCreated(vstg::data::DocumentType type, const QString &id);
+
+        void documentDeleted(vstg::data::DocumentType type, const QString &id);
+
+        void documentRenamed(vstg::data::DocumentType type, const QString &oldId,
+                             const QString &newId);
+
+        void projectSaved();
+
+    private:
+        bool loadContent(QString *error);
+
+        [[nodiscard]] QString resolveContentRelative(const QString &relative) const;
+
+        vstg::data::ProjectManifest manifest_{};
+        vstg::data::ContentDatabase content_{};
+        QString rootPath_{};
+        QString contentRootPath_{};
+        QString sourcePath_{};
+        QString name_{};
+        bool open_{false};
+    };
 } // namespace vstg::designer

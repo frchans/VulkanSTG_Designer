@@ -26,62 +26,71 @@
 class QLabel;
 class QResizeEvent;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class LanguageManager;
 
-class LanguageManager;
+    // Reveals `path` in the system file manager. A file path opens its containing
+    // folder. Empty paths and non-existent files/folders are ignored.
+    void openInFileManager(const QString &path);
 
-// Reveals `path` in the system file manager. A file path opens its containing
-// folder. Empty paths and non-existent files/folders are ignored.
-void openInFileManager(const QString& path);
+    // Flat folder button that opens the path it was given.
+    class OpenFolderButton final : public QToolButton
+    {
+        Q_OBJECT
 
-// Flat folder button that opens the path it was given.
-class OpenFolderButton final : public QToolButton {
-    Q_OBJECT
+    public:
+        explicit OpenFolderButton(QWidget *parent = nullptr, LanguageManager *i18n = nullptr);
 
-public:
-    explicit OpenFolderButton(QWidget* parent = nullptr, LanguageManager* i18n = nullptr);
+        void setPath(const QString &path);
 
-    void setPath(const QString& path);
-    [[nodiscard]] QString path() const { return path_; }
-    void setLanguageManager(LanguageManager* i18n);
-    void retranslate();
+        [[nodiscard]] QString path() const { return path_; }
 
-private:
-    void updateState();
+        void setLanguageManager(LanguageManager *i18n);
 
-    QString path_;
-    LanguageManager* i18n_{nullptr};
-};
+        void retranslate();
 
-// Clickable, elided path label with an inline open-folder button.
-class PathLabel final : public QWidget {
-    Q_OBJECT
+    private:
+        void updateState();
 
-public:
-    explicit PathLabel(QWidget* parent = nullptr, LanguageManager* i18n = nullptr);
+        QString path_;
+        LanguageManager *i18n_{nullptr};
+    };
 
-    void setPath(const QString& path);
-    [[nodiscard]] QString path() const { return path_; }
-    // Text shown when no path is set (e.g. "No project open").
-    void setEmptyText(const QString& text);
-    void setLanguageManager(LanguageManager* i18n);
-    void retranslate();
+    // Clickable, elided path label with an inline open-folder button.
+    class PathLabel final : public QWidget
+    {
+        Q_OBJECT
 
-protected:
-    bool eventFilter(QObject* watched, QEvent* event) override;
-    void resizeEvent(QResizeEvent* event) override;
+    public:
+        explicit PathLabel(QWidget *parent = nullptr, LanguageManager *i18n = nullptr);
 
-private:
-    void updateLabel();
+        void setPath(const QString &path);
 
-    QString path_;
-    QString emptyText_;
-    LanguageManager* i18n_{nullptr};
-    QLabel* label_{nullptr};
-    OpenFolderButton* openButton_{nullptr};
-};
+        [[nodiscard]] QString path() const { return path_; }
 
-// Convenience factory used by panels that only need a display row.
-QWidget* createPathRow(const QString& path, QWidget* parent, LanguageManager* i18n);
+        // Text shown when no path is set (e.g. "No project open").
+        void setEmptyText(const QString &text);
 
+        void setLanguageManager(LanguageManager *i18n);
+
+        void retranslate();
+
+    protected:
+        bool eventFilter(QObject *watched, QEvent *event) override;
+
+        void resizeEvent(QResizeEvent *event) override;
+
+    private:
+        void updateLabel();
+
+        QString path_;
+        QString emptyText_;
+        LanguageManager *i18n_{nullptr};
+        QLabel *label_{nullptr};
+        OpenFolderButton *openButton_{nullptr};
+    };
+
+    // Convenience factory used by panels that only need a display row.
+    QWidget *createPathRow(const QString &path, QWidget *parent, LanguageManager *i18n);
 } // namespace vstg::designer

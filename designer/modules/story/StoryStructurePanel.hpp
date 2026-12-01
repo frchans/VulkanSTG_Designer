@@ -23,78 +23,105 @@ class QComboBox;
 class QListWidget;
 class QPushButton;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    struct EditorContext;
+    class LanguageManager;
+    class Project;
 
-struct EditorContext;
-class LanguageManager;
-class Project;
+    // Localized labels for the nine StoryNodeKind values (shared with the inspector).
+    [[nodiscard]] QStringList storyNodeKindLabels(LanguageManager &i18n);
 
-// Localized labels for the nine StoryNodeKind values (shared with the inspector).
-[[nodiscard]] QStringList storyNodeKindLabels(LanguageManager& i18n);
-[[nodiscard]] QString storyNodeKindEnglishName(vstg::data::StoryNodeKind kind);
+    [[nodiscard]] QString storyNodeKindEnglishName(vstg::data::StoryNodeKind kind);
 
-class StoryStructurePanel final : public QWidget {
-    Q_OBJECT
+    class StoryStructurePanel final : public QWidget
+    {
+        Q_OBJECT
 
-public:
-    explicit StoryStructurePanel(EditorContext& context, QWidget* parent = nullptr);
-    ~StoryStructurePanel() override;
+    public:
+        explicit StoryStructurePanel(EditorContext &context, QWidget *parent = nullptr);
 
-    void setProject(Project* project);
-    void setStory(const QString& storyId);
-    void refresh();
-    void retranslate();
+        ~StoryStructurePanel() override;
 
-    void selectScene(const QString& sceneId);
-    void selectNode(int index);
-    [[nodiscard]] QString currentStoryId() const { return storyId_; }
-    [[nodiscard]] QString currentSceneId() const { return sceneId_; }
-    [[nodiscard]] int currentNodeIndex() const { return nodeIndex_; }
+        void setProject(Project *project);
 
-    // Scene / node operations (buttons + module actions).
-    void addScene();
-    void duplicateScene();
-    void removeScene();
-    void addNode(int kind);
-    void addLine();
-    void addChoice();
-    void deleteNode();
-    void moveNodeUp();
-    void moveNodeDown();
+        void setStory(const QString &storyId);
 
-signals:
-    void storyActivated(const QString& storyId);
-    void sceneSelected(const QString& sceneId);
-    void nodeSelected(int index);
-    void structureChanged();
+        void refresh();
 
-private:
-    [[nodiscard]] vstg::data::Story* story() const;
-    [[nodiscard]] vstg::data::StoryScene* scene() const;
-    void rebuildStoryCombo();
-    void rebuildSceneList();
-    void rebuildNodeList();
-    void updateButtons();
-    [[nodiscard]] QString uniqueSceneId() const;
-    [[nodiscard]] int firstNodeIndex() const;
+        void retranslate();
 
-    EditorContext* context_{nullptr};
-    Project* project_{nullptr};
-    QString storyId_{};
-    QString sceneId_{};
-    int nodeIndex_{-1};
-    QComboBox* storyCombo_{nullptr};
-    QListWidget* sceneList_{nullptr};
-    QListWidget* nodeList_{nullptr};
-    QComboBox* newNodeKind_{nullptr};
-    QPushButton* addSceneButton_{nullptr};
-    QPushButton* duplicateSceneButton_{nullptr};
-    QPushButton* removeSceneButton_{nullptr};
-    QPushButton* addNodeButton_{nullptr};
-    QPushButton* deleteNodeButton_{nullptr};
-    QPushButton* upButton_{nullptr};
-    QPushButton* downButton_{nullptr};
-    bool updating_{false};
-};
+        void selectScene(const QString &sceneId);
 
+        void selectNode(int index);
+
+        [[nodiscard]] QString currentStoryId() const { return storyId_; }
+        [[nodiscard]] QString currentSceneId() const { return sceneId_; }
+        [[nodiscard]] int currentNodeIndex() const { return nodeIndex_; }
+
+        // Scene / node operations (buttons + module actions).
+        void addScene();
+
+        void duplicateScene();
+
+        void removeScene();
+
+        void addNode(int kind);
+
+        void addLine();
+
+        void addChoice();
+
+        void deleteNode();
+
+        void moveNodeUp();
+
+        void moveNodeDown();
+
+        signals:
+
+
+        void storyActivated(const QString &storyId);
+
+        void sceneSelected(const QString &sceneId);
+
+        void nodeSelected(int index);
+
+        void structureChanged();
+
+    private:
+        [[nodiscard]] vstg::data::Story *story() const;
+
+        [[nodiscard]] vstg::data::StoryScene *scene() const;
+
+        void rebuildStoryCombo();
+
+        void rebuildSceneList();
+
+        void rebuildNodeList();
+
+        void updateButtons();
+
+        [[nodiscard]] QString uniqueSceneId() const;
+
+        [[nodiscard]] int firstNodeIndex() const;
+
+        EditorContext *context_{nullptr};
+        Project *project_{nullptr};
+        QString storyId_{};
+        QString sceneId_{};
+        int nodeIndex_{-1};
+        QComboBox *storyCombo_{nullptr};
+        QListWidget *sceneList_{nullptr};
+        QListWidget *nodeList_{nullptr};
+        QComboBox *newNodeKind_{nullptr};
+        QPushButton *addSceneButton_{nullptr};
+        QPushButton *duplicateSceneButton_{nullptr};
+        QPushButton *removeSceneButton_{nullptr};
+        QPushButton *addNodeButton_{nullptr};
+        QPushButton *deleteNodeButton_{nullptr};
+        QPushButton *upButton_{nullptr};
+        QPushButton *downButton_{nullptr};
+        bool updating_{false};
+    };
 } // namespace vstg::designer

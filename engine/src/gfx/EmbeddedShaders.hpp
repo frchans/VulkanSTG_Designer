@@ -7,14 +7,14 @@
 #include <cstdint>
 #include <cstddef>
 
-namespace vstg::gfx::embedded {
+namespace vstg::gfx::embedded
+{
+    struct SpirvBlob
+    {
+        const std::uint32_t *words;
+        std::size_t wordCount;
+    };
 
-struct SpirvBlob {
-    const std::uint32_t* words;
-    std::size_t wordCount;
-};
-
-extern const SpirvBlob kSpriteVert;
-extern const SpirvBlob kSpriteFrag;
-
+    extern const SpirvBlob kSpriteVert;
+    extern const SpirvBlob kSpriteFrag;
 } // namespace vstg::gfx::embedded

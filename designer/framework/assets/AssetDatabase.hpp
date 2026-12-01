@@ -18,63 +18,75 @@
 
 #include "vstg/data/ContentDatabase.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class Project;
 
-class Project;
+    struct AssetEntry
+    {
+        vstg::data::DocumentType type{vstg::data::DocumentType::Stage};
+        QString id{};
+        QString name{};
+        QString subtitle{};
+    };
 
-struct AssetEntry {
-    vstg::data::DocumentType type{vstg::data::DocumentType::Stage};
-    QString id{};
-    QString name{};
-    QString subtitle{};
-};
+    class AssetDatabase : public QObject
+    {
+        Q_OBJECT
 
-class AssetDatabase : public QObject {
-    Q_OBJECT
+    public:
+        explicit AssetDatabase(QObject *parent = nullptr);
 
-public:
-    explicit AssetDatabase(QObject* parent = nullptr);
+        void setProject(Project *project);
 
-    void setProject(Project* project);
-    void rebuild();
-    [[nodiscard]] Project* project() const { return project_; }
+        void rebuild();
 
-    [[nodiscard]] QList<AssetEntry> entries(vstg::data::DocumentType type) const;
-    [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const;
-    [[nodiscard]] QString displayName(vstg::data::DocumentType type, const QString& id,
-                                      const QString& locale) const;
+        [[nodiscard]] Project *project() const { return project_; }
 
-    // Binary assets discovered under Content/ (file names, content relative).
-    [[nodiscard]] QStringList textures() const { return textures_; }
-    [[nodiscard]] QStringList audioFiles() const { return audioFiles_; }
-    [[nodiscard]] QStringList fontFiles() const { return fontFiles_; }
+        [[nodiscard]] QList<AssetEntry> entries(vstg::data::DocumentType type) const;
 
-    // Human readable documents that reference `id` of `type`.
-    [[nodiscard]] QStringList usagesOf(vstg::data::DocumentType type, const QString& id) const;
-    [[nodiscard]] bool isReferenced(vstg::data::DocumentType type, const QString& id) const;
+        [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const;
 
-    // Suggested unique id for a new document of a type, e.g. "stage_02".
-    [[nodiscard]] QString suggestNewId(vstg::data::DocumentType type) const;
+        [[nodiscard]] QString displayName(vstg::data::DocumentType type, const QString &id,
+                                          const QString &locale) const;
 
-    static QString typeTitleKey(vstg::data::DocumentType type);
-    // English display name (catalog fallback) for UI strings.
-    static QString typeEnglishName(vstg::data::DocumentType type);
-    static QString typeIcon(vstg::data::DocumentType type);
-    static bool isDocumentType(vstg::data::DocumentType type);
+        // Binary assets discovered under Content/ (file names, content relative).
+        [[nodiscard]] QStringList textures() const { return textures_; }
+        [[nodiscard]] QStringList audioFiles() const { return audioFiles_; }
+        [[nodiscard]] QStringList fontFiles() const { return fontFiles_; }
 
-signals:
-    void rebuilt();
+        // Human readable documents that reference `id` of `type`.
+        [[nodiscard]] QStringList usagesOf(vstg::data::DocumentType type, const QString &id) const;
 
-private:
-    void scanBinaryAssets();
-    [[nodiscard]] QString localizedName(vstg::data::DocumentType type, const QString& id,
-                                        const QString& locale) const;
+        [[nodiscard]] bool isReferenced(vstg::data::DocumentType type, const QString &id) const;
 
-    Project* project_{nullptr};
-    QString locale_{QStringLiteral("en")};
-    QStringList textures_;
-    QStringList audioFiles_;
-    QStringList fontFiles_;
-};
+        // Suggested unique id for a new document of a type, e.g. "stage_02".
+        [[nodiscard]] QString suggestNewId(vstg::data::DocumentType type) const;
 
+        static QString typeTitleKey(vstg::data::DocumentType type);
+
+        // English display name (catalog fallback) for UI strings.
+        static QString typeEnglishName(vstg::data::DocumentType type);
+
+        static QString typeIcon(vstg::data::DocumentType type);
+
+        static bool isDocumentType(vstg::data::DocumentType type);
+
+        signals:
+
+
+        void rebuilt();
+
+    private:
+        void scanBinaryAssets();
+
+        [[nodiscard]] QString localizedName(vstg::data::DocumentType type, const QString &id,
+                                            const QString &locale) const;
+
+        Project *project_{nullptr};
+        QString locale_{QStringLiteral("en")};
+        QStringList textures_;
+        QStringList audioFiles_;
+        QStringList fontFiles_;
+    };
 } // namespace vstg::designer

@@ -31,94 +31,123 @@
 
 class QAction;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class AudioAuditioner;
+    class AudioInspector;
+    class AudioPreviewScene;
 
-class AudioAuditioner;
-class AudioInspector;
-class AudioPreviewScene;
+    class AudioModule final : public EditorModule
+    {
+        Q_OBJECT
 
-class AudioModule final : public EditorModule {
-    Q_OBJECT
+    public:
+        explicit AudioModule(QObject *parent = nullptr);
 
-public:
-    explicit AudioModule(QObject* parent = nullptr);
-    ~AudioModule() override;
+        ~AudioModule() override;
 
-    // ---- EditorModule ------------------------------------------------------
-    [[nodiscard]] QString id() const override { return QStringLiteral("audio"); }
-    [[nodiscard]] QString titleKey() const override { return QStringLiteral("module.audio.title"); }
-    [[nodiscard]] QString iconText() const override { return QStringLiteral("AUD"); }
-    [[nodiscard]] int order() const override { return 60; }
+        // ---- EditorModule ------------------------------------------------------
+        [[nodiscard]] QString id() const override { return QStringLiteral("audio"); }
+        [[nodiscard]] QString titleKey() const override { return QStringLiteral("module.audio.title"); }
+        [[nodiscard]] QString iconText() const override { return QStringLiteral("AUD"); }
+        [[nodiscard]] int order() const override { return 60; }
 
-    void initialize(EditorContext& context) override;
-    void shutdown() override;
-    void retranslate() override;
+        void initialize(EditorContext &context) override;
 
-    [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
-    bool openDocument(vstg::data::DocumentType type, const QString& id) override;
+        void shutdown() override;
 
-    QWidget* inspectorWidget() override;
-    [[nodiscard]] QString inspectorTitleKey() const override {
-        return QStringLiteral("module.audio.inspector");
-    }
+        void retranslate() override;
 
-    [[nodiscard]] QList<QAction*> moduleActions() override;
-    PreviewScene* previewScene() override;
+        [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
 
-    void onActivated() override;
-    void onProjectOpened() override;
-    void onProjectClosed() override;
-    void onProjectSaved() override;
+        bool openDocument(vstg::data::DocumentType type, const QString &id) override;
 
-    [[nodiscard]] bool hasUnsavedChanges() const override;
-    bool saveCurrentDocument(QString* error = nullptr) override;
-    [[nodiscard]] QString currentDocumentName() const override;
+        QWidget *inspectorWidget() override;
 
-private:
-    void createActions();
-    void refreshActionTexts();
-    void updateActionStates();
-    void ensureWidgets();
+        [[nodiscard]] QString inspectorTitleKey() const override { return QStringLiteral("module.audio.inspector"); }
 
-    // ---- document state ----------------------------------------------------
-    [[nodiscard]] vstg::data::ContentDatabase* mutableContent();
-    [[nodiscard]] const vstg::data::ContentDatabase* content() const;
-    [[nodiscard]] vstg::data::AudioAsset* currentAsset();
-    [[nodiscard]] const vstg::data::AudioAsset* currentAsset() const;
-    void registerDocument(const QString& id);
-    void selectFirstDocument();
-    void updatePreview();
-    void onDocumentSelected(const QString& id);
-    void onDocumentEdited(const QString& id);
+        [[nodiscard]] QList<QAction *> moduleActions() override;
 
-    // ---- library commands --------------------------------------------------
-    void createAsset();
-    void importAssets();
-    void deleteCurrent();
+        PreviewScene *previewScene() override;
 
-    // ---- audition ----------------------------------------------------------
-    void playCurrent();
-    void pausePlayback();
-    void stopPlayback();
-    void updatePlaybackUi();
-    void shutdownAudio();
-    void setPlaybackStatus(const QString& text);
+        void onActivated() override;
 
-    void setStatus(const QString& text);
-    void showError(const QString& title, const QString& message);
-    [[nodiscard]] QString translateKey(const char* key, const char* fallback) const;
+        void onProjectOpened() override;
 
-    AudioInspector* inspector_{nullptr};
-    std::unique_ptr<AudioPreviewScene> scene_{};
-    std::unique_ptr<AudioAuditioner> auditioner_{};
-    QAction* importAction_{nullptr};
-    QAction* playAction_{nullptr};
-    QAction* stopAction_{nullptr};
-    QAction* deleteAction_{nullptr};
-    QString currentId_{};
-    bool currentDirty_{false};
-};
+        void onProjectClosed() override;
 
-std::unique_ptr<EditorModule> createAudioModule();
+        void onProjectSaved() override;
 
+        [[nodiscard]] bool hasUnsavedChanges() const override;
+
+        bool saveCurrentDocument(QString *error = nullptr) override;
+
+        [[nodiscard]] QString currentDocumentName() const override;
+
+    private:
+        void createActions();
+
+        void refreshActionTexts();
+
+        void updateActionStates();
+
+        void ensureWidgets();
+
+        // ---- document state ----------------------------------------------------
+        [[nodiscard]] vstg::data::ContentDatabase *mutableContent();
+
+        [[nodiscard]] const vstg::data::ContentDatabase *content() const;
+
+        [[nodiscard]] vstg::data::AudioAsset *currentAsset();
+
+        [[nodiscard]] const vstg::data::AudioAsset *currentAsset() const;
+
+        void registerDocument(const QString &id);
+
+        void selectFirstDocument();
+
+        void updatePreview();
+
+        void onDocumentSelected(const QString &id);
+
+        void onDocumentEdited(const QString &id);
+
+        // ---- library commands --------------------------------------------------
+        void createAsset();
+
+        void importAssets();
+
+        void deleteCurrent();
+
+        // ---- audition ----------------------------------------------------------
+        void playCurrent();
+
+        void pausePlayback();
+
+        void stopPlayback();
+
+        void updatePlaybackUi();
+
+        void shutdownAudio();
+
+        void setPlaybackStatus(const QString &text);
+
+        void setStatus(const QString &text);
+
+        void showError(const QString &title, const QString &message);
+
+        [[nodiscard]] QString translateKey(const char *key, const char *fallback) const;
+
+        AudioInspector *inspector_{nullptr};
+        std::unique_ptr<AudioPreviewScene> scene_{};
+        std::unique_ptr<AudioAuditioner> auditioner_{};
+        QAction *importAction_{nullptr};
+        QAction *playAction_{nullptr};
+        QAction *stopAction_{nullptr};
+        QAction *deleteAction_{nullptr};
+        QString currentId_{};
+        bool currentDirty_{false};
+    };
+
+    std::unique_ptr<EditorModule> createAudioModule();
 } // namespace vstg::designer

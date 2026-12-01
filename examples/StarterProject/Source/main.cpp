@@ -23,80 +23,74 @@
 #define VSTG_GAME_CONTENT_DIR "Content"
 #endif
 
-namespace {
-
-bool looksLikeContentRoot(const std::filesystem::path& path) {
-    if (path.empty()) {
-        return false;
+namespace
+{
+    bool looksLikeContentRoot(const std::filesystem::path &path)
+    {
+        if (path.empty()) { return false; }
+        std::error_code error;
+        return std::filesystem::is_regular_file(path / "game.json", error);
     }
-    std::error_code error;
-    return std::filesystem::is_regular_file(path / "game.json", error);
-}
 
-std::filesystem::path executableDirectory() {
-    std::error_code error;
-    const std::filesystem::path self = std::filesystem::read_symlink("/proc/self/exe", error);
-    if (!error) {
-        return self.parent_path();
+    std::filesystem::path executableDirectory()
+    {
+        std::error_code error;
+        const std::filesystem::path self = std::filesystem::read_symlink("/proc/self/exe", error);
+        if (!error) { return self.parent_path(); }
+        return {};
     }
-    return {};
-}
 
-std::filesystem::path resolveContentRoot(const std::string& overridePath) {
-    if (!overridePath.empty()) {
-        return std::filesystem::path(overridePath);
-    }
-    if (const char* fromEnvironment = std::getenv("VSTG_CONTENT_DIR"); fromEnvironment != nullptr) {
-        if (looksLikeContentRoot(fromEnvironment)) {
-            return std::filesystem::path(fromEnvironment);
+    std::filesystem::path resolveContentRoot(const std::string &overridePath)
+    {
+        if (!overridePath.empty()) { return std::filesystem::path(overridePath); }
+        if (const char *fromEnvironment = std::getenv("VSTG_CONTENT_DIR"); fromEnvironment != nullptr)
+        {
+            if (looksLikeContentRoot(fromEnvironment)) { return std::filesystem::path(fromEnvironment); }
         }
-    }
-    const std::filesystem::path compiled = std::filesystem::path(VSTG_GAME_CONTENT_DIR);
-    if (looksLikeContentRoot(compiled)) {
+        const std::filesystem::path compiled = std::filesystem::path(VSTG_GAME_CONTENT_DIR);
+        if (looksLikeContentRoot(compiled)) { return compiled; }
+        const std::filesystem::path executable = executableDirectory();
+        if (!executable.empty() && looksLikeContentRoot(executable / "Content")) { return executable / "Content"; }
+        if (looksLikeContentRoot(std::filesystem::path("Content"))) { return std::filesystem::path("Content"); }
         return compiled;
     }
-    const std::filesystem::path executable = executableDirectory();
-    if (!executable.empty() && looksLikeContentRoot(executable / "Content")) {
-        return executable / "Content";
+
+    void printUsage(const char *program)
+    {
+        std::printf("usage: %s [options]\n\n", program);
+        std::printf("  --content <dir>   Content root folder containing game.json\n");
+        std::printf("                    (default: %s)\n", VSTG_GAME_CONTENT_DIR);
+        std::printf("  --locale <code>   UI locale (en, zh-CN, zh-TW, ja, ko)\n");
+        std::printf("  --smoke [ticks]   Run the game loop headlessly for N ticks (default 240)\n");
+        std::printf("                    then exit; used by CI/screenshot automation\n");
+        std::printf("  --help            Print this help and exit\n");
+        std::printf("\nControls: arrows/WASD move, Z shot/confirm, X bomb, Shift focus,\n");
+        std::printf("          Esc pause, Enter confirm, Backspace back.\n");
     }
-    if (looksLikeContentRoot(std::filesystem::path("Content"))) {
-        return std::filesystem::path("Content");
-    }
-    return compiled;
-}
+} // namespace
 
-void printUsage(const char* program) {
-    std::printf("usage: %s [options]\n\n", program);
-    std::printf("  --content <dir>   Content root folder containing game.json\n");
-    std::printf("                    (default: %s)\n", VSTG_GAME_CONTENT_DIR);
-    std::printf("  --locale <code>   UI locale (en, zh-CN, zh-TW, ja, ko)\n");
-    std::printf("  --smoke [ticks]   Run the game loop headlessly for N ticks (default 240)\n");
-    std::printf("                    then exit; used by CI/screenshot automation\n");
-    std::printf("  --help            Print this help and exit\n");
-    std::printf("\nControls: arrows/WASD move, Z shot/confirm, X bomb, Shift focus,\n");
-    std::printf("          Esc pause, Enter confirm, Backspace back.\n");
-}
-
-}  // namespace
-
-int main(int argc, char** argv) {
+int main(int argc, char **argv)
+{
     std::string contentOverride;
     std::string locale;
     int smokeTicks = 0;
-    for (int index = 1; index < argc; ++index) {
-        if (std::strcmp(argv[index], "--content") == 0 && index + 1 < argc) {
-            contentOverride = argv[++index];
-        } else if (std::strcmp(argv[index], "--locale") == 0 && index + 1 < argc) {
-            locale = argv[++index];
-        } else if (std::strcmp(argv[index], "--smoke") == 0) {
+    for (int index = 1; index < argc; ++index)
+    {
+        if (std::strcmp(argv[index], "--content") == 0 && index + 1 < argc) { contentOverride = argv[++index]; } else if
+        (std::strcmp(argv[index], "--locale") == 0 && index + 1 < argc) { locale = argv[++index]; } else if (
+            std::strcmp(argv[index], "--smoke") == 0)
+        {
             smokeTicks = 240;
-            if (index + 1 < argc && argv[index + 1][0] >= '0' && argv[index + 1][0] <= '9') {
+            if (index + 1 < argc && argv[index + 1][0] >= '0' && argv[index + 1][0] <= '9')
+            {
                 smokeTicks = std::max(1, std::atoi(argv[++index]));
             }
-        } else if (std::strcmp(argv[index], "--help") == 0 || std::strcmp(argv[index], "-h") == 0) {
+        } else if (std::strcmp(argv[index], "--help") == 0 || std::strcmp(argv[index], "-h") == 0)
+        {
             printUsage(argv[0]);
             return 0;
-        } else {
+        } else
+        {
             std::fprintf(stderr, "error: unknown argument '%s'\n\n", argv[index]);
             printUsage(argv[0]);
             return 2;
@@ -104,7 +98,8 @@ int main(int argc, char** argv) {
     }
 
     const std::filesystem::path contentRoot = resolveContentRoot(contentOverride);
-    if (!looksLikeContentRoot(contentRoot)) {
+    if (!looksLikeContentRoot(contentRoot))
+    {
         std::fprintf(stderr,
                      "error: content root not found.\n"
                      "  Expected a folder containing game.json (looked at '%s').\n"
@@ -124,36 +119,34 @@ int main(int argc, char** argv) {
     {
         vstg::data::ContentDatabase bootstrap;
         std::string loadError;
-        if (bootstrap.load(contentRoot, &loadError)) {
-            const vstg::data::GameManifest& manifest = bootstrap.manifest();
+        if (bootstrap.load(contentRoot, &loadError))
+        {
+            const vstg::data::GameManifest &manifest = bootstrap.manifest();
             const std::string configId =
-                manifest.gameConfig.empty() ? std::string("default") : manifest.gameConfig;
-            const vstg::data::GameConfig* gameConfig = bootstrap.findGameConfig(configId);
-            if (gameConfig == nullptr) {
-                gameConfig = bootstrap.findGameConfig("default");
-            }
-            if (gameConfig != nullptr) {
+                    manifest.gameConfig.empty() ? std::string("default") : manifest.gameConfig;
+            const vstg::data::GameConfig *gameConfig = bootstrap.findGameConfig(configId);
+            if (gameConfig == nullptr) { gameConfig = bootstrap.findGameConfig("default"); }
+            if (gameConfig != nullptr)
+            {
                 const vstg::data::ScreenLayoutMetrics metrics =
-                    vstg::data::layoutMetrics(gameConfig->layout);
+                        vstg::data::layoutMetrics(gameConfig->layout);
                 canvasWidth = metrics.canvasWidth;
                 canvasHeight = metrics.canvasHeight;
-            } else {
+            } else
+            {
                 canvasWidth = manifest.logicalWidth;
                 canvasHeight = manifest.logicalHeight;
             }
-        } else {
+        } else
+        {
             std::fprintf(stderr,
                          "warning: could not pre-load the content layout (%s); "
                          "using the default full canvas\n",
                          loadError.c_str());
         }
     }
-    if (canvasWidth <= 0) {
-        canvasWidth = game_info::kLogicalWidth;
-    }
-    if (canvasHeight <= 0) {
-        canvasHeight = game_info::kLogicalHeight;
-    }
+    if (canvasWidth <= 0) { canvasWidth = game_info::kLogicalWidth; }
+    if (canvasHeight <= 0) { canvasHeight = game_info::kLogicalHeight; }
 
     vstg::AppConfig config;
     config.title = game_info::kWindowTitle;
@@ -166,11 +159,13 @@ int main(int argc, char** argv) {
     config.vsync = true;
     config.validation = true;
 
-    try {
+    try
+    {
         vstg::Application application(std::move(config),
-                                     std::make_unique<game::GameApp>(std::move(locale), smokeTicks));
+                                      std::make_unique<game::GameApp>(std::move(locale), smokeTicks));
         return application.run();
-    } catch (const std::exception& exception) {
+    } catch (const std::exception &exception)
+    {
         std::fprintf(stderr, "fatal: %s\n", exception.what());
         return 1;
     }

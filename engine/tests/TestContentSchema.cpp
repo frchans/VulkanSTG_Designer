@@ -15,748 +15,770 @@
 using namespace vstg;
 using namespace vstg::data;
 
-namespace {
+namespace
+{
+    // ---------------------------------------------------------------------------
+    // Small helpers
+    // ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// Small helpers
-// ---------------------------------------------------------------------------
+    void expectNear(float actual, float expected) { VSTG_CHECK_NEAR(actual, expected, 1.0e-4); }
 
-void expectNear(float actual, float expected) { VSTG_CHECK_NEAR(actual, expected, 1.0e-4); }
+    void expectLayoutRect(const ScreenLayoutRect &rect, int x, int y, int width, int height)
+    {
+        VSTG_CHECK_EQ(rect.x, x);
+        VSTG_CHECK_EQ(rect.y, y);
+        VSTG_CHECK_EQ(rect.width, width);
+        VSTG_CHECK_EQ(rect.height, height);
+    }
 
-void expectLayoutRect(const ScreenLayoutRect& rect, int x, int y, int width, int height) {
-    VSTG_CHECK_EQ(rect.x, x);
-    VSTG_CHECK_EQ(rect.y, y);
-    VSTG_CHECK_EQ(rect.width, width);
-    VSTG_CHECK_EQ(rect.height, height);
-}
+    void expectLayoutRect(const Rect &rect, float x, float y, float width, float height)
+    {
+        expectNear(rect.x, x);
+        expectNear(rect.y, y);
+        expectNear(rect.w, width);
+        expectNear(rect.h, height);
+    }
 
-void expectLayoutRect(const Rect& rect, float x, float y, float width, float height) {
-    expectNear(rect.x, x);
-    expectNear(rect.y, y);
-    expectNear(rect.w, width);
-    expectNear(rect.h, height);
-}
+    std::string readFileText(const std::filesystem::path &path)
+    {
+        std::ifstream stream(path, std::ios::binary);
+        std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+        return text;
+    }
 
-std::string readFileText(const std::filesystem::path& path) {
-    std::ifstream stream(path, std::ios::binary);
-    std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
-    return text;
-}
-
-void collectJsonFiles(const std::filesystem::path& root,
-                      std::map<std::string, std::string>& out) {
-    std::error_code ignored;
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(root, ignored)) {
-        if (!entry.is_regular_file() || entry.path().extension() != ".json") {
-            continue;
+    void collectJsonFiles(const std::filesystem::path &root,
+                          std::map<std::string, std::string> &out)
+    {
+        std::error_code ignored;
+        for (const auto &entry: std::filesystem::recursive_directory_iterator(root, ignored))
+        {
+            if (!entry.is_regular_file() || entry.path().extension() != ".json") { continue; }
+            const std::string relative = std::filesystem::relative(entry.path(), root, ignored).string();
+            out[relative] = readFileText(entry.path());
         }
-        const std::string relative = std::filesystem::relative(entry.path(), root, ignored).string();
-        out[relative] = readFileText(entry.path());
     }
-}
 
-bool containsText(const std::string& haystack, const std::string& needle) {
-    return haystack.find(needle) != std::string::npos;
-}
-
-// ---------------------------------------------------------------------------
-// Rich round-trip documents: every field carries a non-default value so the
-// serialize -> load -> serialize comparison exercises the complete schema.
-// ---------------------------------------------------------------------------
-
-GameManifest richManifest() {
-    GameManifest manifest;
-    manifest.id = "rt_game";
-    manifest.title = LocalizedText{std::string("Round Trip Game")};
-    manifest.title.set("zh-CN", "往返游戏");
-    manifest.title.set("ja", "往復ゲーム");
-    manifest.logicalWidth = 1280;
-    manifest.logicalHeight = 960;
-    manifest.tickRate = 120;
-    manifest.defaultLocale = "ja";
-    manifest.locales = {"en", "ja"};
-    manifest.splashScreen = "rt_splash";
-    manifest.titleScreen = "rt_title";
-    manifest.story = "rt_story";
-    manifest.startupStage = "rt_stage";
-    manifest.gameConfig = "rt_config";
-    manifest.characters = {"rt_character"};
-    manifest.stages = {"rt_stage"};
-    return manifest;
-}
-
-ProjectManifest richProject() {
-    ProjectManifest project;
-    project.projectId = "rt_project";
-    project.name = LocalizedText{std::string("Round Trip Project")};
-    project.name.set("ko", "왕복 프로젝트");
-    project.engineVersion = "2.0.0";
-    project.contentRoot = "Content";
-    project.sourceRoot = "Source";
-    project.buildRoot = "Builds";
-    project.cacheRoot = "Cache";
-    project.enginePath = "../Engine";
-    project.vendoredEngine = false;
-    project.defaultLocale = "ko";
-    project.locales = {"en", "ko"};
-    project.gameManifest = "Content/game.json";
-    project.buildPreset = "debug";
-    return project;
-}
-
-Character richCharacter() {
-    Character character;
-    character.id = "rt_character";
-    character.name = LocalizedText{std::string("Round Trip Hero")};
-    character.name.set("zh-CN", "往返英雄");
-    character.role = CharacterRole::Boss;
-    character.sprite = "rt_sprite";
-    character.focusSprite = "rt_sprite_focus";
-    character.speed = 3.75f;
-    character.focusSpeed = 1.25f;
-    character.hitbox = 4.5f;
-    character.lives = 5;
-    character.bombs = 2;
-    character.defaultFont = "rt_font";
-    character.nameColor = Color{0.25f, 0.5f, 0.75f, 0.9f};
-
-    PortraitExpression normal;
-    normal.id = "normal";
-    normal.label = LocalizedText{std::string("Normal")};
-    normal.label.set("ja", "通常");
-    normal.texture = "rt_portrait";
-    normal.frames.push_back(PortraitFrame{"rt_portrait_a", 7});
-    normal.frames.push_back(PortraitFrame{"rt_portrait_b", 13});
-    normal.loop = true;
-    normal.scale = 1.5f;
-    normal.offset = Vec2f{4.0f, -6.0f};
-    normal.anchorX = 0.4f;
-    normal.anchorY = 0.9f;
-    character.portraits.push_back(normal);
-
-    PortraitExpression angry;
-    angry.id = "angry";
-    angry.label = LocalizedText{std::string("Angry")};
-    angry.texture = "rt_portrait_angry";
-    angry.loop = false;
-    angry.scale = 2.0f;
-    character.portraits.push_back(angry);
-    return character;
-}
-
-DanmakuPattern richPattern() {
-    DanmakuPattern pattern;
-    pattern.id = "rt_pattern";
-    pattern.name = LocalizedText{std::string("Round Trip Pattern")};
-    pattern.name.set("zh-CN", "往返弹幕");
-    pattern.loop = true;
-
-    EmitterSpec emitter;
-    emitter.id = "rt_emitter";
-    emitter.type = EmitterType::Spiral;
-    emitter.startTick = 17;
-    emitter.duration = 333;
-    emitter.interval = 7;
-    emitter.count = 21;
-    emitter.angle = 45.5f;
-    emitter.spread = 270.5f;
-    emitter.speed = 3.125f;
-    emitter.speedJitter = 0.4f;
-    emitter.angleJitter = 5.5f;
-    emitter.accel = 0.025f;
-    emitter.maxSpeed = 4.5f;
-    emitter.angularVelocity = 0.75f;
-    emitter.aim = AimMode::PlayerLead;
-    emitter.spinPerWave = 13.5f;
-    emitter.aimSpread = 8.5f;
-    emitter.aimLeadTicks = 12;
-    emitter.origin = Vec2f{12.5f, -3.5f};
-    emitter.bullet.sprite = "rt_bullet";
-    emitter.bullet.color = Color{0.1f, 0.2f, 0.3f, 0.4f};
-    emitter.bullet.size = 9.5f;
-    emitter.bullet.hitbox = 1.75f;
-    emitter.bullet.grazeRadius = 8.25f;
-    emitter.bullet.lifetime = 777;
-    emitter.bullet.shapeId = "rt_shape";
-    emitter.shapeId = "rt_shape";
-    emitter.motionId = "rt_motion";
-    emitter.laserId = "rt_laser";
-    emitter.advancedId = "rt_advanced";
-    pattern.emitters.push_back(emitter);
-
-    EmitterSpec bare;
-    bare.id = "rt_emitter_bare";
-    bare.type = EmitterType::Burst;
-    pattern.emitters.push_back(bare);
-    return pattern;
-}
-
-Stage richStage() {
-    Stage stage;
-    stage.id = "rt_stage";
-    stage.name = LocalizedText{std::string("Round Trip Stage")};
-    stage.name.set("zh-TW", "往返關卡");
-    stage.background = "rt_background";
-    stage.music = "rt_music";
-    stage.bossMusic = "rt_boss_music";
-    stage.bgmStyle = "battle";
-    stage.length = 12345;
-    stage.playerSpawn = Vec2f{123.0f, 456.0f};
-    stage.storyScene = "rt_dialogue";
-    stage.endingId = "rt_ending";
-
-    StageEvent wait;
-    wait.tick = 0;
-    wait.type = StageEventType::Wait;
-    wait.duration = 90;
-    stage.events.push_back(wait);
-
-    StageEvent music;
-    music.tick = 10;
-    music.type = StageEventType::Music;
-    music.music = "rt_music";
-    stage.events.push_back(music);
-
-    StageEvent effect;
-    effect.tick = 20;
-    effect.type = StageEventType::Effect;
-    effect.effect = "rt_effect";
-    stage.events.push_back(effect);
-
-    StageEvent dialogue;
-    dialogue.tick = 30;
-    dialogue.type = StageEventType::Dialogue;
-    dialogue.dialogue = "rt_dialogue";
-    stage.events.push_back(dialogue);
-
-    StageEvent spell;
-    spell.tick = 40;
-    spell.type = StageEventType::SpellCard;
-    spell.spellCard = "rt_spell";
-    stage.events.push_back(spell);
-
-    StageEvent wave;
-    wave.tick = 50;
-    wave.type = StageEventType::Wave;
-    wave.wave.sprite = "rt_enemy";
-    wave.wave.pattern = "rt_pattern";
-    wave.wave.count = 8;
-    wave.wave.spawnInterval = 11;
-    wave.wave.hp = 77;
-    wave.wave.path = EnemyPath::SineRight;
-    wave.wave.start = Vec2f{800.0f, 130.0f};
-    wave.wave.end = Vec2f{100.0f, 330.0f};
-    wave.wave.speed = 2.25f;
-    wave.wave.dropItem = "bomb";
-    wave.wave.music = "rt_music";
-    wave.wave.sfx = "rt_sfx";
-    stage.events.push_back(wave);
-
-    StageEvent boss;
-    boss.tick = 60;
-    boss.type = StageEventType::Boss;
-    boss.boss.characterId = "rt_character";
-    boss.boss.sprite = "rt_boss";
-    boss.boss.name = LocalizedText{std::string("Round Trip Boss")};
-    boss.boss.name.set("ko", "왕복 보스");
-    boss.boss.hp = 7777;
-    boss.boss.dialogue = "rt_dialogue";
-    boss.boss.enter = Vec2f{240.0f, 120.0f};
-    boss.boss.music = "rt_boss_music";
-    boss.boss.bgmStyle = "boss";
-    BossPhaseSpec phase;
-    phase.hp = 1111;
-    phase.duration = 999;
-    phase.pattern = "rt_pattern";
-    phase.spellCard = "rt_spell";
-    phase.label = LocalizedText{std::string("Phase One")};
-    boss.boss.phases.push_back(phase);
-    stage.events.push_back(boss);
-
-    StageEvent clear;
-    clear.tick = 70;
-    clear.type = StageEventType::Clear;
-    stage.events.push_back(clear);
-    return stage;
-}
-
-Dialogue richDialogue() {
-    Dialogue dialogue;
-    dialogue.id = "rt_dialogue";
-    dialogue.name = LocalizedText{std::string("Round Trip Dialogue")};
-    DialogueLine line;
-    line.speaker = "rt_speaker";
-    line.portrait = "rt_portrait";
-    line.side = Side::Right;
-    line.text = LocalizedText{std::string("Round trip line.")};
-    line.text.set("zh-CN", "往返台词。");
-    line.duration = 222;
-    line.fontId = "rt_font";
-    line.voiceId = "rt_voice";
-    line.expression = "smile";
-    dialogue.lines.push_back(line);
-    DialogueLine silent;
-    silent.duration = 0;
-    dialogue.lines.push_back(silent);
-    return dialogue;
-}
-
-Background richBackground() {
-    Background background;
-    background.id = "rt_background";
-    background.name = LocalizedText{std::string("Round Trip Background")};
-    background.topColor = Color{0.11f, 0.22f, 0.33f, 0.44f};
-    background.bottomColor = Color{0.55f, 0.66f, 0.77f, 0.88f};
-    background.starCount = 123;
-    background.starSpeed = 7.5f;
-    background.starColor = Color{0.9f, 0.8f, 0.7f, 0.6f};
-    BgLayer layer;
-    layer.texture = "rt_layer";
-    layer.scroll = Vec2f{0.5f, -1.25f};
-    layer.repeat = false;
-    layer.alpha = 0.75f;
-    layer.tint = Color{0.2f, 0.4f, 0.6f, 0.8f};
-    layer.scale = 1.75f;
-    layer.offset = Vec2f{-3.0f, 9.0f};
-    background.layers.push_back(layer);
-    return background;
-}
-
-AudioAsset richAudio() {
-    AudioAsset audio;
-    audio.id = "rt_audio";
-    audio.title = LocalizedText{std::string("Round Trip Audio")};
-    audio.path = "audio/voice/rt_voice.ogg";
-    audio.category = AudioCategory::Voice;
-    audio.volume = 0.65f;
-    audio.loop = false;
-    audio.fadeInTicks = 12.5f;
-    audio.fadeOutTicks = 34.5f;
-    audio.styleTags = {"rt_tag_a", "rt_tag_b"};
-    audio.loopStartTick = 42;
-    audio.durationTicks = 4242;
-    return audio;
-}
-
-ScreenSpec richScreen() {
-    ScreenSpec screen;
-    screen.id = "rt_screen";
-    screen.title = LocalizedText{std::string("Round Trip Screen")};
-    screen.kind = ScreenKind::Pause;
-    screen.background = "rt_background";
-    screen.music = "rt_music";
-    screen.ambience = "rt_audio";
-    UiElement button;
-    button.id = "rt_button";
-    button.name = "RoundTripButton";
-    button.kind = UiElementKind::Button;
-    button.text = LocalizedText{std::string("Press Me")};
-    button.text.set("ja", "押して");
-    button.texture = "rt_button_texture";
-    button.rect = Rect{11.0f, 12.0f, 210.0f, 49.0f};
-    button.rotation = 15.5f;
-    button.color = Color{0.2f, 0.3f, 0.4f, 0.5f};
-    button.textColor = Color{0.6f, 0.7f, 0.8f, 0.9f};
-    button.fontId = "rt_font";
-    button.fontSize = 27.5f;
-    button.zOrder = 7;
-    button.visible = false;
-    button.action = UiAction::GotoScreen;
-    button.actionTarget = "rt_screen_2";
-    button.visibleFlag = "rt_flag";
-    button.value = 0.75f;
-    button.barColor = Color{0.3f, 0.6f, 0.9f, 1.0f};
-    screen.elements.push_back(button);
-
-    UiElement bar;
-    bar.id = "rt_bar";
-    bar.kind = UiElementKind::Bar;
-    bar.rect = Rect{4.0f, 5.0f, 300.0f, 12.0f};
-    bar.value = 0.25f;
-    screen.elements.push_back(bar);
-
-    screen.autoAdvanceTicks = 240;
-    screen.nextScreen = "rt_screen_2";
-    screen.skipAction = "cancel";
-    screen.fadeInTicks = 12.5f;
-    screen.fadeOutTicks = 17.5f;
-    screen.drawGameWorld = true;
-    return screen;
-}
-
-Story richStory() {
-    Story story;
-    story.id = "rt_story";
-    story.title = LocalizedText{std::string("Round Trip Story")};
-    story.startScene = "rt_scene";
-    StoryScene scene;
-    scene.id = "rt_scene";
-    scene.name = LocalizedText{std::string("Round Trip Scene")};
-    scene.backgroundId = "rt_background";
-    scene.musicId = "rt_music";
-
-    StoryNode line;
-    line.kind = StoryNodeKind::Line;
-    line.speakerId = "rt_character";
-    line.expression = "normal";
-    line.side = Side::Center;
-    line.text = LocalizedText{std::string("A round trip line.")};
-    line.text.set("zh-TW", "往返台詞。");
-    line.fontId = "rt_font";
-    line.autoAdvanceTicks = 111;
-    line.voiceId = "rt_voice";
-    line.backgroundId = "rt_background";
-    line.musicId = "rt_music";
-    line.effectId = "rt_effect";
-    line.waitTicks = 45;
-    scene.nodes.push_back(line);
-
-    StoryNode choice;
-    choice.kind = StoryNodeKind::Choice;
-    choice.text = LocalizedText{std::string("Choose")};
-    StoryChoice accept;
-    accept.text = LocalizedText{std::string("Accept")};
-    accept.targetScene = "rt_scene";
-    accept.setFlag = "rt_flag";
-    accept.requireFlag = "rt_required";
-    choice.choices.push_back(accept);
-    scene.nodes.push_back(choice);
-
-    StoryNode jump;
-    jump.kind = StoryNodeKind::Jump;
-    jump.targetScene = "rt_scene";
-    jump.setFlag = "rt_jump_flag";
-    jump.requireFlag = "rt_jump_required";
-    scene.nodes.push_back(jump);
-
-    StoryNode musicChange;
-    musicChange.kind = StoryNodeKind::MusicChange;
-    musicChange.musicId = "rt_boss_music";
-    scene.nodes.push_back(musicChange);
-
-    StoryNode backgroundChange;
-    backgroundChange.kind = StoryNodeKind::BackgroundChange;
-    backgroundChange.backgroundId = "rt_background";
-    scene.nodes.push_back(backgroundChange);
-
-    StoryNode effect;
-    effect.kind = StoryNodeKind::Effect;
-    effect.effectId = "rt_effect";
-    scene.nodes.push_back(effect);
-
-    StoryNode wait;
-    wait.kind = StoryNodeKind::Wait;
-    wait.waitTicks = 77;
-    scene.nodes.push_back(wait);
-
-    StoryNode ending;
-    ending.kind = StoryNodeKind::Ending;
-    ending.endingId = "rt_ending";
-    scene.nodes.push_back(ending);
-
-    StoryNode end;
-    end.kind = StoryNodeKind::End;
-    scene.nodes.push_back(end);
-    story.scenes.push_back(scene);
-
-    EndingSpec good;
-    good.id = "rt_ending";
-    good.title = LocalizedText{std::string("Round Trip Ending")};
-    good.description = LocalizedText{std::string("A round trip description.")};
-    good.condition = "rt_flag";
-    good.sceneId = "rt_scene";
-    good.screenId = "rt_screen";
-    good.musicId = "rt_music";
-    good.backgroundId = "rt_background";
-    good.imageTexture = "rt_image";
-    good.trueEnding = true;
-    good.sortOrder = 3;
-    story.endings.push_back(good);
-    return story;
-}
-
-FontSpec richFont() {
-    FontSpec font;
-    font.id = "rt_font";
-    font.name = LocalizedText{std::string("Round Trip Font")};
-    font.family = "RT Sans";
-    font.file = "fonts/rt.otf";
-    font.pixelSize = 31.5f;
-    font.weight = 700;
-    font.italic = true;
-    font.pixelArt = true;
-    font.lineHeight = 1.75f;
-    font.letterSpacing = 2.5f;
-    font.locales = {"en", "ko"};
-    font.usages = {"hud", "story"};
-    font.fallbackId = "rt_fallback_font";
-    return font;
-}
-
-BulletShape richShape() {
-    BulletShape shape;
-    shape.id = "rt_shape";
-    shape.name = LocalizedText{std::string("Round Trip Shape")};
-    shape.kind = ShapeKind::Polygon;
-    shape.texture = "rt_shape_texture";
-    shape.color = Color{0.9f, 0.1f, 0.5f, 0.8f};
-    shape.radius = 6.5f;
-    shape.outline = 2.5f;
-    shape.additive = true;
-    shape.sides = 7;
-    shape.innerRadius = 0.3f;
-    shape.points = {Vec2f{0.0f, 1.0f}, Vec2f{0.5f, -0.5f}, Vec2f{-0.5f, -0.5f}};
-    shape.generatorExpression = "cos(t), sin(t)";
-    return shape;
-}
-
-BulletMotion richMotion() {
-    BulletMotion motion;
-    motion.id = "rt_motion";
-    motion.name = LocalizedText{std::string("Round Trip Motion")};
-    motion.kind = MotionKind::Parametric;
-    motion.speedExpression = "speed * 1.1";
-    motion.angleExpression = "angle + 3";
-    motion.accelExpression = "0.01";
-    motion.xExpression = "x + 2";
-    motion.yExpression = "y - 1";
-    motion.sizeExpression = "size * 0.99";
-    motion.latexSource = "x = t^2";
-    motion.variables = {"t", "x"};
-    return motion;
-}
-
-LaserSpec richLaser() {
-    LaserSpec laser;
-    laser.id = "rt_laser";
-    laser.name = LocalizedText{std::string("Round Trip Laser")};
-    laser.kind = LaserKind::Bent;
-    laser.width = 21.5f;
-    laser.length = 640.5f;
-    laser.warmupTicks = 25;
-    laser.activeTicks = 175;
-    laser.cooldownTicks = 55;
-    laser.rotateSpeed = 2.5f;
-    laser.lengthSpeed = 3.5f;
-    laser.hitboxEnabled = false;
-    laser.grazeEnabled = false;
-    laser.texture = "rt_laser_texture";
-    laser.color = Color{0.5f, 0.2f, 0.9f, 0.7f};
-    laser.warmupAlpha = 0.35f;
-    laser.motionId = "rt_motion";
-    return laser;
-}
-
-AdvancedBulletSpec richAdvanced() {
-    AdvancedBulletSpec advanced;
-    advanced.id = "rt_advanced";
-    advanced.name = LocalizedText{std::string("Round Trip Advanced")};
-    advanced.shapeId = "rt_shape";
-    advanced.motionId = "rt_motion";
-    advanced.aim = AimMode::Fixed;
-    advanced.aimSpread = 15.5f;
-    advanced.aimLeadTicks = 14;
-    advanced.count = 6;
-    advanced.spread = 150.5f;
-    advanced.speed = 5.5f;
-    advanced.accel = 0.05f;
-    advanced.maxSpeed = 6.5f;
-    advanced.angularVelocity = 0.15f;
-    advanced.lifetime = 333;
-    advanced.hitbox = 1.5f;
-    advanced.grazeRadius = 9.5f;
-    advanced.splitShapeId = "rt_shape";
-    advanced.splitAtTick = 45;
-    advanced.splitCount = 5;
-    advanced.splitSpeed = 2.5f;
-    advanced.splitSpread = 270.0f;
-    return advanced;
-}
-
-SpellCard richSpellCard() {
-    SpellCard spell;
-    spell.id = "rt_spell";
-    spell.name = LocalizedText{std::string("Round Trip Spell")};
-    spell.owner = LocalizedText{std::string("Round Trip Owner")};
-    spell.owner.set("ja", "往復の主");
-    spell.characterId = "rt_character";
-    spell.patternId = "rt_pattern";
-    spell.durationTicks = 2222;
-    spell.hp = 4444;
-    spell.bonus = 2222222;
-    spell.timeOut = true;
-    spell.backgroundTexture = "rt_spell_bg";
-    spell.backgroundTint = Color{0.1f, 0.2f, 0.3f, 0.45f};
-    spell.portraitExpression = "angry";
-    spell.effectKind = SpellEffectKind::Slowdown;
-    spell.flashStrength = 0.55f;
-    spell.flashTicks = 21;
-    spell.shakeStrength = 3.5f;
-    spell.shakeTicks = 31;
-    spell.tint = Color{0.4f, 0.8f, 0.2f, 1.0f};
-    spell.tintAlpha = 0.25f;
-    spell.slowdownTicks = 55;
-    spell.overlayTexture = "rt_overlay";
-    spell.startSfx = "rt_sfx";
-    spell.declareVoice = "rt_voice";
-    spell.bgmStyle = "spell";
-    return spell;
-}
-
-GameConfig richGameConfig() {
-    GameConfig config;
-    config.id = "rt_config";
-    config.title = LocalizedText{std::string("Round Trip Config")};
-    config.logicalWidth = 1280;
-    config.logicalHeight = 960;
-    config.resolutionMode = ResolutionMode::IntegerScale;
-    ResolutionPreset preset;
-    preset.label = LocalizedText{std::string("RT Preset")};
-    preset.width = 800;
-    preset.height = 600;
-    preset.simulateHighDpi = true;
-    config.resolutionPresets.push_back(preset);
-    config.vsync = false;
-    config.frameRateLimit = 144;
-    config.integerScaling = true;
-    config.masterVolume = 0.55f;
-    config.musicVolume = 0.45f;
-    config.sfxVolume = 0.65f;
-    config.voiceVolume = 0.75f;
-    config.bgmCrossFade = false;
-    config.bgmFadeTicks = 33;
-    BgmStyleRule rule;
-    rule.style = "rt_style";
-    rule.trackId = "rt_audio";
-    rule.fadeTicks = 44;
-    rule.priority = 5;
-    rule.requireFlag = "rt_flag";
-    config.bgmStyles.push_back(rule);
-    config.keyBindings.push_back(KeyBinding{"rt_action", 3, 4});
-    config.allowPlayerRebinding = false;
-    config.arrowKeyMode = 1;
-    config.startingLives = 5;
-    config.startingBombs = 4;
-    config.defaultDifficulty = Difficulty::Lunatic;
-    config.showHitbox = false;
-    config.hitboxVisualScale = 1.5f;
-    config.continueCount = 2;
-    config.splashScreen = "rt_splash";
-    config.titleScreen = "rt_title";
-    config.story = "rt_story";
-    config.startupStage = "rt_stage";
-    config.endingScreen = "rt_ending_screen";
-    config.defaultFont = "rt_font";
-    config.layout.preset = "custom";
-    config.layout.playfield = ScreenLayoutRect{40, 20, 800, 600};
-    config.layout.sidebarVisible = true;
-    config.layout.sidebar = ScreenLayoutRect{840, 20, 300, 600};
-    config.layout.sidebarColor = Color{0.11f, 0.22f, 0.33f, 0.44f};
-    config.layout.sidebarTexture = "rt_sidebar_texture";
-    config.layout.sidebarTitle = LocalizedText{std::string("Round Trip Sidebar")};
-    config.layout.sidebarTitle.set("ja", "往復サイドバー");
-    config.layout.hudOverlayScreen = "rt_screen";
-    config.layout.drawSidebarHud = false;
-    config.layout.showFrameBorder = true;
-    return config;
-}
-
-// Saves every rich document into `database` (which must already be loaded).
-bool saveAllRichDocuments(ContentDatabase& database, std::string& error) {
-    return database.saveCharacter(richCharacter(), &error) &&
-           database.savePattern(richPattern(), &error) &&
-           database.saveStage(richStage(), &error) &&
-           database.saveDialogue(richDialogue(), &error) &&
-           database.saveBackground(richBackground(), &error) &&
-           database.saveAudio(richAudio(), &error) &&
-           database.saveScreen(richScreen(), &error) &&
-           database.saveStory(richStory(), &error) &&
-           database.saveFont(richFont(), &error) &&
-           database.saveShape(richShape(), &error) &&
-           database.saveMotion(richMotion(), &error) &&
-           database.saveLaser(richLaser(), &error) &&
-           database.saveAdvanced(richAdvanced(), &error) &&
-           database.saveSpellCard(richSpellCard(), &error) &&
-           database.saveGameConfig(richGameConfig(), &error);
-}
-
-// ---------------------------------------------------------------------------
-// Starter project: all default factories with their conventional ids.
-// ---------------------------------------------------------------------------
-
-bool writeStarterProject(const std::filesystem::path& root, std::string& error) {
-    GameManifest manifest;
-    manifest.id = "starter";
-    manifest.title = LocalizedText{std::string("Starter Project")};
-    manifest.splashScreen = "splash";
-    manifest.titleScreen = "title";
-    manifest.story = "story_main";
-    manifest.startupStage = "stage1";
-    manifest.gameConfig = "default";
-    manifest.characters = {"reimu", "remilia"};
-    manifest.stages = {"stage1"};
-    if (!ContentDatabase::saveGameManifestFile(root / "game.json", manifest, &error)) {
-        return false;
+    bool containsText(const std::string &haystack, const std::string &needle)
+    {
+        return haystack.find(needle) != std::string::npos;
     }
-    ContentDatabase database;
-    if (!database.load(root, &error)) {
-        return false;
+
+    // ---------------------------------------------------------------------------
+    // Rich round-trip documents: every field carries a non-default value so the
+    // serialize -> load -> serialize comparison exercises the complete schema.
+    // ---------------------------------------------------------------------------
+
+    GameManifest richManifest()
+    {
+        GameManifest manifest;
+        manifest.id = "rt_game";
+        manifest.title = LocalizedText{std::string("Round Trip Game")};
+        manifest.title.set("zh-CN", "往返游戏");
+        manifest.title.set("ja", "往復ゲーム");
+        manifest.logicalWidth = 1280;
+        manifest.logicalHeight = 960;
+        manifest.tickRate = 120;
+        manifest.defaultLocale = "ja";
+        manifest.locales = {"en", "ja"};
+        manifest.splashScreen = "rt_splash";
+        manifest.titleScreen = "rt_title";
+        manifest.story = "rt_story";
+        manifest.startupStage = "rt_stage";
+        manifest.gameConfig = "rt_config";
+        manifest.characters = {"rt_character"};
+        manifest.stages = {"rt_stage"};
+        return manifest;
     }
-    auto savePatterns = [&database, &error](const char* id) {
-        return database.savePattern(ContentDatabase::makeDefaultPattern(id), &error);
-    };
-    auto saveDialogue = [&database, &error](const char* id) {
-        return database.saveDialogue(ContentDatabase::makeDefaultDialogue(id), &error);
-    };
-    return savePatterns("aimed_basic") && savePatterns("spiral_orbs") &&
-           savePatterns("arrow_storm") && savePatterns("finale") &&
-           saveDialogue("stage1_intro") && saveDialogue("boss_intro") &&
-           database.saveStage(ContentDatabase::makeDefaultStage("stage1"), &error) &&
-           database.saveCharacter(
-               ContentDatabase::makeDefaultCharacter("reimu", CharacterRole::Player), &error) &&
-           database.saveCharacter(
-               ContentDatabase::makeDefaultCharacter("remilia", CharacterRole::Boss), &error) &&
-           database.saveScreen(ContentDatabase::makeDefaultScreen("splash", ScreenKind::Splash),
-                               &error) &&
-           database.saveScreen(ContentDatabase::makeDefaultScreen("title", ScreenKind::Title),
-                               &error) &&
-           database.saveStory(ContentDatabase::makeDefaultStory("story_main"), &error) &&
-           database.saveShape(ContentDatabase::makeDefaultShape("orb_red"), &error) &&
-           database.saveShape(ContentDatabase::makeDefaultShape("star_gold"), &error) &&
-           database.saveMotion(ContentDatabase::makeDefaultMotion("drift"), &error) &&
-           database.saveLaser(ContentDatabase::makeDefaultLaser("laser_thin"), &error) &&
-           database.saveAdvanced(ContentDatabase::makeDefaultAdvanced("advanced_spread"), &error) &&
-           database.saveSpellCard(ContentDatabase::makeDefaultSpellCard("spell_starfall"),
+
+    ProjectManifest richProject()
+    {
+        ProjectManifest project;
+        project.projectId = "rt_project";
+        project.name = LocalizedText{std::string("Round Trip Project")};
+        project.name.set("ko", "왕복 프로젝트");
+        project.engineVersion = "2.0.0";
+        project.contentRoot = "Content";
+        project.sourceRoot = "Source";
+        project.buildRoot = "Builds";
+        project.cacheRoot = "Cache";
+        project.enginePath = "../Engine";
+        project.vendoredEngine = false;
+        project.defaultLocale = "ko";
+        project.locales = {"en", "ko"};
+        project.gameManifest = "Content/game.json";
+        project.buildPreset = "debug";
+        return project;
+    }
+
+    Character richCharacter()
+    {
+        Character character;
+        character.id = "rt_character";
+        character.name = LocalizedText{std::string("Round Trip Hero")};
+        character.name.set("zh-CN", "往返英雄");
+        character.role = CharacterRole::Boss;
+        character.sprite = "rt_sprite";
+        character.focusSprite = "rt_sprite_focus";
+        character.speed = 3.75f;
+        character.focusSpeed = 1.25f;
+        character.hitbox = 4.5f;
+        character.lives = 5;
+        character.bombs = 2;
+        character.defaultFont = "rt_font";
+        character.nameColor = Color{0.25f, 0.5f, 0.75f, 0.9f};
+
+        PortraitExpression normal;
+        normal.id = "normal";
+        normal.label = LocalizedText{std::string("Normal")};
+        normal.label.set("ja", "通常");
+        normal.texture = "rt_portrait";
+        normal.frames.push_back(PortraitFrame{"rt_portrait_a", 7});
+        normal.frames.push_back(PortraitFrame{"rt_portrait_b", 13});
+        normal.loop = true;
+        normal.scale = 1.5f;
+        normal.offset = Vec2f{4.0f, -6.0f};
+        normal.anchorX = 0.4f;
+        normal.anchorY = 0.9f;
+        character.portraits.push_back(normal);
+
+        PortraitExpression angry;
+        angry.id = "angry";
+        angry.label = LocalizedText{std::string("Angry")};
+        angry.texture = "rt_portrait_angry";
+        angry.loop = false;
+        angry.scale = 2.0f;
+        character.portraits.push_back(angry);
+        return character;
+    }
+
+    DanmakuPattern richPattern()
+    {
+        DanmakuPattern pattern;
+        pattern.id = "rt_pattern";
+        pattern.name = LocalizedText{std::string("Round Trip Pattern")};
+        pattern.name.set("zh-CN", "往返弹幕");
+        pattern.loop = true;
+
+        EmitterSpec emitter;
+        emitter.id = "rt_emitter";
+        emitter.type = EmitterType::Spiral;
+        emitter.startTick = 17;
+        emitter.duration = 333;
+        emitter.interval = 7;
+        emitter.count = 21;
+        emitter.angle = 45.5f;
+        emitter.spread = 270.5f;
+        emitter.speed = 3.125f;
+        emitter.speedJitter = 0.4f;
+        emitter.angleJitter = 5.5f;
+        emitter.accel = 0.025f;
+        emitter.maxSpeed = 4.5f;
+        emitter.angularVelocity = 0.75f;
+        emitter.aim = AimMode::PlayerLead;
+        emitter.spinPerWave = 13.5f;
+        emitter.aimSpread = 8.5f;
+        emitter.aimLeadTicks = 12;
+        emitter.origin = Vec2f{12.5f, -3.5f};
+        emitter.bullet.sprite = "rt_bullet";
+        emitter.bullet.color = Color{0.1f, 0.2f, 0.3f, 0.4f};
+        emitter.bullet.size = 9.5f;
+        emitter.bullet.hitbox = 1.75f;
+        emitter.bullet.grazeRadius = 8.25f;
+        emitter.bullet.lifetime = 777;
+        emitter.bullet.shapeId = "rt_shape";
+        emitter.shapeId = "rt_shape";
+        emitter.motionId = "rt_motion";
+        emitter.laserId = "rt_laser";
+        emitter.advancedId = "rt_advanced";
+        pattern.emitters.push_back(emitter);
+
+        EmitterSpec bare;
+        bare.id = "rt_emitter_bare";
+        bare.type = EmitterType::Burst;
+        pattern.emitters.push_back(bare);
+        return pattern;
+    }
+
+    Stage richStage()
+    {
+        Stage stage;
+        stage.id = "rt_stage";
+        stage.name = LocalizedText{std::string("Round Trip Stage")};
+        stage.name.set("zh-TW", "往返關卡");
+        stage.background = "rt_background";
+        stage.music = "rt_music";
+        stage.bossMusic = "rt_boss_music";
+        stage.bgmStyle = "battle";
+        stage.length = 12345;
+        stage.playerSpawn = Vec2f{123.0f, 456.0f};
+        stage.storyScene = "rt_dialogue";
+        stage.endingId = "rt_ending";
+
+        StageEvent wait;
+        wait.tick = 0;
+        wait.type = StageEventType::Wait;
+        wait.duration = 90;
+        stage.events.push_back(wait);
+
+        StageEvent music;
+        music.tick = 10;
+        music.type = StageEventType::Music;
+        music.music = "rt_music";
+        stage.events.push_back(music);
+
+        StageEvent effect;
+        effect.tick = 20;
+        effect.type = StageEventType::Effect;
+        effect.effect = "rt_effect";
+        stage.events.push_back(effect);
+
+        StageEvent dialogue;
+        dialogue.tick = 30;
+        dialogue.type = StageEventType::Dialogue;
+        dialogue.dialogue = "rt_dialogue";
+        stage.events.push_back(dialogue);
+
+        StageEvent spell;
+        spell.tick = 40;
+        spell.type = StageEventType::SpellCard;
+        spell.spellCard = "rt_spell";
+        stage.events.push_back(spell);
+
+        StageEvent wave;
+        wave.tick = 50;
+        wave.type = StageEventType::Wave;
+        wave.wave.sprite = "rt_enemy";
+        wave.wave.pattern = "rt_pattern";
+        wave.wave.count = 8;
+        wave.wave.spawnInterval = 11;
+        wave.wave.hp = 77;
+        wave.wave.path = EnemyPath::SineRight;
+        wave.wave.start = Vec2f{800.0f, 130.0f};
+        wave.wave.end = Vec2f{100.0f, 330.0f};
+        wave.wave.speed = 2.25f;
+        wave.wave.dropItem = "bomb";
+        wave.wave.music = "rt_music";
+        wave.wave.sfx = "rt_sfx";
+        stage.events.push_back(wave);
+
+        StageEvent boss;
+        boss.tick = 60;
+        boss.type = StageEventType::Boss;
+        boss.boss.characterId = "rt_character";
+        boss.boss.sprite = "rt_boss";
+        boss.boss.name = LocalizedText{std::string("Round Trip Boss")};
+        boss.boss.name.set("ko", "왕복 보스");
+        boss.boss.hp = 7777;
+        boss.boss.dialogue = "rt_dialogue";
+        boss.boss.enter = Vec2f{240.0f, 120.0f};
+        boss.boss.music = "rt_boss_music";
+        boss.boss.bgmStyle = "boss";
+        BossPhaseSpec phase;
+        phase.hp = 1111;
+        phase.duration = 999;
+        phase.pattern = "rt_pattern";
+        phase.spellCard = "rt_spell";
+        phase.label = LocalizedText{std::string("Phase One")};
+        boss.boss.phases.push_back(phase);
+        stage.events.push_back(boss);
+
+        StageEvent clear;
+        clear.tick = 70;
+        clear.type = StageEventType::Clear;
+        stage.events.push_back(clear);
+        return stage;
+    }
+
+    Dialogue richDialogue()
+    {
+        Dialogue dialogue;
+        dialogue.id = "rt_dialogue";
+        dialogue.name = LocalizedText{std::string("Round Trip Dialogue")};
+        DialogueLine line;
+        line.speaker = "rt_speaker";
+        line.portrait = "rt_portrait";
+        line.side = Side::Right;
+        line.text = LocalizedText{std::string("Round trip line.")};
+        line.text.set("zh-CN", "往返台词。");
+        line.duration = 222;
+        line.fontId = "rt_font";
+        line.voiceId = "rt_voice";
+        line.expression = "smile";
+        dialogue.lines.push_back(line);
+        DialogueLine silent;
+        silent.duration = 0;
+        dialogue.lines.push_back(silent);
+        return dialogue;
+    }
+
+    Background richBackground()
+    {
+        Background background;
+        background.id = "rt_background";
+        background.name = LocalizedText{std::string("Round Trip Background")};
+        background.topColor = Color{0.11f, 0.22f, 0.33f, 0.44f};
+        background.bottomColor = Color{0.55f, 0.66f, 0.77f, 0.88f};
+        background.starCount = 123;
+        background.starSpeed = 7.5f;
+        background.starColor = Color{0.9f, 0.8f, 0.7f, 0.6f};
+        BgLayer layer;
+        layer.texture = "rt_layer";
+        layer.scroll = Vec2f{0.5f, -1.25f};
+        layer.repeat = false;
+        layer.alpha = 0.75f;
+        layer.tint = Color{0.2f, 0.4f, 0.6f, 0.8f};
+        layer.scale = 1.75f;
+        layer.offset = Vec2f{-3.0f, 9.0f};
+        background.layers.push_back(layer);
+        return background;
+    }
+
+    AudioAsset richAudio()
+    {
+        AudioAsset audio;
+        audio.id = "rt_audio";
+        audio.title = LocalizedText{std::string("Round Trip Audio")};
+        audio.path = "audio/voice/rt_voice.ogg";
+        audio.category = AudioCategory::Voice;
+        audio.volume = 0.65f;
+        audio.loop = false;
+        audio.fadeInTicks = 12.5f;
+        audio.fadeOutTicks = 34.5f;
+        audio.styleTags = {"rt_tag_a", "rt_tag_b"};
+        audio.loopStartTick = 42;
+        audio.durationTicks = 4242;
+        return audio;
+    }
+
+    ScreenSpec richScreen()
+    {
+        ScreenSpec screen;
+        screen.id = "rt_screen";
+        screen.title = LocalizedText{std::string("Round Trip Screen")};
+        screen.kind = ScreenKind::Pause;
+        screen.background = "rt_background";
+        screen.music = "rt_music";
+        screen.ambience = "rt_audio";
+        UiElement button;
+        button.id = "rt_button";
+        button.name = "RoundTripButton";
+        button.kind = UiElementKind::Button;
+        button.text = LocalizedText{std::string("Press Me")};
+        button.text.set("ja", "押して");
+        button.texture = "rt_button_texture";
+        button.rect = Rect{11.0f, 12.0f, 210.0f, 49.0f};
+        button.rotation = 15.5f;
+        button.color = Color{0.2f, 0.3f, 0.4f, 0.5f};
+        button.textColor = Color{0.6f, 0.7f, 0.8f, 0.9f};
+        button.fontId = "rt_font";
+        button.fontSize = 27.5f;
+        button.zOrder = 7;
+        button.visible = false;
+        button.action = UiAction::GotoScreen;
+        button.actionTarget = "rt_screen_2";
+        button.visibleFlag = "rt_flag";
+        button.value = 0.75f;
+        button.barColor = Color{0.3f, 0.6f, 0.9f, 1.0f};
+        screen.elements.push_back(button);
+
+        UiElement bar;
+        bar.id = "rt_bar";
+        bar.kind = UiElementKind::Bar;
+        bar.rect = Rect{4.0f, 5.0f, 300.0f, 12.0f};
+        bar.value = 0.25f;
+        screen.elements.push_back(bar);
+
+        screen.autoAdvanceTicks = 240;
+        screen.nextScreen = "rt_screen_2";
+        screen.skipAction = "cancel";
+        screen.fadeInTicks = 12.5f;
+        screen.fadeOutTicks = 17.5f;
+        screen.drawGameWorld = true;
+        return screen;
+    }
+
+    Story richStory()
+    {
+        Story story;
+        story.id = "rt_story";
+        story.title = LocalizedText{std::string("Round Trip Story")};
+        story.startScene = "rt_scene";
+        StoryScene scene;
+        scene.id = "rt_scene";
+        scene.name = LocalizedText{std::string("Round Trip Scene")};
+        scene.backgroundId = "rt_background";
+        scene.musicId = "rt_music";
+
+        StoryNode line;
+        line.kind = StoryNodeKind::Line;
+        line.speakerId = "rt_character";
+        line.expression = "normal";
+        line.side = Side::Center;
+        line.text = LocalizedText{std::string("A round trip line.")};
+        line.text.set("zh-TW", "往返台詞。");
+        line.fontId = "rt_font";
+        line.autoAdvanceTicks = 111;
+        line.voiceId = "rt_voice";
+        line.backgroundId = "rt_background";
+        line.musicId = "rt_music";
+        line.effectId = "rt_effect";
+        line.waitTicks = 45;
+        scene.nodes.push_back(line);
+
+        StoryNode choice;
+        choice.kind = StoryNodeKind::Choice;
+        choice.text = LocalizedText{std::string("Choose")};
+        StoryChoice accept;
+        accept.text = LocalizedText{std::string("Accept")};
+        accept.targetScene = "rt_scene";
+        accept.setFlag = "rt_flag";
+        accept.requireFlag = "rt_required";
+        choice.choices.push_back(accept);
+        scene.nodes.push_back(choice);
+
+        StoryNode jump;
+        jump.kind = StoryNodeKind::Jump;
+        jump.targetScene = "rt_scene";
+        jump.setFlag = "rt_jump_flag";
+        jump.requireFlag = "rt_jump_required";
+        scene.nodes.push_back(jump);
+
+        StoryNode musicChange;
+        musicChange.kind = StoryNodeKind::MusicChange;
+        musicChange.musicId = "rt_boss_music";
+        scene.nodes.push_back(musicChange);
+
+        StoryNode backgroundChange;
+        backgroundChange.kind = StoryNodeKind::BackgroundChange;
+        backgroundChange.backgroundId = "rt_background";
+        scene.nodes.push_back(backgroundChange);
+
+        StoryNode effect;
+        effect.kind = StoryNodeKind::Effect;
+        effect.effectId = "rt_effect";
+        scene.nodes.push_back(effect);
+
+        StoryNode wait;
+        wait.kind = StoryNodeKind::Wait;
+        wait.waitTicks = 77;
+        scene.nodes.push_back(wait);
+
+        StoryNode ending;
+        ending.kind = StoryNodeKind::Ending;
+        ending.endingId = "rt_ending";
+        scene.nodes.push_back(ending);
+
+        StoryNode end;
+        end.kind = StoryNodeKind::End;
+        scene.nodes.push_back(end);
+        story.scenes.push_back(scene);
+
+        EndingSpec good;
+        good.id = "rt_ending";
+        good.title = LocalizedText{std::string("Round Trip Ending")};
+        good.description = LocalizedText{std::string("A round trip description.")};
+        good.condition = "rt_flag";
+        good.sceneId = "rt_scene";
+        good.screenId = "rt_screen";
+        good.musicId = "rt_music";
+        good.backgroundId = "rt_background";
+        good.imageTexture = "rt_image";
+        good.trueEnding = true;
+        good.sortOrder = 3;
+        story.endings.push_back(good);
+        return story;
+    }
+
+    FontSpec richFont()
+    {
+        FontSpec font;
+        font.id = "rt_font";
+        font.name = LocalizedText{std::string("Round Trip Font")};
+        font.family = "RT Sans";
+        font.file = "fonts/rt.otf";
+        font.pixelSize = 31.5f;
+        font.weight = 700;
+        font.italic = true;
+        font.pixelArt = true;
+        font.lineHeight = 1.75f;
+        font.letterSpacing = 2.5f;
+        font.locales = {"en", "ko"};
+        font.usages = {"hud", "story"};
+        font.fallbackId = "rt_fallback_font";
+        return font;
+    }
+
+    BulletShape richShape()
+    {
+        BulletShape shape;
+        shape.id = "rt_shape";
+        shape.name = LocalizedText{std::string("Round Trip Shape")};
+        shape.kind = ShapeKind::Polygon;
+        shape.texture = "rt_shape_texture";
+        shape.color = Color{0.9f, 0.1f, 0.5f, 0.8f};
+        shape.radius = 6.5f;
+        shape.outline = 2.5f;
+        shape.additive = true;
+        shape.sides = 7;
+        shape.innerRadius = 0.3f;
+        shape.points = {Vec2f{0.0f, 1.0f}, Vec2f{0.5f, -0.5f}, Vec2f{-0.5f, -0.5f}};
+        shape.generatorExpression = "cos(t), sin(t)";
+        return shape;
+    }
+
+    BulletMotion richMotion()
+    {
+        BulletMotion motion;
+        motion.id = "rt_motion";
+        motion.name = LocalizedText{std::string("Round Trip Motion")};
+        motion.kind = MotionKind::Parametric;
+        motion.speedExpression = "speed * 1.1";
+        motion.angleExpression = "angle + 3";
+        motion.accelExpression = "0.01";
+        motion.xExpression = "x + 2";
+        motion.yExpression = "y - 1";
+        motion.sizeExpression = "size * 0.99";
+        motion.latexSource = "x = t^2";
+        motion.variables = {"t", "x"};
+        return motion;
+    }
+
+    LaserSpec richLaser()
+    {
+        LaserSpec laser;
+        laser.id = "rt_laser";
+        laser.name = LocalizedText{std::string("Round Trip Laser")};
+        laser.kind = LaserKind::Bent;
+        laser.width = 21.5f;
+        laser.length = 640.5f;
+        laser.warmupTicks = 25;
+        laser.activeTicks = 175;
+        laser.cooldownTicks = 55;
+        laser.rotateSpeed = 2.5f;
+        laser.lengthSpeed = 3.5f;
+        laser.hitboxEnabled = false;
+        laser.grazeEnabled = false;
+        laser.texture = "rt_laser_texture";
+        laser.color = Color{0.5f, 0.2f, 0.9f, 0.7f};
+        laser.warmupAlpha = 0.35f;
+        laser.motionId = "rt_motion";
+        return laser;
+    }
+
+    AdvancedBulletSpec richAdvanced()
+    {
+        AdvancedBulletSpec advanced;
+        advanced.id = "rt_advanced";
+        advanced.name = LocalizedText{std::string("Round Trip Advanced")};
+        advanced.shapeId = "rt_shape";
+        advanced.motionId = "rt_motion";
+        advanced.aim = AimMode::Fixed;
+        advanced.aimSpread = 15.5f;
+        advanced.aimLeadTicks = 14;
+        advanced.count = 6;
+        advanced.spread = 150.5f;
+        advanced.speed = 5.5f;
+        advanced.accel = 0.05f;
+        advanced.maxSpeed = 6.5f;
+        advanced.angularVelocity = 0.15f;
+        advanced.lifetime = 333;
+        advanced.hitbox = 1.5f;
+        advanced.grazeRadius = 9.5f;
+        advanced.splitShapeId = "rt_shape";
+        advanced.splitAtTick = 45;
+        advanced.splitCount = 5;
+        advanced.splitSpeed = 2.5f;
+        advanced.splitSpread = 270.0f;
+        return advanced;
+    }
+
+    SpellCard richSpellCard()
+    {
+        SpellCard spell;
+        spell.id = "rt_spell";
+        spell.name = LocalizedText{std::string("Round Trip Spell")};
+        spell.owner = LocalizedText{std::string("Round Trip Owner")};
+        spell.owner.set("ja", "往復の主");
+        spell.characterId = "rt_character";
+        spell.patternId = "rt_pattern";
+        spell.durationTicks = 2222;
+        spell.hp = 4444;
+        spell.bonus = 2222222;
+        spell.timeOut = true;
+        spell.backgroundTexture = "rt_spell_bg";
+        spell.backgroundTint = Color{0.1f, 0.2f, 0.3f, 0.45f};
+        spell.portraitExpression = "angry";
+        spell.effectKind = SpellEffectKind::Slowdown;
+        spell.flashStrength = 0.55f;
+        spell.flashTicks = 21;
+        spell.shakeStrength = 3.5f;
+        spell.shakeTicks = 31;
+        spell.tint = Color{0.4f, 0.8f, 0.2f, 1.0f};
+        spell.tintAlpha = 0.25f;
+        spell.slowdownTicks = 55;
+        spell.overlayTexture = "rt_overlay";
+        spell.startSfx = "rt_sfx";
+        spell.declareVoice = "rt_voice";
+        spell.bgmStyle = "spell";
+        return spell;
+    }
+
+    GameConfig richGameConfig()
+    {
+        GameConfig config;
+        config.id = "rt_config";
+        config.title = LocalizedText{std::string("Round Trip Config")};
+        config.logicalWidth = 1280;
+        config.logicalHeight = 960;
+        config.resolutionMode = ResolutionMode::IntegerScale;
+        ResolutionPreset preset;
+        preset.label = LocalizedText{std::string("RT Preset")};
+        preset.width = 800;
+        preset.height = 600;
+        preset.simulateHighDpi = true;
+        config.resolutionPresets.push_back(preset);
+        config.vsync = false;
+        config.frameRateLimit = 144;
+        config.integerScaling = true;
+        config.masterVolume = 0.55f;
+        config.musicVolume = 0.45f;
+        config.sfxVolume = 0.65f;
+        config.voiceVolume = 0.75f;
+        config.bgmCrossFade = false;
+        config.bgmFadeTicks = 33;
+        BgmStyleRule rule;
+        rule.style = "rt_style";
+        rule.trackId = "rt_audio";
+        rule.fadeTicks = 44;
+        rule.priority = 5;
+        rule.requireFlag = "rt_flag";
+        config.bgmStyles.push_back(rule);
+        config.keyBindings.push_back(KeyBinding{"rt_action", 3, 4});
+        config.allowPlayerRebinding = false;
+        config.arrowKeyMode = 1;
+        config.startingLives = 5;
+        config.startingBombs = 4;
+        config.defaultDifficulty = Difficulty::Lunatic;
+        config.showHitbox = false;
+        config.hitboxVisualScale = 1.5f;
+        config.continueCount = 2;
+        config.splashScreen = "rt_splash";
+        config.titleScreen = "rt_title";
+        config.story = "rt_story";
+        config.startupStage = "rt_stage";
+        config.endingScreen = "rt_ending_screen";
+        config.defaultFont = "rt_font";
+        config.layout.preset = "custom";
+        config.layout.playfield = ScreenLayoutRect{40, 20, 800, 600};
+        config.layout.sidebarVisible = true;
+        config.layout.sidebar = ScreenLayoutRect{840, 20, 300, 600};
+        config.layout.sidebarColor = Color{0.11f, 0.22f, 0.33f, 0.44f};
+        config.layout.sidebarTexture = "rt_sidebar_texture";
+        config.layout.sidebarTitle = LocalizedText{std::string("Round Trip Sidebar")};
+        config.layout.sidebarTitle.set("ja", "往復サイドバー");
+        config.layout.hudOverlayScreen = "rt_screen";
+        config.layout.drawSidebarHud = false;
+        config.layout.showFrameBorder = true;
+        return config;
+    }
+
+    // Saves every rich document into `database` (which must already be loaded).
+    bool saveAllRichDocuments(ContentDatabase &database, std::string &error)
+    {
+        return database.saveCharacter(richCharacter(), &error) &&
+               database.savePattern(richPattern(), &error) &&
+               database.saveStage(richStage(), &error) &&
+               database.saveDialogue(richDialogue(), &error) &&
+               database.saveBackground(richBackground(), &error) &&
+               database.saveAudio(richAudio(), &error) &&
+               database.saveScreen(richScreen(), &error) &&
+               database.saveStory(richStory(), &error) &&
+               database.saveFont(richFont(), &error) &&
+               database.saveShape(richShape(), &error) &&
+               database.saveMotion(richMotion(), &error) &&
+               database.saveLaser(richLaser(), &error) &&
+               database.saveAdvanced(richAdvanced(), &error) &&
+               database.saveSpellCard(richSpellCard(), &error) &&
+               database.saveGameConfig(richGameConfig(), &error);
+    }
+
+    // ---------------------------------------------------------------------------
+    // Starter project: all default factories with their conventional ids.
+    // ---------------------------------------------------------------------------
+
+    bool writeStarterProject(const std::filesystem::path &root, std::string &error)
+    {
+        GameManifest manifest;
+        manifest.id = "starter";
+        manifest.title = LocalizedText{std::string("Starter Project")};
+        manifest.splashScreen = "splash";
+        manifest.titleScreen = "title";
+        manifest.story = "story_main";
+        manifest.startupStage = "stage1";
+        manifest.gameConfig = "default";
+        manifest.characters = {"reimu", "remilia"};
+        manifest.stages = {"stage1"};
+        if (!ContentDatabase::saveGameManifestFile(root / "game.json", manifest, &error)) { return false; }
+        ContentDatabase database;
+        if (!database.load(root, &error)) { return false; }
+        auto savePatterns = [&database, &error](const char *id)
+        {
+            return database.savePattern(ContentDatabase::makeDefaultPattern(id), &error);
+        };
+        auto saveDialogue = [&database, &error](const char *id)
+        {
+            return database.saveDialogue(ContentDatabase::makeDefaultDialogue(id), &error);
+        };
+        return savePatterns("aimed_basic") && savePatterns("spiral_orbs") &&
+               savePatterns("arrow_storm") && savePatterns("finale") &&
+               saveDialogue("stage1_intro") && saveDialogue("boss_intro") &&
+               database.saveStage(ContentDatabase::makeDefaultStage("stage1"), &error) &&
+               database.saveCharacter(
+                   ContentDatabase::makeDefaultCharacter("reimu", CharacterRole::Player), &error) &&
+               database.saveCharacter(
+                   ContentDatabase::makeDefaultCharacter("remilia", CharacterRole::Boss), &error) &&
+               database.saveScreen(ContentDatabase::makeDefaultScreen("splash", ScreenKind::Splash),
+                                   &error) &&
+               database.saveScreen(ContentDatabase::makeDefaultScreen("title", ScreenKind::Title),
+                                   &error) &&
+               database.saveStory(ContentDatabase::makeDefaultStory("story_main"), &error) &&
+               database.saveShape(ContentDatabase::makeDefaultShape("orb_red"), &error) &&
+               database.saveShape(ContentDatabase::makeDefaultShape("star_gold"), &error) &&
+               database.saveMotion(ContentDatabase::makeDefaultMotion("drift"), &error) &&
+               database.saveLaser(ContentDatabase::makeDefaultLaser("laser_thin"), &error) &&
+               database.saveAdvanced(ContentDatabase::makeDefaultAdvanced("advanced_spread"), &error) &&
+               database.saveSpellCard(ContentDatabase::makeDefaultSpellCard("spell_starfall"),
+                                      &error) &&
+               database.saveBackground([]
+               {
+                   Background background;
+                   background.id = "bg_forest";
+                   background.name = LocalizedText{std::string("Scarlet Forest")};
+                   background.starCount = 90;
+                   BgLayer layer;
+                   layer.texture = "bg_clouds";
+                   background.layers.push_back(layer);
+                   return background;
+               }(), &error) &&
+               database.saveFont(ContentDatabase::makeDefaultFont("font_ui"), &error) &&
+               database.saveGameConfig(ContentDatabase::makeDefaultGameConfig("default"), &error) &&
+               database.saveAudio(
+                   ContentDatabase::makeDefaultAudio("bgm_stage1", AudioCategory::Music), &error) &&
+               database.saveAudio(ContentDatabase::makeDefaultAudio("bgm_boss", AudioCategory::Music),
                                   &error) &&
-           database.saveBackground([] {
-               Background background;
-               background.id = "bg_forest";
-               background.name = LocalizedText{std::string("Scarlet Forest")};
-               background.starCount = 90;
-               BgLayer layer;
-               layer.texture = "bg_clouds";
-               background.layers.push_back(layer);
-               return background;
-           }(), &error) &&
-           database.saveFont(ContentDatabase::makeDefaultFont("font_ui"), &error) &&
-           database.saveGameConfig(ContentDatabase::makeDefaultGameConfig("default"), &error) &&
-           database.saveAudio(
-               ContentDatabase::makeDefaultAudio("bgm_stage1", AudioCategory::Music), &error) &&
-           database.saveAudio(ContentDatabase::makeDefaultAudio("bgm_boss", AudioCategory::Music),
-                              &error) &&
-           database.saveAudio(ContentDatabase::makeDefaultAudio("sfx_hit", AudioCategory::Sfx),
-                              &error) &&
-           database.saveAudio(ContentDatabase::makeDefaultAudio("sfx_bomb", AudioCategory::Sfx),
-                              &error);
-}
-
+               database.saveAudio(ContentDatabase::makeDefaultAudio("sfx_hit", AudioCategory::Sfx),
+                                  &error) &&
+               database.saveAudio(ContentDatabase::makeDefaultAudio("sfx_bomb", AudioCategory::Sfx),
+                                  &error);
+    }
 } // namespace
 
 // ===========================================================================
 // Round-trip of every document type
 // ===========================================================================
 
-VSTG_TEST(ContentSchemaRoundTripAllTypes) {
+VSTG_TEST (ContentSchemaRoundTripAllTypes)
+{
     const std::filesystem::path rootA = vstgtest::makeTempDir("vstg_schema_a");
     const std::filesystem::path rootC = vstgtest::makeTempDir("vstg_schema_c");
     std::string error;
@@ -796,23 +818,21 @@ VSTG_TEST(ContentSchemaRoundTripAllTypes) {
     VSTG_REQUIRE(ContentDatabase::saveGameManifestFile(rootC / "game.json", richManifest(), &error));
     ContentDatabase second;
     VSTG_REQUIRE(second.load(rootC, &error));
-    for (const auto& entry : reloaded.characters()) VSTG_REQUIRE(second.saveCharacter(entry.second, &error));
-    for (const auto& entry : reloaded.patterns()) VSTG_REQUIRE(second.savePattern(entry.second, &error));
-    for (const auto& entry : reloaded.stages()) VSTG_REQUIRE(second.saveStage(entry.second, &error));
-    for (const auto& entry : reloaded.dialogues()) VSTG_REQUIRE(second.saveDialogue(entry.second, &error));
-    for (const auto& entry : reloaded.backgrounds()) VSTG_REQUIRE(second.saveBackground(entry.second, &error));
-    for (const auto& entry : reloaded.audio()) VSTG_REQUIRE(second.saveAudio(entry.second, &error));
-    for (const auto& entry : reloaded.screens()) VSTG_REQUIRE(second.saveScreen(entry.second, &error));
-    for (const auto& entry : reloaded.stories()) VSTG_REQUIRE(second.saveStory(entry.second, &error));
-    for (const auto& entry : reloaded.fonts()) VSTG_REQUIRE(second.saveFont(entry.second, &error));
-    for (const auto& entry : reloaded.shapes()) VSTG_REQUIRE(second.saveShape(entry.second, &error));
-    for (const auto& entry : reloaded.motions()) VSTG_REQUIRE(second.saveMotion(entry.second, &error));
-    for (const auto& entry : reloaded.lasers()) VSTG_REQUIRE(second.saveLaser(entry.second, &error));
-    for (const auto& entry : reloaded.advanced()) VSTG_REQUIRE(second.saveAdvanced(entry.second, &error));
-    for (const auto& entry : reloaded.spellCards()) VSTG_REQUIRE(second.saveSpellCard(entry.second, &error));
-    for (const auto& entry : reloaded.gameConfigs()) {
-        VSTG_REQUIRE(second.saveGameConfig(entry.second, &error));
-    }
+    for (const auto &entry: reloaded.characters()) VSTG_REQUIRE(second.saveCharacter(entry.second, &error));
+    for (const auto &entry: reloaded.patterns()) VSTG_REQUIRE(second.savePattern(entry.second, &error));
+    for (const auto &entry: reloaded.stages()) VSTG_REQUIRE(second.saveStage(entry.second, &error));
+    for (const auto &entry: reloaded.dialogues()) VSTG_REQUIRE(second.saveDialogue(entry.second, &error));
+    for (const auto &entry: reloaded.backgrounds()) VSTG_REQUIRE(second.saveBackground(entry.second, &error));
+    for (const auto &entry: reloaded.audio()) VSTG_REQUIRE(second.saveAudio(entry.second, &error));
+    for (const auto &entry: reloaded.screens()) VSTG_REQUIRE(second.saveScreen(entry.second, &error));
+    for (const auto &entry: reloaded.stories()) VSTG_REQUIRE(second.saveStory(entry.second, &error));
+    for (const auto &entry: reloaded.fonts()) VSTG_REQUIRE(second.saveFont(entry.second, &error));
+    for (const auto &entry: reloaded.shapes()) VSTG_REQUIRE(second.saveShape(entry.second, &error));
+    for (const auto &entry: reloaded.motions()) VSTG_REQUIRE(second.saveMotion(entry.second, &error));
+    for (const auto &entry: reloaded.lasers()) VSTG_REQUIRE(second.saveLaser(entry.second, &error));
+    for (const auto &entry: reloaded.advanced()) VSTG_REQUIRE(second.saveAdvanced(entry.second, &error));
+    for (const auto &entry: reloaded.spellCards()) VSTG_REQUIRE(second.saveSpellCard(entry.second, &error));
+    for (const auto &entry: reloaded.gameConfigs()) { VSTG_REQUIRE(second.saveGameConfig(entry.second, &error)); }
     VSTG_REQUIRE(second.saveAll(&error));
     VSTG_CHECK(error.empty());
 
@@ -821,16 +841,15 @@ VSTG_TEST(ContentSchemaRoundTripAllTypes) {
     collectJsonFiles(rootA, filesA);
     collectJsonFiles(rootC, filesC);
     VSTG_CHECK_EQ(filesA.size(), filesC.size());
-    for (const auto& entry : filesA) {
+    for (const auto &entry: filesA)
+    {
         const auto other = filesC.find(entry.first);
         VSTG_CHECK(other != filesC.end());
-        if (other != filesC.end() && other->second != entry.second) {
-            VSTG_CHECK_EQ(other->second, entry.second);
-        }
+        if (other != filesC.end() && other->second != entry.second) { VSTG_CHECK_EQ(other->second, entry.second); }
     }
 
     // Spot-check representative fields of the re-parsed documents.
-    const Character* character = reloaded.findCharacter("rt_character");
+    const Character *character = reloaded.findCharacter("rt_character");
     VSTG_REQUIRE(character != nullptr);
     VSTG_CHECK_EQ(character->name.resolve("en"), std::string("Round Trip Hero"));
     VSTG_CHECK_EQ(character->role, CharacterRole::Boss);
@@ -838,7 +857,7 @@ VSTG_TEST(ContentSchemaRoundTripAllTypes) {
     VSTG_CHECK_EQ(character->portraits[0].frames.size(), static_cast<std::size_t>(2));
     expectNear(character->portraits[0].scale, 1.5f);
 
-    const DanmakuPattern* pattern = reloaded.findPattern("rt_pattern");
+    const DanmakuPattern *pattern = reloaded.findPattern("rt_pattern");
     VSTG_REQUIRE(pattern != nullptr);
     VSTG_REQUIRE(pattern->emitters.size() == 2);
     VSTG_CHECK_EQ(pattern->emitters[0].type, EmitterType::Spiral);
@@ -846,7 +865,7 @@ VSTG_TEST(ContentSchemaRoundTripAllTypes) {
     VSTG_CHECK_EQ(pattern->emitters[0].bullet.shapeId, std::string("rt_shape"));
     VSTG_CHECK_EQ(pattern->emitters[0].advancedId, std::string("rt_advanced"));
 
-    const Stage* stage = reloaded.findStage("rt_stage");
+    const Stage *stage = reloaded.findStage("rt_stage");
     VSTG_REQUIRE(stage != nullptr);
     VSTG_CHECK_EQ(stage->events.size(), static_cast<std::size_t>(8));
     VSTG_CHECK_EQ(stage->events[5].type, StageEventType::Wave);
@@ -855,20 +874,20 @@ VSTG_TEST(ContentSchemaRoundTripAllTypes) {
     VSTG_CHECK_EQ(stage->events[6].boss.name.resolve("ko"), std::string("왕복 보스"));
     VSTG_CHECK_EQ(stage->events[6].boss.phases.size(), static_cast<std::size_t>(1));
 
-    const ScreenSpec* screen = reloaded.findScreen("rt_screen");
+    const ScreenSpec *screen = reloaded.findScreen("rt_screen");
     VSTG_REQUIRE(screen != nullptr);
     VSTG_CHECK_EQ(screen->elements.size(), static_cast<std::size_t>(2));
     VSTG_CHECK_EQ(screen->elements[0].action, UiAction::GotoScreen);
     VSTG_CHECK_NEAR(screen->elements[0].rect.w, 210.0f, 1.0e-4f);
 
-    const Story* story = reloaded.findStory("rt_story");
+    const Story *story = reloaded.findStory("rt_story");
     VSTG_REQUIRE(story != nullptr);
     VSTG_REQUIRE(story->scenes.size() == 1);
     VSTG_CHECK_EQ(story->scenes[0].nodes.size(), static_cast<std::size_t>(9));
     VSTG_CHECK_EQ(story->endings.size(), static_cast<std::size_t>(1));
     VSTG_CHECK(story->endings[0].trueEnding);
 
-    const GameConfig* config = reloaded.findGameConfig("rt_config");
+    const GameConfig *config = reloaded.findGameConfig("rt_config");
     VSTG_REQUIRE(config != nullptr);
     VSTG_CHECK_EQ(config->defaultDifficulty, Difficulty::Lunatic);
     VSTG_CHECK_EQ(config->keyBindings.size(), static_cast<std::size_t>(1));
@@ -887,7 +906,8 @@ VSTG_TEST(ContentSchemaRoundTripAllTypes) {
     vstgtest::removeTree(rootC);
 }
 
-VSTG_TEST(ContentSchemaStaticFileHelpers) {
+VSTG_TEST (ContentSchemaStaticFileHelpers)
+{
     const std::filesystem::path directory = vstgtest::makeTempDir("vstg_schema_helpers");
     std::string error;
 
@@ -955,7 +975,8 @@ VSTG_TEST(ContentSchemaStaticFileHelpers) {
 // Schema v1 migration
 // ===========================================================================
 
-VSTG_TEST(ContentSchemaV1Migration) {
+VSTG_TEST (ContentSchemaV1Migration)
+{
     const std::filesystem::path directory = vstgtest::makeTempDir("vstg_schema_v1");
     vstgtest::writeTextFile(directory / "game.json",
                             R"({"formatVersion":1,"id":"legacy_game","title":"Legacy Game",
@@ -1007,7 +1028,7 @@ VSTG_TEST(ContentSchemaV1Migration) {
     VSTG_CHECK(error.empty());
     VSTG_CHECK(database.loaded());
 
-    const GameManifest& manifest = database.manifest();
+    const GameManifest &manifest = database.manifest();
     VSTG_CHECK_EQ(manifest.id, std::string("legacy_game"));
     VSTG_CHECK_EQ(manifest.title.resolve("en"), std::string("Legacy Game"));
     VSTG_CHECK_EQ(manifest.formatVersion, kFormatVersion);
@@ -1017,7 +1038,7 @@ VSTG_TEST(ContentSchemaV1Migration) {
     // Entry-point fallback: the v1 manifest has no startupStage field.
     VSTG_CHECK_EQ(manifest.startupStage, std::string("stage1"));
 
-    const Character* reimu = database.findCharacter("reimu");
+    const Character *reimu = database.findCharacter("reimu");
     VSTG_REQUIRE(reimu != nullptr);
     VSTG_CHECK_EQ(reimu->name.resolve("en"), std::string("Reimu"));
     VSTG_CHECK_EQ(reimu->role, CharacterRole::Player);
@@ -1026,7 +1047,7 @@ VSTG_TEST(ContentSchemaV1Migration) {
     expectNear(reimu->speed, 4.2f);
     VSTG_CHECK_EQ(reimu->lives, 3);
 
-    const DanmakuPattern* pattern = database.findPattern("legacy_pattern");
+    const DanmakuPattern *pattern = database.findPattern("legacy_pattern");
     VSTG_REQUIRE(pattern != nullptr);
     VSTG_CHECK_EQ(pattern->name.resolve("en"), std::string("Legacy Pattern"));
     VSTG_REQUIRE(pattern->emitters.size() == 1);
@@ -1036,7 +1057,7 @@ VSTG_TEST(ContentSchemaV1Migration) {
     VSTG_CHECK_EQ(pattern->emitters[0].aimLeadTicks, 0);
     VSTG_CHECK_EQ(pattern->emitters[0].shapeId, std::string(""));
 
-    const Background* background = database.findBackground("legacy_bg");
+    const Background *background = database.findBackground("legacy_bg");
     VSTG_REQUIRE(background != nullptr);
     VSTG_CHECK_EQ(background->name.resolve("en"), std::string("Legacy Background"));
     // v1 nested stars object migrated to the flat v2 fields.
@@ -1045,13 +1066,13 @@ VSTG_TEST(ContentSchemaV1Migration) {
     VSTG_CHECK_EQ(background->layers.size(), static_cast<std::size_t>(1));
     expectNear(background->layers[0].scale, 1.0f);
 
-    const Dialogue* dialogue = database.findDialogue("legacy_dialogue");
+    const Dialogue *dialogue = database.findDialogue("legacy_dialogue");
     VSTG_REQUIRE(dialogue != nullptr);
     VSTG_REQUIRE(dialogue->lines.size() == 1);
     VSTG_CHECK_EQ(dialogue->lines[0].text.resolve("en"), std::string("A legacy line."));
     VSTG_CHECK_EQ(dialogue->lines[0].side, Side::Left);
 
-    const Stage* stage = database.findStage("stage1");
+    const Stage *stage = database.findStage("stage1");
     VSTG_REQUIRE(stage != nullptr);
     VSTG_CHECK_EQ(stage->name.resolve("en"), std::string("Legacy Stage"));
     VSTG_REQUIRE(stage->events.size() == 3);
@@ -1064,11 +1085,11 @@ VSTG_TEST(ContentSchemaV1Migration) {
     // Migrating saves canonical v2 documents.
     VSTG_REQUIRE(database.saveAll(&error));
     const std::string characterText =
-        readFileText(directory / "characters" / "reimu.json");
+            readFileText(directory / "characters" / "reimu.json");
     VSTG_CHECK(containsText(characterText, "\"formatVersion\": 2"));
     VSTG_CHECK(containsText(characterText, "\"role\": \"player\""));
     const std::string backgroundText =
-        readFileText(directory / "backgrounds" / "legacy_bg.json");
+            readFileText(directory / "backgrounds" / "legacy_bg.json");
     VSTG_CHECK(containsText(backgroundText, "\"starCount\": 120"));
     VSTG_CHECK(!containsText(backgroundText, "\"stars\""));
 
@@ -1085,7 +1106,8 @@ VSTG_TEST(ContentSchemaV1Migration) {
 // LocalizedText semantics
 // ===========================================================================
 
-VSTG_TEST(ContentSchemaLocalizedText) {
+VSTG_TEST (ContentSchemaLocalizedText)
+{
     LocalizedText empty;
     VSTG_CHECK(empty.empty());
     VSTG_CHECK_FALSE(empty.has("en"));
@@ -1136,104 +1158,122 @@ VSTG_TEST(ContentSchemaLocalizedText) {
 // Enum conversion helpers
 // ===========================================================================
 
-VSTG_TEST(ContentSchemaEnums) {
-    for (int i = 0; i < static_cast<int>(kDifficultyNames.size()); ++i) {
+VSTG_TEST (ContentSchemaEnums)
+{
+    for (int i = 0; i < static_cast<int>(kDifficultyNames.size()); ++i)
+    {
         const Difficulty value = static_cast<Difficulty>(i);
         Difficulty parsed = Difficulty::Easy;
         VSTG_CHECK(parseDifficulty(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kEmitterTypeNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kEmitterTypeNames.size()); ++i)
+    {
         const EmitterType value = static_cast<EmitterType>(i);
         EmitterType parsed = EmitterType::Ring;
         VSTG_CHECK(parseEmitterType(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kAimModeNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kAimModeNames.size()); ++i)
+    {
         const AimMode value = static_cast<AimMode>(i);
         AimMode parsed = AimMode::None;
         VSTG_CHECK(parseAimMode(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kEnemyPathNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kEnemyPathNames.size()); ++i)
+    {
         const EnemyPath value = static_cast<EnemyPath>(i);
         EnemyPath parsed = EnemyPath::LeftToRight;
         VSTG_CHECK(parseEnemyPath(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kEventTypeNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kEventTypeNames.size()); ++i)
+    {
         const StageEventType value = static_cast<StageEventType>(i);
         StageEventType parsed = StageEventType::Wave;
         VSTG_CHECK(parseStageEventType(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kSideNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kSideNames.size()); ++i)
+    {
         const Side value = static_cast<Side>(i);
         Side parsed = Side::Left;
         VSTG_CHECK(parseSide(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kAudioCategoryNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kAudioCategoryNames.size()); ++i)
+    {
         const AudioCategory value = static_cast<AudioCategory>(i);
         AudioCategory parsed = AudioCategory::Music;
         VSTG_CHECK(parseAudioCategory(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kScreenKindNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kScreenKindNames.size()); ++i)
+    {
         const ScreenKind value = static_cast<ScreenKind>(i);
         ScreenKind parsed = ScreenKind::Custom;
         VSTG_CHECK(parseScreenKind(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kUiElementKindNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kUiElementKindNames.size()); ++i)
+    {
         const UiElementKind value = static_cast<UiElementKind>(i);
         UiElementKind parsed = UiElementKind::Label;
         VSTG_CHECK(parseUiElementKind(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kUiActionNames.size()) - 1; ++i) {
+    for (int i = 0; i < static_cast<int>(kUiActionNames.size()) - 1; ++i)
+    {
         const UiAction value = static_cast<UiAction>(i);
         UiAction parsed = UiAction::None;
         VSTG_CHECK(parseUiAction(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kStoryNodeKindNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kStoryNodeKindNames.size()); ++i)
+    {
         const StoryNodeKind value = static_cast<StoryNodeKind>(i);
         StoryNodeKind parsed = StoryNodeKind::Line;
         VSTG_CHECK(parseStoryNodeKind(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kShapeKindNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kShapeKindNames.size()); ++i)
+    {
         const ShapeKind value = static_cast<ShapeKind>(i);
         ShapeKind parsed = ShapeKind::Texture;
         VSTG_CHECK(parseShapeKind(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kMotionKindNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kMotionKindNames.size()); ++i)
+    {
         const MotionKind value = static_cast<MotionKind>(i);
         MotionKind parsed = MotionKind::Linear;
         VSTG_CHECK(parseMotionKind(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kLaserKindNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kLaserKindNames.size()); ++i)
+    {
         const LaserKind value = static_cast<LaserKind>(i);
         LaserKind parsed = LaserKind::Straight;
         VSTG_CHECK(parseLaserKind(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kSpellEffectKindNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kSpellEffectKindNames.size()); ++i)
+    {
         const SpellEffectKind value = static_cast<SpellEffectKind>(i);
         SpellEffectKind parsed = SpellEffectKind::None;
         VSTG_CHECK(parseSpellEffectKind(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kResolutionModeNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kResolutionModeNames.size()); ++i)
+    {
         const ResolutionMode value = static_cast<ResolutionMode>(i);
         ResolutionMode parsed = ResolutionMode::Letterbox;
         VSTG_CHECK(parseResolutionMode(toString(value), parsed));
         VSTG_CHECK_EQ(static_cast<int>(parsed), i);
     }
-    for (int i = 0; i < static_cast<int>(kCharacterRoleNames.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(kCharacterRoleNames.size()); ++i)
+    {
         const CharacterRole value = static_cast<CharacterRole>(i);
         CharacterRole parsed = CharacterRole::Player;
         VSTG_CHECK(parseCharacterRole(toString(value), parsed));
@@ -1272,7 +1312,8 @@ VSTG_TEST(ContentSchemaEnums) {
 // Default documents
 // ===========================================================================
 
-VSTG_TEST(ContentSchemaDefaults) {
+VSTG_TEST (ContentSchemaDefaults)
+{
     const DanmakuPattern pattern = ContentDatabase::makeDefaultPattern("test_pattern");
     VSTG_CHECK_EQ(pattern.id, std::string("test_pattern"));
     VSTG_CHECK_EQ(pattern.formatVersion, kFormatVersion);
@@ -1290,12 +1331,15 @@ VSTG_TEST(ContentSchemaDefaults) {
     VSTG_CHECK_EQ(stage.events.back().type, StageEventType::Clear);
     bool sawWave = false;
     bool sawBoss = false;
-    for (const StageEvent& event : stage.events) {
-        if (event.type == StageEventType::Wave) {
+    for (const StageEvent &event: stage.events)
+    {
+        if (event.type == StageEventType::Wave)
+        {
             sawWave = true;
             VSTG_CHECK(!event.wave.pattern.empty());
         }
-        if (event.type == StageEventType::Boss) {
+        if (event.type == StageEventType::Boss)
+        {
             sawBoss = true;
             VSTG_CHECK_EQ(event.boss.name.resolve("en"), std::string("Remilia"));
             VSTG_CHECK(event.boss.phases.size() >= 3);
@@ -1323,14 +1367,14 @@ VSTG_TEST(ContentSchemaDefaults) {
     VSTG_CHECK_EQ(story.endings[0].id, std::string("ending_good"));
 
     const Character player =
-        ContentDatabase::makeDefaultCharacter("test_player", CharacterRole::Player);
+            ContentDatabase::makeDefaultCharacter("test_player", CharacterRole::Player);
     VSTG_CHECK_EQ(player.role, CharacterRole::Player);
     VSTG_CHECK_EQ(player.portraits.size(), static_cast<std::size_t>(2));
     VSTG_CHECK_EQ(player.lives, 3);
     VSTG_CHECK_EQ(player.bombs, 3);
     VSTG_CHECK_EQ(player.portraits[0].frames.size(), static_cast<std::size_t>(2));
     const Character boss =
-        ContentDatabase::makeDefaultCharacter("test_boss", CharacterRole::Boss);
+            ContentDatabase::makeDefaultCharacter("test_boss", CharacterRole::Boss);
     VSTG_CHECK_EQ(boss.role, CharacterRole::Boss);
     VSTG_CHECK_EQ(boss.portraits.size(), static_cast<std::size_t>(2));
 
@@ -1365,17 +1409,19 @@ VSTG_TEST(ContentSchemaDefaults) {
     // Default key bindings use the platform independent key codes shared with
     // the project generator and the Config editor (not logical Button masks).
     {
-        struct ExpectedBinding {
-            const char* action;
+        struct ExpectedBinding
+        {
+            const char *action;
             int primary;
             int secondary;
         };
         const ExpectedBinding expected[11] = {
-            {"up", 87, 0},      {"down", 83, 0},    {"left", 65, 0},   {"right", 68, 0},
-            {"shoot", 90, 0},   {"bomb", 88, 0},    {"focus", 16, 0},  {"pause", 27, 0},
-            {"confirm", 13, 90}, {"cancel", 8, 0},  {"skip", 9, 0},
+            {"up", 87, 0}, {"down", 83, 0}, {"left", 65, 0}, {"right", 68, 0},
+            {"shoot", 90, 0}, {"bomb", 88, 0}, {"focus", 16, 0}, {"pause", 27, 0},
+            {"confirm", 13, 90}, {"cancel", 8, 0}, {"skip", 9, 0},
         };
-        for (std::size_t i = 0; i < config.keyBindings.size(); ++i) {
+        for (std::size_t i = 0; i < config.keyBindings.size(); ++i)
+        {
             VSTG_CHECK_EQ(config.keyBindings[i].action, std::string(expected[i].action));
             VSTG_CHECK_EQ(config.keyBindings[i].primary, expected[i].primary);
             VSTG_CHECK_EQ(config.keyBindings[i].secondary, expected[i].secondary);
@@ -1395,7 +1441,7 @@ VSTG_TEST(ContentSchemaDefaults) {
     VSTG_CHECK_EQ(defaultMetrics.canvasHeight, 720);
 
     const AudioAsset music =
-        ContentDatabase::makeDefaultAudio("test_music", AudioCategory::Music);
+            ContentDatabase::makeDefaultAudio("test_music", AudioCategory::Music);
     VSTG_CHECK(music.loop);
     VSTG_CHECK(music.volume > 0.0f);
     VSTG_CHECK(!music.path.empty());
@@ -1407,7 +1453,8 @@ VSTG_TEST(ContentSchemaDefaults) {
 // Screen layout presets
 // ===========================================================================
 
-VSTG_TEST(ContentSchemaScreenLayoutPresets) {
+VSTG_TEST (ContentSchemaScreenLayoutPresets)
+{
     const std::vector<std::string_view> ids = screenLayoutPresetIds();
     VSTG_REQUIRE(ids.size() == static_cast<std::size_t>(5));
     VSTG_CHECK_EQ(std::string(ids[0]), std::string("full_canvas"));
@@ -1517,7 +1564,8 @@ VSTG_TEST(ContentSchemaScreenLayoutPresets) {
 // Screen layout metrics: bounding box and defensive behaviour
 // ===========================================================================
 
-VSTG_TEST(ContentSchemaScreenLayoutMetrics) {
+VSTG_TEST (ContentSchemaScreenLayoutMetrics)
+{
     GameScreenLayout layout;
     layout.preset = "custom";
 
@@ -1585,15 +1633,18 @@ VSTG_TEST(ContentSchemaScreenLayoutMetrics) {
 // Screen layout JSON serialization and back-compat
 // ===========================================================================
 
-VSTG_TEST(ContentSchemaScreenLayoutSerialization) {
+VSTG_TEST (ContentSchemaScreenLayoutSerialization)
+{
     const std::filesystem::path directory = vstgtest::makeTempDir("vstg_schema_layout");
     std::string error;
     const std::vector<std::string_view> ids = screenLayoutPresetIds();
 
-    for (std::size_t i = 0; i < ids.size(); ++i) {
+    for (std::size_t i = 0; i < ids.size(); ++i)
+    {
         GameConfig config = ContentDatabase::makeDefaultGameConfig("layout_config");
         applyScreenLayoutPreset(config.layout, ids[i]);
-        if (ids[i] == "custom") {
+        if (ids[i] == "custom")
+        {
             config.layout.playfield = ScreenLayoutRect{16, 24, 800, 560};
             config.layout.sidebarVisible = true;
             config.layout.sidebar = ScreenLayoutRect{816, 24, 304, 560};
@@ -1607,9 +1658,9 @@ VSTG_TEST(ContentSchemaScreenLayoutSerialization) {
         config.layout.showFrameBorder = true;
 
         const std::filesystem::path first =
-            directory / ("config_" + std::to_string(i) + ".json");
+                directory / ("config_" + std::to_string(i) + ".json");
         const std::filesystem::path second =
-            directory / ("config_" + std::to_string(i) + "_rt.json");
+                directory / ("config_" + std::to_string(i) + "_rt.json");
         VSTG_REQUIRE(ContentDatabase::saveGameConfigFile(first, config, &error));
         GameConfig loaded;
         VSTG_REQUIRE(ContentDatabase::loadGameConfigFile(first, loaded, &error));
@@ -1679,7 +1730,7 @@ VSTG_TEST(ContentSchemaScreenLayoutSerialization) {
                                 "logicalWidth":960,"logicalHeight":720})");
     ContentDatabase database;
     VSTG_REQUIRE(database.load(root, &error));
-    const GameConfig* loadedLegacy = database.findGameConfig("legacy_layout");
+    const GameConfig *loadedLegacy = database.findGameConfig("legacy_layout");
     VSTG_REQUIRE(loadedLegacy != nullptr);
     VSTG_CHECK_EQ(loadedLegacy->layout.preset, std::string("full_canvas"));
     expectLayoutRect(loadedLegacy->layout.playfield, 0, 0, 960, 720);
@@ -1719,7 +1770,8 @@ VSTG_TEST(ContentSchemaScreenLayoutSerialization) {
     vstgtest::removeTree(root);
 }
 
-VSTG_TEST(ContentSchemaStarterProjectIsPlayable) {
+VSTG_TEST (ContentSchemaStarterProjectIsPlayable)
+{
     const std::filesystem::path root = vstgtest::makeTempDir("vstg_schema_starter");
     std::string error;
     VSTG_REQUIRE(writeStarterProject(root, error));
@@ -1745,7 +1797,7 @@ VSTG_TEST(ContentSchemaStarterProjectIsPlayable) {
     VSTG_CHECK(!database.audioIds().empty());
 
     // Manifest entry points resolve.
-    const GameManifest& manifest = database.manifest();
+    const GameManifest &manifest = database.manifest();
     VSTG_CHECK(database.findScreen(manifest.splashScreen) != nullptr);
     VSTG_CHECK(database.findScreen(manifest.titleScreen) != nullptr);
     VSTG_CHECK(database.findStory(manifest.story) != nullptr);
@@ -1753,57 +1805,62 @@ VSTG_TEST(ContentSchemaStarterProjectIsPlayable) {
     VSTG_CHECK(database.findGameConfig(manifest.gameConfig) != nullptr);
 
     // Stage references resolve or are optional.
-    const Stage* stage = database.findStage(manifest.startupStage);
+    const Stage *stage = database.findStage(manifest.startupStage);
     VSTG_REQUIRE(stage != nullptr);
     VSTG_CHECK(stage->events.size() >= 4);
     if (!stage->background.empty()) VSTG_CHECK(database.findBackground(stage->background) != nullptr);
     if (!stage->music.empty()) VSTG_CHECK(database.findAudio(stage->music) != nullptr);
     if (!stage->bossMusic.empty()) VSTG_CHECK(database.findAudio(stage->bossMusic) != nullptr);
     if (!stage->storyScene.empty()) VSTG_CHECK(database.findDialogue(stage->storyScene) != nullptr);
-    for (const StageEvent& event : stage->events) {
-        if (event.type == StageEventType::Wave && !event.wave.pattern.empty()) {
+    for (const StageEvent &event: stage->events)
+    {
+        if (event.type == StageEventType::Wave && !event.wave.pattern.empty())
+        {
             VSTG_CHECK(database.findPattern(event.wave.pattern) != nullptr);
         }
-        if (event.type == StageEventType::Dialogue && !event.dialogue.empty()) {
+        if (event.type == StageEventType::Dialogue && !event.dialogue.empty())
+        {
             VSTG_CHECK(database.findDialogue(event.dialogue) != nullptr);
         }
-        if (event.type == StageEventType::Boss) {
-            if (!event.boss.dialogue.empty()) {
-                VSTG_CHECK(database.findDialogue(event.boss.dialogue) != nullptr);
-            }
-            for (const BossPhaseSpec& phase : event.boss.phases) {
+        if (event.type == StageEventType::Boss)
+        {
+            if (!event.boss.dialogue.empty()) { VSTG_CHECK(database.findDialogue(event.boss.dialogue) != nullptr); }
+            for (const BossPhaseSpec &phase: event.boss.phases)
+            {
                 if (!phase.pattern.empty()) VSTG_CHECK(database.findPattern(phase.pattern) != nullptr);
-                if (!phase.spellCard.empty()) {
-                    VSTG_CHECK(database.findSpellCard(phase.spellCard) != nullptr);
-                }
+                if (!phase.spellCard.empty()) { VSTG_CHECK(database.findSpellCard(phase.spellCard) != nullptr); }
             }
         }
     }
 
     // Story references resolve.
-    const Story* story = database.findStory(manifest.story);
+    const Story *story = database.findStory(manifest.story);
     VSTG_REQUIRE(story != nullptr);
-    for (const StoryScene& scene : story->scenes) {
+    for (const StoryScene &scene: story->scenes)
+    {
         if (!scene.backgroundId.empty()) VSTG_CHECK(database.findBackground(scene.backgroundId) != nullptr);
         if (!scene.musicId.empty()) VSTG_CHECK(database.findAudio(scene.musicId) != nullptr);
-        for (const StoryNode& node : scene.nodes) {
+        for (const StoryNode &node: scene.nodes)
+        {
             if (!node.speakerId.empty()) VSTG_CHECK(database.findCharacter(node.speakerId) != nullptr);
             if (!node.backgroundId.empty()) VSTG_CHECK(database.findBackground(node.backgroundId) != nullptr);
             if (!node.musicId.empty()) VSTG_CHECK(database.findAudio(node.musicId) != nullptr);
         }
     }
-    for (const EndingSpec& ending : story->endings) {
+    for (const EndingSpec &ending: story->endings)
+    {
         if (!ending.musicId.empty()) VSTG_CHECK(database.findAudio(ending.musicId) != nullptr);
         if (!ending.backgroundId.empty()) VSTG_CHECK(database.findBackground(ending.backgroundId) != nullptr);
         if (!ending.screenId.empty()) VSTG_CHECK(database.findScreen(ending.screenId) != nullptr);
     }
 
     // Config references resolve.
-    const GameConfig* config = database.findGameConfig(manifest.gameConfig);
+    const GameConfig *config = database.findGameConfig(manifest.gameConfig);
     VSTG_REQUIRE(config != nullptr);
     VSTG_CHECK(!config->keyBindings.empty());
     VSTG_CHECK(!config->bgmStyles.empty());
-    for (const BgmStyleRule& rule : config->bgmStyles) {
+    for (const BgmStyleRule &rule: config->bgmStyles)
+    {
         if (!rule.trackId.empty()) VSTG_CHECK(database.findAudio(rule.trackId) != nullptr);
     }
     if (!config->defaultFont.empty()) VSTG_CHECK(database.findFont(config->defaultFont) != nullptr);
@@ -1813,22 +1870,27 @@ VSTG_TEST(ContentSchemaStarterProjectIsPlayable) {
     if (!config->startupStage.empty()) VSTG_CHECK(database.findStage(config->startupStage) != nullptr);
 
     // Screens: UI element font/action references resolve where required.
-    for (const auto& entry : database.screens()) {
-        const ScreenSpec& screen = entry.second;
-        for (const UiElement& element : screen.elements) {
+    for (const auto &entry: database.screens())
+    {
+        const ScreenSpec &screen = entry.second;
+        for (const UiElement &element: screen.elements)
+        {
             if (!element.fontId.empty()) VSTG_CHECK(database.findFont(element.fontId) != nullptr);
-            if (element.action == UiAction::ShowStory && !element.actionTarget.empty()) {
+            if (element.action == UiAction::ShowStory && !element.actionTarget.empty())
+            {
                 VSTG_CHECK(database.findStory(element.actionTarget) != nullptr);
             }
-            if (element.action == UiAction::GotoScreen && !element.actionTarget.empty()) {
+            if (element.action == UiAction::GotoScreen && !element.actionTarget.empty())
+            {
                 VSTG_CHECK(database.findScreen(element.actionTarget) != nullptr);
             }
         }
     }
 
     // Spell cards reference an existing character/pattern when authored.
-    for (const auto& entry : database.spellCards()) {
-        const SpellCard& spell = entry.second;
+    for (const auto &entry: database.spellCards())
+    {
+        const SpellCard &spell = entry.second;
         if (!spell.characterId.empty()) VSTG_CHECK(database.findCharacter(spell.characterId) != nullptr);
         if (!spell.patternId.empty()) VSTG_CHECK(database.findPattern(spell.patternId) != nullptr);
     }

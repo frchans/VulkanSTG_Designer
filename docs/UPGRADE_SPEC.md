@@ -88,13 +88,13 @@ struct GameConfig {
 
 Built-in presets (the editor must offer these by name, localized):
 
-| preset id | canvas | playfield | sidebar |
-|---|---|---|---|
-| `full_canvas` | 960×720 | (0,0,960,720) | hidden |
-| `touhou_classic` | 1280×720 | (0,0,960,720) | (960,0,320,720) |
-| `touhou_wide` | 1440×720 | (0,0,960,720) | (960,0,480,720) |
-| `pc98_classic` | 1440×960 | (0,0,960,720) | (960,0,480,720) panel below? |
-| `custom` | user | user | user |
+| preset id        | canvas   | playfield     | sidebar                      |
+|------------------|----------|---------------|------------------------------|
+| `full_canvas`    | 960×720  | (0,0,960,720) | hidden                       |
+| `touhou_classic` | 1280×720 | (0,0,960,720) | (960,0,320,720)              |
+| `touhou_wide`    | 1440×720 | (0,0,960,720) | (960,0,480,720)              |
+| `pc98_classic`   | 1440×960 | (0,0,960,720) | (960,0,480,720) panel below? |
+| `custom`         | user     | user          | user                         |
 
 `pc98_classic` uses a bottom info bar: canvas 960×860, playfield (0,0,960,720),
 sidebar (0,720,960,140) with `sidebarVisible=true`. Use that definition.
@@ -159,8 +159,8 @@ Rendering rules:
   scaling — the game's authored logical size must equal the playfield size; if
   they differ, fit by centering and report a status warning) and, when
   `sidebarVisible`, draws the sidebar background (color/texture), the
-  `hudOverlayScreen` elements (if set) and a default sidebar HUD
-  (HI-SCORE/SCORE/LIVES/BOMBS/POWER/GRAZE, localized labels, values from the
+  `hudOverlayScreen` elements (if set) and a default sidebar HUD (HI-SCORE/SCORE/LIVES/BOMBS/POWER/GRAZE, localized
+  labels, values from the
   GameSession) inside `layout.sidebar`.
 - Draw order: playfield background → playfield content → sidebar background (so
   bullets cannot leak into the sidebar) → sidebar HUD/overlay.
@@ -174,25 +174,24 @@ Rendering rules:
   checkable, exclusive) replacing the horizontal module toolbar; it uses the
   neutral dark-gray palette. The canvas gets a compact header/tab strip showing
   the active editor + current document name.
-- **Theme**: neutral dark gray (Aseprite-like), not near-black. Borders softened
-  (low-contrast 1px separators, no bright outlines), selection highlight muted,
+- **Theme**: neutral dark gray (Aseprite-like), not near-black. Borders softened (low-contrast 1px separators, no bright
+  outlines), selection highlight muted,
   alternating rows subtle. Both `dark` (default) and `light` themes updated.
 - **Checkmark style**: `QCheckBox` indicators use an SVG checkmark glyph;
-  radio buttons use a filled dot; tri-state uses a dash. New SVG resources
-  (`:/icons/check.svg`, `:/icons/dash.svg`, `:/icons/radio-dot.svg`) compiled in;
+  radio buttons use a filled dot; tri-state uses a dash. New SVG resources (`:/icons/check.svg`, `:/icons/dash.svg`,
+  `:/icons/radio-dot.svg`) compiled in;
   Qt6 `Svg` component may be added for rendering (or QSS `image:` with SVG works
   through the image plugin — verify both; prefer adding `Qt6::Svg`).
 - **Fullscreen preview**: `View → Fullscreen Preview` (default `F11`), hides all
   docks/menus/toolbars and shows the canvas fullscreen; `Escape` exits; the
   action state stays in sync. On macOS use `showFullScreen()` on the main window
   and restore the previous dock visibility/state on exit.
-- **Open folder**: every displayed path gets an adjacent "open folder" action
-  (status bar project path, Settings → engine source dir, New Project parent
-  directory, About/version paths if shown). Use one reusable helper
-  (`framework/widgets/PathActions.hpp` or similar) so behavior is consistent.
-- **Left sidebar context menu**: document items get **Edit** (same as open) and
-  **Rename…** in addition to the existing entries. Rename changes the document id
-  (`[a-z0-9_-]+`, unique), renames the file through
+- **Open folder**: every displayed path gets an adjacent "open folder" action (status bar project path, Settings →
+  engine source dir, New Project parent
+  directory, About/version paths if shown). Use one reusable helper (`framework/widgets/PathActions.hpp` or similar) so
+  behavior is consistent.
+- **Left sidebar context menu**: document items get **Edit** (same as open) and **Rename…** in addition to the existing
+  entries. Rename changes the document id (`[a-z0-9_-]+`, unique), renames the file through
   `Project::renameContentDocument(type, oldId, newId, error)`, updates references
   inside the project content where the id is used, refreshes the asset database,
   open documents and canvas.

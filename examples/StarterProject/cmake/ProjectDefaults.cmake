@@ -8,5 +8,5 @@
 # Repository example: resolve the embedded engine relative to this file so the
 # project builds from a fresh checkout without any arguments.
 get_filename_component(VSTG_PROJECT_ENGINE_DIR
-    "${CMAKE_CURRENT_LIST_DIR}/../../../engine" ABSOLUTE)
+        "${CMAKE_CURRENT_LIST_DIR}/../../../engine" ABSOLUTE)
 set(VSTG_PROJECT_ENGINE_DIR "${VSTG_PROJECT_ENGINE_DIR}" CACHE PATH "VulkanSTG_Engine source tree" FORCE)

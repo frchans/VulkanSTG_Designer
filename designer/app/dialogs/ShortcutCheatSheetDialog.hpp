@@ -23,50 +23,60 @@ class QLineEdit;
 class QPushButton;
 class QTreeWidget;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class EditorSettings;
+    class LanguageManager;
+    class ShortcutManager;
 
-class EditorSettings;
-class LanguageManager;
-class ShortcutManager;
+    namespace dialogs
+    {
+        class TranslationBinder;
+    }
 
-namespace dialogs {
-class TranslationBinder;
-}
+    class ShortcutCheatSheetDialog final : public QDialog
+    {
+        Q_OBJECT
 
-class ShortcutCheatSheetDialog final : public QDialog {
-    Q_OBJECT
+    public:
+        ShortcutCheatSheetDialog(ShortcutManager &shortcuts, LanguageManager &i18n,
+                                 QWidget *parent = nullptr, EditorSettings *settings = nullptr);
 
-public:
-    ShortcutCheatSheetDialog(ShortcutManager& shortcuts, LanguageManager& i18n,
-                             QWidget* parent = nullptr, EditorSettings* settings = nullptr);
-    ~ShortcutCheatSheetDialog() override;
+        ~ShortcutCheatSheetDialog() override;
 
-private:
-    void buildUi();
-    void retranslateUi();
-    void reloadTree();
-    void applyFilter();
-    void copyAsText();
-    void saveAsPdf();
-    void refreshStatus();
+    private:
+        void buildUi();
 
-    [[nodiscard]] QString cheatSheetPlainText() const;
-    [[nodiscard]] QString cheatSheetHtml() const;
-    [[nodiscard]] int visibleCommandCount() const;
+        void retranslateUi();
 
-    ShortcutManager& shortcuts_;
-    LanguageManager& i18n_;
-    EditorSettings* settings_{nullptr};
-    std::unique_ptr<dialogs::TranslationBinder> binder_;
+        void reloadTree();
 
-    QLineEdit* filterEdit_{nullptr};
-    QTreeWidget* tree_{nullptr};
-    QLabel* noteLabel_{nullptr};
-    QLabel* statusLabel_{nullptr};
-    QPushButton* copyButton_{nullptr};
-    QPushButton* pdfButton_{nullptr};
-    QString statusOverride_;
-    bool statusIsError_{false};
-};
+        void applyFilter();
 
+        void copyAsText();
+
+        void saveAsPdf();
+
+        void refreshStatus();
+
+        [[nodiscard]] QString cheatSheetPlainText() const;
+
+        [[nodiscard]] QString cheatSheetHtml() const;
+
+        [[nodiscard]] int visibleCommandCount() const;
+
+        ShortcutManager &shortcuts_;
+        LanguageManager &i18n_;
+        EditorSettings *settings_{nullptr};
+        std::unique_ptr<dialogs::TranslationBinder> binder_;
+
+        QLineEdit *filterEdit_{nullptr};
+        QTreeWidget *tree_{nullptr};
+        QLabel *noteLabel_{nullptr};
+        QLabel *statusLabel_{nullptr};
+        QPushButton *copyButton_{nullptr};
+        QPushButton *pdfButton_{nullptr};
+        QString statusOverride_;
+        bool statusIsError_{false};
+    };
 } // namespace vstg::designer

@@ -41,8 +41,8 @@ def find_glslc(explicit: str | None) -> str:
     if found:
         return found
     for candidate in (
-        "/opt/homebrew/bin/glslc",
-        "/usr/local/bin/glslc",
+            "/opt/homebrew/bin/glslc",
+            "/usr/local/bin/glslc",
     ):
         if pathlib.Path(candidate).is_file():
             return candidate
@@ -69,7 +69,7 @@ def compile_shader(glslc: str, source: pathlib.Path, stage: str) -> bytes:
 def words(data: bytes) -> list[int]:
     if len(data) % 4 != 0:
         sys.exit("error: SPIR-V size is not a multiple of 4 bytes")
-    return [int.from_bytes(data[i : i + 4], "little") for i in range(0, len(data), 4)]
+    return [int.from_bytes(data[i: i + 4], "little") for i in range(0, len(data), 4)]
 
 
 def main() -> int:
@@ -121,7 +121,7 @@ def main() -> int:
         cpp.append(f"// {filename} ({len(data)} words)")
         cpp.append(f"const std::uint32_t {ident}[] = {{")
         for i in range(0, len(data), 8):
-            row = ", ".join(f"0x{value:08x}u" for value in data[i : i + 8])
+            row = ", ".join(f"0x{value:08x}u" for value in data[i: i + 8])
             cpp.append(f"    {row},")
         cpp.append("};")
         cpp.append("")

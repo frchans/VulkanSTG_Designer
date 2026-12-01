@@ -25,85 +25,111 @@ class QPushButton;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    struct EditorContext;
+    class LanguageManager;
+    class Project;
+    class PropertyGrid;
 
-struct EditorContext;
-class LanguageManager;
-class Project;
-class PropertyGrid;
+    // Localized label lists shared with the element panel.
+    [[nodiscard]] QStringList screenKindLabels(LanguageManager &i18n);
 
-// Localized label lists shared with the element panel.
-[[nodiscard]] QStringList screenKindLabels(LanguageManager& i18n);
-[[nodiscard]] QStringList uiElementKindLabels(LanguageManager& i18n);
-[[nodiscard]] QStringList uiActionLabels(LanguageManager& i18n);
-// English name of a screen kind, used for default content titles (never localized).
-[[nodiscard]] QString screenKindEnglishName(vstg::data::ScreenKind kind);
+    [[nodiscard]] QStringList uiElementKindLabels(LanguageManager &i18n);
 
-// -----------------------------------------------------------------------------
-class ScreenListPanel final : public QWidget {
-    Q_OBJECT
+    [[nodiscard]] QStringList uiActionLabels(LanguageManager &i18n);
 
-public:
-    explicit ScreenListPanel(EditorContext& context, QWidget* parent = nullptr);
-    ~ScreenListPanel() override;
+    // English name of a screen kind, used for default content titles (never localized).
+    [[nodiscard]] QString screenKindEnglishName(vstg::data::ScreenKind kind);
 
-    void setProject(Project* project);
-    void refresh();
-    void retranslate();
-    void selectScreen(const QString& id);
-    [[nodiscard]] QString currentScreenId() const;
+    // -----------------------------------------------------------------------------
+    class ScreenListPanel final : public QWidget
+    {
+        Q_OBJECT
 
-signals:
-    void screenActivated(const QString& id);
-    void screensChanged();
+    public:
+        explicit ScreenListPanel(EditorContext &context, QWidget *parent = nullptr);
 
-private:
-    void rebuildTree();
-    void createScreen();
-    void cloneCurrentScreen();
-    void deleteCurrentScreen();
-    void showContextMenu(const QPoint& position);
-    [[nodiscard]] Project* project() const;
-    [[nodiscard]] QString selectedId() const;
+        ~ScreenListPanel() override;
 
-    EditorContext* context_{nullptr};
-    Project* project_{nullptr};
-    QComboBox* newKind_{nullptr};
-    QPushButton* addButton_{nullptr};
-    QPushButton* cloneButton_{nullptr};
-    QPushButton* deleteButton_{nullptr};
-    QTreeWidget* tree_{nullptr};
-    QString currentId_{};
-    bool updating_{false};
-};
+        void setProject(Project *project);
 
-// -----------------------------------------------------------------------------
-class ScreenPropertiesPanel final : public QWidget {
-    Q_OBJECT
+        void refresh();
 
-public:
-    explicit ScreenPropertiesPanel(EditorContext& context, QWidget* parent = nullptr);
-    ~ScreenPropertiesPanel() override;
+        void retranslate();
 
-    void setProject(Project* project);
-    void setScreen(const QString& id);
-    void refresh();
-    void retranslate();
+        void selectScreen(const QString &id);
 
-signals:
-    // A field changed (preview refresh + dirty flag; no structural reload).
-    void edited();
-    // The screen kind changed (the kind grouping must be rebuilt).
-    void kindChanged();
+        [[nodiscard]] QString currentScreenId() const;
 
-private:
-    void rebuild();
-    [[nodiscard]] vstg::data::ScreenSpec* screen() const;
+        signals:
 
-    EditorContext* context_{nullptr};
-    Project* project_{nullptr};
-    QString screenId_{};
-    PropertyGrid* grid_{nullptr};
-};
 
+        void screenActivated(const QString &id);
+
+        void screensChanged();
+
+    private:
+        void rebuildTree();
+
+        void createScreen();
+
+        void cloneCurrentScreen();
+
+        void deleteCurrentScreen();
+
+        void showContextMenu(const QPoint &position);
+
+        [[nodiscard]] Project *project() const;
+
+        [[nodiscard]] QString selectedId() const;
+
+        EditorContext *context_{nullptr};
+        Project *project_{nullptr};
+        QComboBox *newKind_{nullptr};
+        QPushButton *addButton_{nullptr};
+        QPushButton *cloneButton_{nullptr};
+        QPushButton *deleteButton_{nullptr};
+        QTreeWidget *tree_{nullptr};
+        QString currentId_{};
+        bool updating_{false};
+    };
+
+    // -----------------------------------------------------------------------------
+    class ScreenPropertiesPanel final : public QWidget
+    {
+        Q_OBJECT
+
+    public:
+        explicit ScreenPropertiesPanel(EditorContext &context, QWidget *parent = nullptr);
+
+        ~ScreenPropertiesPanel() override;
+
+        void setProject(Project *project);
+
+        void setScreen(const QString &id);
+
+        void refresh();
+
+        void retranslate();
+
+        signals:
+        // A field changed (preview refresh + dirty flag; no structural reload).
+
+
+        void edited();
+
+        // The screen kind changed (the kind grouping must be rebuilt).
+        void kindChanged();
+
+    private:
+        void rebuild();
+
+        [[nodiscard]] vstg::data::ScreenSpec *screen() const;
+
+        EditorContext *context_{nullptr};
+        Project *project_{nullptr};
+        QString screenId_{};
+        PropertyGrid *grid_{nullptr};
+    };
 } // namespace vstg::designer

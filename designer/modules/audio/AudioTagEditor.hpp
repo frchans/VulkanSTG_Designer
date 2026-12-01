@@ -23,39 +23,44 @@ class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class AudioTagEditor : public QWidget
+    {
+    public:
+        explicit AudioTagEditor(QWidget *parent = nullptr);
 
-class AudioTagEditor : public QWidget {
-public:
-    explicit AudioTagEditor(QWidget* parent = nullptr);
+        // Replaces the tag list without emitting the change callback.
+        void setTags(const QStringList &tags);
 
-    // Replaces the tag list without emitting the change callback.
-    void setTags(const QStringList& tags);
-    [[nodiscard]] QStringList tags() const;
+        [[nodiscard]] QStringList tags() const;
 
-    // Suggestions offered as toggle buttons. Defaults to calm/battle/boss/spell.
-    void setSuggestions(const QStringList& suggestions);
-    // Small caption in front of the suggestion buttons (caller translates it).
-    void setSuggestionHint(const QString& hint);
+        // Suggestions offered as toggle buttons. Defaults to calm/battle/boss/spell.
+        void setSuggestions(const QStringList &suggestions);
 
-    std::function<void(const QStringList&)> onTagsChanged;
+        // Small caption in front of the suggestion buttons (caller translates it).
+        void setSuggestionHint(const QString &hint);
 
-private:
-    void pushTags(const QStringList& tags, bool notify);
-    void refreshSuggestions();
-    void toggleSuggestion(const QString& tag);
+        std::function<void(const QStringList &)> onTagsChanged;
 
-    QLineEdit* edit_{nullptr};
-    QLabel* hintLabel_{nullptr};
-    QWidget* suggestionRow_{nullptr};
-    QHBoxLayout* suggestionLayout_{nullptr};
-    QStringList suggestions_;
-    bool updating_{false};
-};
+    private:
+        void pushTags(const QStringList &tags, bool notify);
 
-// Parses a comma separated tag string the way the editor stores it.
-[[nodiscard]] QStringList parseAudioTags(const QString& text);
-// Joins tags as ", " (empty for an empty list).
-[[nodiscard]] QString joinAudioTags(const QStringList& tags);
+        void refreshSuggestions();
 
+        void toggleSuggestion(const QString &tag);
+
+        QLineEdit *edit_{nullptr};
+        QLabel *hintLabel_{nullptr};
+        QWidget *suggestionRow_{nullptr};
+        QHBoxLayout *suggestionLayout_{nullptr};
+        QStringList suggestions_;
+        bool updating_{false};
+    };
+
+    // Parses a comma separated tag string the way the editor stores it.
+    [[nodiscard]] QStringList parseAudioTags(const QString &text);
+
+    // Joins tags as ", " (empty for an empty list).
+    [[nodiscard]] QString joinAudioTags(const QStringList &tags);
 } // namespace vstg::designer

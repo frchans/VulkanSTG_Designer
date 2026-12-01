@@ -17,1381 +17,1340 @@
 #include "vstg/core/Log.hpp"
 #include "vstg/render/GameRenderer.hpp"
 
-namespace game {
-namespace {
-
-constexpr const char* kDefaultLocale = "en";
+namespace game
+{
+    namespace
+    {
+        constexpr const char *kDefaultLocale = "en";
 
 #if defined(VSTG_ENGINE_WITH_AUDIO)
-bool containsString(const std::vector<std::string>& values, const std::string& value) {
-    return std::find(values.begin(), values.end(), value) != values.end();
-}
+        bool containsString(const std::vector<std::string> &values, const std::string &value)
+        {
+            return std::find(values.begin(), values.end(), value) != values.end();
+        }
 #endif
 
-std::string formatValue(std::int64_t value) { return std::to_string(value); }
+        std::string formatValue(std::int64_t value) { return std::to_string(value); }
 
-bool screenKindIsMenu(const vstg::data::ScreenKind kind) {
-    return kind == vstg::data::ScreenKind::MainMenu || kind == vstg::data::ScreenKind::StageSelect ||
-           kind == vstg::data::ScreenKind::Pause;
-}
+        bool screenKindIsMenu(const vstg::data::ScreenKind kind)
+        {
+            return kind == vstg::data::ScreenKind::MainMenu || kind == vstg::data::ScreenKind::StageSelect ||
+                   kind == vstg::data::ScreenKind::Pause;
+        }
+    } // namespace
 
-}  // namespace
+    GameApp::GameApp(std::string locale, int smokeTicks)
+        : locale_(std::move(locale)), smokeTicks_(smokeTicks) {}
 
-GameApp::GameApp(std::string locale, int smokeTicks)
-    : locale_(std::move(locale)), smokeTicks_(smokeTicks) {}
+    GameApp::~GameApp() = default;
 
-GameApp::~GameApp() = default;
+    // ===========================================================================
+    // Startup
+    // ===========================================================================
 
-// ===========================================================================
-// Startup
-// ===========================================================================
+    bool GameApp::onStart(vstg::Application &app, std::string &error)
+    {
+        application_ = &app;
+        content_ = &app.content();
+        const vstg::data::GameManifest &manifest = content_->manifest();
 
-bool GameApp::onStart(vstg::Application& app, std::string& error) {
-    application_ = &app;
-    content_ = &app.content();
-    const vstg::data::GameManifest& manifest = content_->manifest();
+        if (locale_.empty()) { locale_ = manifest.defaultLocale; }
+        if (locale_.empty()) { locale_ = kDefaultLocale; }
 
-    if (locale_.empty()) {
-        locale_ = manifest.defaultLocale;
+        const std::string configId = manifest.gameConfig.empty()
+                                         ? std::string("default")
+                                         : manifest.gameConfig;
+        config_ = content_->findGameConfig(configId);
+        if (config_ == nullptr) { config_ = content_->findGameConfig("default"); }
+
+        // Game screen layout: canvas size drives the renderer's logical size.
+        initializeLayout(app);
+
+        const std::string storyId =
+                manifest.story.empty()
+                    ? (content_->storyIds().empty()
+                           ? std::string()
+                           : content_->storyIds().front())
+                    : manifest.story;
+        story_ = storyId.empty() ? nullptr : content_->findStory(storyId);
+
+        initializeAudio(app);
+
+        const std::string splashId = !manifest.splashScreen.empty()
+                                         ? manifest.splashScreen
+                                         : std::string("splash");
+        if (!enterScreen(splashId) && !enterScreen("splash"))
+        {
+            error = "the content does not define a usable 'splash' screen (expected Content/screens/splash.json)";
+            return false;
+        }
+        if (findScreen("title") == nullptr)
+        {
+            error = "the content does not define a title screen (expected Content/screens/title.json)";
+            return false;
+        }
+
+        VSTG_LOG_INFO("game: locale '%s', content root '%s'", locale_.c_str(),
+                      content_->root().string().c_str());
+        return true;
     }
-    if (locale_.empty()) {
-        locale_ = kDefaultLocale;
-    }
 
-    const std::string configId = manifest.gameConfig.empty() ? std::string("default")
-                                                             : manifest.gameConfig;
-    config_ = content_->findGameConfig(configId);
-    if (config_ == nullptr) {
-        config_ = content_->findGameConfig("default");
-    }
-
-    // Game screen layout: canvas size drives the renderer's logical size.
-    initializeLayout(app);
-
-    const std::string storyId =
-        manifest.story.empty() ? (content_->storyIds().empty() ? std::string()
-                                                               : content_->storyIds().front())
-                               : manifest.story;
-    story_ = storyId.empty() ? nullptr : content_->findStory(storyId);
-
-    initializeAudio(app);
-
-    const std::string splashId = !manifest.splashScreen.empty() ? manifest.splashScreen
-                                                                : std::string("splash");
-    if (!enterScreen(splashId) && !enterScreen("splash")) {
-        error = "the content does not define a usable 'splash' screen (expected Content/screens/splash.json)";
-        return false;
-    }
-    if (findScreen("title") == nullptr) {
-        error = "the content does not define a title screen (expected Content/screens/title.json)";
-        return false;
-    }
-
-    VSTG_LOG_INFO("game: locale '%s', content root '%s'", locale_.c_str(),
-                  content_->root().string().c_str());
-    return true;
-}
-
-void GameApp::onShutdown(vstg::Application& app) {
-    (void)app;
+    void GameApp::onShutdown(vstg::Application &app)
+    {
+        (void) app;
 #if defined(VSTG_ENGINE_WITH_AUDIO)
-    if (audio_) {
-        audio_->shutdown();
-    }
+        if (audio_) { audio_->shutdown(); }
 #endif
-}
+    }
 
-// ===========================================================================
-// Screen / flow helpers
-// ===========================================================================
+    // ===========================================================================
+    // Screen / flow helpers
+    // ===========================================================================
 
-const vstg::data::ScreenSpec* GameApp::findScreen(const std::string& id) const {
-    if (content_ == nullptr || id.empty()) {
+    const vstg::data::ScreenSpec *GameApp::findScreen(const std::string &id) const
+    {
+        if (content_ == nullptr || id.empty()) { return nullptr; }
+        return content_->findScreen(id);
+    }
+
+    bool GameApp::enterScreen(const std::string &screenId)
+    {
+        const vstg::data::ScreenSpec *screen = findScreen(screenId);
+        if (screen == nullptr) { return false; }
+        screen_ = screen;
+        modeTicks_ = 0;
+        menuItems_.clear();
+        menuIndex_ = 0;
+        if (screen->kind == vstg::data::ScreenKind::Splash) { mode_ = Mode::Splash; } else if (
+            screen->kind == vstg::data::ScreenKind::Title) { mode_ = Mode::Title; } else if (
+            screenKindIsMenu(screen->kind))
+        {
+            mode_ = Mode::Menu;
+            for (const vstg::data::UiElement &element: screen->elements)
+            {
+                if (element.kind == vstg::data::UiElementKind::Button && element.visible)
+                {
+                    menuItems_.push_back(&element);
+                }
+            }
+        } else if (screen->kind == vstg::data::ScreenKind::GameOver ||
+                   screen->kind == vstg::data::ScreenKind::Ending) { mode_ = Mode::Ending; } else
+        {
+            mode_ = Mode::Menu;
+        }
+        if (!screen->music.empty()) { playMusicAsset(screen->music); }
+        return true;
+    }
+
+    void GameApp::gotoTitle() { if (!enterScreen("title")) { if (application_ != nullptr) { application_->quit(); } } }
+
+    void GameApp::gotoMenu() { if (!enterScreen("main_menu")) { enterScreen("title"); } }
+
+    void GameApp::beginStory(const std::string &requestedStoryId, StoryPurpose purpose)
+    {
+        std::string id = requestedStoryId;
+        if (id.empty()) { id = content_ != nullptr ? content_->manifest().story : std::string(); }
+        const vstg::data::Story *story = id.empty() ? nullptr : content_->findStory(id);
+        if (story == nullptr && story_ != nullptr) { story = story_; }
+        if (story == nullptr)
+        {
+            if (purpose == StoryPurpose::Prologue) { startStage(); } else { startEnding(); }
+            return;
+        }
+        story_ = story;
+        storyPurpose_ = purpose;
+        endingPlayedId_.clear();
+        flags_.clear();
+        nodeIndex_ = 0;
+        nodeTicks_ = 0;
+        choiceIndex_ = 0;
+        backgroundOverride_.clear();
+        std::string startScene =
+                story->startScene.empty()
+                    ? (story->scenes.empty() ? std::string() : story->scenes.front().id)
+                    : story->startScene;
+        if (purpose == StoryPurpose::Ending && !story->endings.empty())
+        {
+            // Stage clear -> play the ending's own scene (usually the epilogue)
+            // rather than restarting the story from the beginning.
+            const vstg::data::EndingSpec &ending = story->endings.front();
+            endingPlayedId_ = ending.id;
+            if (!ending.sceneId.empty()) { startScene = ending.sceneId; }
+        }
+        if (startScene.empty())
+        {
+            finishStory();
+            return;
+        }
+        beginStoryScene(startScene);
+        mode_ = Mode::Story;
+        modeTicks_ = 0;
+    }
+
+    const vstg::data::StoryScene *GameApp::findScene(const std::string &sceneId) const
+    {
+        if (story_ == nullptr || sceneId.empty()) { return nullptr; }
+        for (const vstg::data::StoryScene &scene: story_->scenes) { if (scene.id == sceneId) { return &scene; } }
         return nullptr;
     }
-    return content_->findScreen(id);
-}
 
-bool GameApp::enterScreen(const std::string& screenId) {
-    const vstg::data::ScreenSpec* screen = findScreen(screenId);
-    if (screen == nullptr) {
-        return false;
-    }
-    screen_ = screen;
-    modeTicks_ = 0;
-    menuItems_.clear();
-    menuIndex_ = 0;
-    if (screen->kind == vstg::data::ScreenKind::Splash) {
-        mode_ = Mode::Splash;
-    } else if (screen->kind == vstg::data::ScreenKind::Title) {
-        mode_ = Mode::Title;
-    } else if (screenKindIsMenu(screen->kind)) {
-        mode_ = Mode::Menu;
-        for (const vstg::data::UiElement& element : screen->elements) {
-            if (element.kind == vstg::data::UiElementKind::Button && element.visible) {
-                menuItems_.push_back(&element);
-            }
+    void GameApp::beginStoryScene(const std::string &sceneId)
+    {
+        const vstg::data::StoryScene *scene = findScene(sceneId);
+        if (scene == nullptr)
+        {
+            VSTG_LOG_WARN("story: scene '%s' not found; finishing the story", sceneId.c_str());
+            finishStory();
+            return;
         }
-    } else if (screen->kind == vstg::data::ScreenKind::GameOver ||
-               screen->kind == vstg::data::ScreenKind::Ending) {
-        mode_ = Mode::Ending;
-    } else {
-        mode_ = Mode::Menu;
+        scene_ = scene;
+        sceneId_ = sceneId;
+        nodeIndex_ = 0;
+        nodeTicks_ = 0;
+        choiceIndex_ = 0;
+        if (!scene->musicId.empty()) { playMusicAsset(scene->musicId); }
+        if (!scene->backgroundId.empty()) { backgroundOverride_ = scene->backgroundId; }
     }
-    if (!screen->music.empty()) {
-        playMusicAsset(screen->music);
-    }
-    return true;
-}
 
-void GameApp::gotoTitle() {
-    if (!enterScreen("title")) {
-        if (application_ != nullptr) {
-            application_->quit();
-        }
+    const vstg::data::StoryNode *GameApp::currentNode() const
+    {
+        if (scene_ == nullptr || nodeIndex_ >= scene_->nodes.size()) { return nullptr; }
+        return &scene_->nodes[nodeIndex_];
     }
-}
 
-void GameApp::gotoMenu() {
-    if (!enterScreen("main_menu")) {
-        enterScreen("title");
+    const vstg::data::EndingSpec *GameApp::findEnding(const std::string &endingId) const
+    {
+        if (story_ == nullptr || endingId.empty()) { return nullptr; }
+        for (const vstg::data::EndingSpec &ending: story_->endings) { if (ending.id == endingId) { return &ending; } }
+        return nullptr;
     }
-}
 
-void GameApp::beginStory(const std::string& requestedStoryId, StoryPurpose purpose) {
-    std::string id = requestedStoryId;
-    if (id.empty()) {
-        id = content_ != nullptr ? content_->manifest().story : std::string();
-    }
-    const vstg::data::Story* story = id.empty() ? nullptr : content_->findStory(id);
-    if (story == nullptr && story_ != nullptr) {
-        story = story_;
-    }
-    if (story == nullptr) {
-        if (purpose == StoryPurpose::Prologue) {
+    void GameApp::finishStory()
+    {
+        scene_ = nullptr;
+        if (storyPurpose_ == StoryPurpose::Prologue)
+        {
             startStage();
-        } else {
-            startEnding();
+            return;
         }
-        return;
+        startEnding();
     }
-    story_ = story;
-    storyPurpose_ = purpose;
-    endingPlayedId_.clear();
-    flags_.clear();
-    nodeIndex_ = 0;
-    nodeTicks_ = 0;
-    choiceIndex_ = 0;
-    backgroundOverride_.clear();
-    std::string startScene =
-        story->startScene.empty() ? (story->scenes.empty() ? std::string() : story->scenes.front().id)
-                                  : story->startScene;
-    if (purpose == StoryPurpose::Ending && !story->endings.empty()) {
-        // Stage clear -> play the ending's own scene (usually the epilogue)
-        // rather than restarting the story from the beginning.
-        const vstg::data::EndingSpec& ending = story->endings.front();
-        endingPlayedId_ = ending.id;
-        if (!ending.sceneId.empty()) {
-            startScene = ending.sceneId;
+
+    void GameApp::startStage()
+    {
+        if (content_ == nullptr) { return; }
+        const std::string id = stageId();
+        const vstg::data::Stage *stage = content_->findStage(id);
+        if (stage == nullptr)
+        {
+            VSTG_LOG_ERROR("game: stage '%s' not found; returning to the title", id.c_str());
+            gotoTitle();
+            return;
         }
+        vstg::stg::SessionConfig config;
+        config.characterId = characterId();
+        config.stageId = id;
+        config.difficulty = config_ != nullptr
+                                ? config_->defaultDifficulty
+                                : vstg::data::Difficulty::Normal;
+        config.previewMode = false;
+        const auto now = static_cast<std::uint64_t>(
+            std::chrono::steady_clock::now().time_since_epoch().count());
+        config.seed = now ^ 0x9E3779B97F4A7C15ull;
+        session_ = std::make_unique<vstg::stg::GameSession>(*content_, config);
+        session_->setHiScore(hiScore_);
+        mode_ = Mode::Stage;
+        resumeMode_ = Mode::Stage;
+        cleared_ = false;
+        bossStyleApplied_ = false;
+        spellStyleApplied_ = false;
+        resultTicks_ = 0;
+        previousInput_.clear();
+        if (!stage->music.empty()) { playMusicAsset(stage->music); } else { playBgmStyle(stage->bgmStyle); }
+        VSTG_LOG_INFO("game: stage '%s' started with character '%s'", id.c_str(),
+                      config.characterId.c_str());
     }
-    if (startScene.empty()) {
-        finishStory();
-        return;
-    }
-    beginStoryScene(startScene);
-    mode_ = Mode::Story;
-    modeTicks_ = 0;
-}
 
-const vstg::data::StoryScene* GameApp::findScene(const std::string& sceneId) const {
-    if (story_ == nullptr || sceneId.empty()) {
-        return nullptr;
-    }
-    for (const vstg::data::StoryScene& scene : story_->scenes) {
-        if (scene.id == sceneId) {
-            return &scene;
-        }
-    }
-    return nullptr;
-}
-
-void GameApp::beginStoryScene(const std::string& sceneId) {
-    const vstg::data::StoryScene* scene = findScene(sceneId);
-    if (scene == nullptr) {
-        VSTG_LOG_WARN("story: scene '%s' not found; finishing the story", sceneId.c_str());
-        finishStory();
-        return;
-    }
-    scene_ = scene;
-    sceneId_ = sceneId;
-    nodeIndex_ = 0;
-    nodeTicks_ = 0;
-    choiceIndex_ = 0;
-    if (!scene->musicId.empty()) {
-        playMusicAsset(scene->musicId);
-    }
-    if (!scene->backgroundId.empty()) {
-        backgroundOverride_ = scene->backgroundId;
-    }
-}
-
-const vstg::data::StoryNode* GameApp::currentNode() const {
-    if (scene_ == nullptr || nodeIndex_ >= scene_->nodes.size()) {
-        return nullptr;
-    }
-    return &scene_->nodes[nodeIndex_];
-}
-
-const vstg::data::EndingSpec* GameApp::findEnding(const std::string& endingId) const {
-    if (story_ == nullptr || endingId.empty()) {
-        return nullptr;
-    }
-    for (const vstg::data::EndingSpec& ending : story_->endings) {
-        if (ending.id == endingId) {
-            return &ending;
-        }
-    }
-    return nullptr;
-}
-
-void GameApp::finishStory() {
-    scene_ = nullptr;
-    if (storyPurpose_ == StoryPurpose::Prologue) {
+    void GameApp::restartStage()
+    {
+        session_.reset();
         startStage();
-        return;
     }
-    startEnding();
-}
 
-void GameApp::startStage() {
-    if (content_ == nullptr) {
-        return;
-    }
-    const std::string id = stageId();
-    const vstg::data::Stage* stage = content_->findStage(id);
-    if (stage == nullptr) {
-        VSTG_LOG_ERROR("game: stage '%s' not found; returning to the title", id.c_str());
-        gotoTitle();
-        return;
-    }
-    vstg::stg::SessionConfig config;
-    config.characterId = characterId();
-    config.stageId = id;
-    config.difficulty = config_ != nullptr ? config_->defaultDifficulty
-                                           : vstg::data::Difficulty::Normal;
-    config.previewMode = false;
-    const auto now = static_cast<std::uint64_t>(
-        std::chrono::steady_clock::now().time_since_epoch().count());
-    config.seed = now ^ 0x9E3779B97F4A7C15ull;
-    session_ = std::make_unique<vstg::stg::GameSession>(*content_, config);
-    session_->setHiScore(hiScore_);
-    mode_ = Mode::Stage;
-    resumeMode_ = Mode::Stage;
-    cleared_ = false;
-    bossStyleApplied_ = false;
-    spellStyleApplied_ = false;
-    resultTicks_ = 0;
-    previousInput_.clear();
-    if (!stage->music.empty()) {
-        playMusicAsset(stage->music);
-    } else {
-        playBgmStyle(stage->bgmStyle);
-    }
-    VSTG_LOG_INFO("game: stage '%s' started with character '%s'", id.c_str(),
-                  config.characterId.c_str());
-}
-
-void GameApp::restartStage() {
-    session_.reset();
-    startStage();
-}
-
-void GameApp::startEnding() {
-    const vstg::data::EndingSpec* ending = findEnding(endingPlayedId_);
-    std::string screenId;
-    if (ending != nullptr) {
-        screenId = ending->screenId;
-        if (!ending->musicId.empty()) {
-            playMusicAsset(ending->musicId);
+    void GameApp::startEnding()
+    {
+        const vstg::data::EndingSpec *ending = findEnding(endingPlayedId_);
+        std::string screenId;
+        if (ending != nullptr)
+        {
+            screenId = ending->screenId;
+            if (!ending->musicId.empty()) { playMusicAsset(ending->musicId); }
+            if (!ending->backgroundId.empty()) { backgroundOverride_ = ending->backgroundId; }
         }
-        if (!ending->backgroundId.empty()) {
-            backgroundOverride_ = ending->backgroundId;
+        VSTG_LOG_INFO("game: ending '%s'", endingPlayedId_.empty() ? "(none)" : endingPlayedId_.c_str());
+        if (screenId.empty() || !enterScreen(screenId))
+        {
+            const std::string fallback = config_ != nullptr ? config_->endingScreen : std::string();
+            if (fallback.empty() || !enterScreen(fallback)) { if (!enterScreen("ending")) { gotoTitle(); } }
         }
+        mode_ = Mode::Ending;
+        modeTicks_ = 0;
     }
-    VSTG_LOG_INFO("game: ending '%s'", endingPlayedId_.empty() ? "(none)" : endingPlayedId_.c_str());
-    if (screenId.empty() || !enterScreen(screenId)) {
-        const std::string fallback = config_ != nullptr ? config_->endingScreen : std::string();
-        if (fallback.empty() || !enterScreen(fallback)) {
-            if (!enterScreen("ending")) {
-                gotoTitle();
-            }
+
+    std::string GameApp::localized(const vstg::data::LocalizedText &text) const
+    {
+        const std::string resolved = text.resolve(locale_);
+        if (!resolved.empty()) { return resolved; }
+        return text.resolve(kDefaultLocale);
+    }
+
+    std::string GameApp::characterDisplayName(const std::string &characterIdValue) const
+    {
+        if (content_ == nullptr || characterIdValue.empty()) { return {}; }
+        const vstg::data::Character *character = content_->findCharacter(characterIdValue);
+        if (character == nullptr) { return characterIdValue; }
+        return localized(character->name);
+    }
+
+    std::string GameApp::stageId() const
+    {
+        if (content_ == nullptr) { return "stage_01"; }
+        const vstg::data::GameManifest &manifest = content_->manifest();
+        if (config_ != nullptr && !config_->startupStage.empty() &&
+            content_->findStage(config_->startupStage) != nullptr) { return config_->startupStage; }
+        if (!manifest.startupStage.empty() && content_->findStage(manifest.startupStage) != nullptr)
+        {
+            return manifest.startupStage;
         }
-    }
-    mode_ = Mode::Ending;
-    modeTicks_ = 0;
-}
-
-std::string GameApp::localized(const vstg::data::LocalizedText& text) const {
-    const std::string resolved = text.resolve(locale_);
-    if (!resolved.empty()) {
-        return resolved;
-    }
-    return text.resolve(kDefaultLocale);
-}
-
-std::string GameApp::characterDisplayName(const std::string& characterIdValue) const {
-    if (content_ == nullptr || characterIdValue.empty()) {
-        return {};
-    }
-    const vstg::data::Character* character = content_->findCharacter(characterIdValue);
-    if (character == nullptr) {
-        return characterIdValue;
-    }
-    return localized(character->name);
-}
-
-std::string GameApp::stageId() const {
-    if (content_ == nullptr) {
+        if (!manifest.stages.empty()) { return manifest.stages.front(); }
+        if (!content_->stageIds().empty()) { return content_->stageIds().front(); }
         return "stage_01";
     }
-    const vstg::data::GameManifest& manifest = content_->manifest();
-    if (config_ != nullptr && !config_->startupStage.empty() &&
-        content_->findStage(config_->startupStage) != nullptr) {
-        return config_->startupStage;
-    }
-    if (!manifest.startupStage.empty() && content_->findStage(manifest.startupStage) != nullptr) {
-        return manifest.startupStage;
-    }
-    if (!manifest.stages.empty()) {
-        return manifest.stages.front();
-    }
-    if (!content_->stageIds().empty()) {
-        return content_->stageIds().front();
-    }
-    return "stage_01";
-}
 
-std::string GameApp::characterId() const {
-    if (content_ == nullptr) {
+    std::string GameApp::characterId() const
+    {
+        if (content_ == nullptr) { return "player"; }
+        const vstg::data::GameManifest &manifest = content_->manifest();
+        if (!manifest.characters.empty()) { return manifest.characters.front(); }
+        if (!content_->characterIds().empty()) { return content_->characterIds().front(); }
         return "player";
     }
-    const vstg::data::GameManifest& manifest = content_->manifest();
-    if (!manifest.characters.empty()) {
-        return manifest.characters.front();
-    }
-    if (!content_->characterIds().empty()) {
-        return content_->characterIds().front();
-    }
-    return "player";
-}
 
-// ===========================================================================
-// Input helpers
-// ===========================================================================
+    // ===========================================================================
+    // Input helpers
+    // ===========================================================================
 
-bool GameApp::isPressed(const vstg::InputFrame& input, vstg::Button button) const {
-    if (button == vstg::Button::None) {
-        return false;
+    bool GameApp::isPressed(const vstg::InputFrame &input, vstg::Button button) const
+    {
+        if (button == vstg::Button::None) { return false; }
+        return input.held(button) && !previousInput_.held(button);
     }
-    return input.held(button) && !previousInput_.held(button);
-}
 
-vstg::Button GameApp::buttonForAction(const char* action) const {
-    // The host translates physical keys into logical buttons; GameConfig
-    // key bindings select which action each logical button drives.  The
-    // binding's numeric platform key codes are informational for this host
-    // (the engine's window layer owns the physical mapping).
-    const std::string actionName(action);
-    if (config_ != nullptr) {
-        for (const vstg::data::KeyBinding& binding : config_->keyBindings) {
-            if (binding.action != actionName) {
-                continue;
+    vstg::Button GameApp::buttonForAction(const char *action) const
+    {
+        // The host translates physical keys into logical buttons; GameConfig
+        // key bindings select which action each logical button drives.  The
+        // binding's numeric platform key codes are informational for this host
+        // (the engine's window layer owns the physical mapping).
+        const std::string actionName(action);
+        if (config_ != nullptr)
+        {
+            for (const vstg::data::KeyBinding &binding: config_->keyBindings)
+            {
+                if (binding.action != actionName) { continue; }
+                break;
             }
-            break;
         }
+        if (actionName == "shoot") return vstg::Button::Shot;
+        if (actionName == "bomb") return vstg::Button::Bomb;
+        if (actionName == "focus") return vstg::Button::Slow;
+        if (actionName == "pause") return vstg::Button::Pause;
+        if (actionName == "up") return vstg::Button::Up;
+        if (actionName == "down") return vstg::Button::Down;
+        if (actionName == "left") return vstg::Button::Left;
+        if (actionName == "right") return vstg::Button::Right;
+        if (actionName == "confirm") return vstg::Button::Ok;
+        if (actionName == "cancel") return vstg::Button::Cancel;
+        if (actionName == "skip") return vstg::Button::Menu;
+        return vstg::Button::None;
     }
-    if (actionName == "shoot") return vstg::Button::Shot;
-    if (actionName == "bomb") return vstg::Button::Bomb;
-    if (actionName == "focus") return vstg::Button::Slow;
-    if (actionName == "pause") return vstg::Button::Pause;
-    if (actionName == "up") return vstg::Button::Up;
-    if (actionName == "down") return vstg::Button::Down;
-    if (actionName == "left") return vstg::Button::Left;
-    if (actionName == "right") return vstg::Button::Right;
-    if (actionName == "confirm") return vstg::Button::Ok;
-    if (actionName == "cancel") return vstg::Button::Cancel;
-    if (actionName == "skip") return vstg::Button::Menu;
-    return vstg::Button::None;
-}
 
-bool GameApp::actionPressed(const vstg::InputFrame& input, const char* action) const {
-    return isPressed(input, buttonForAction(action));
-}
-
-bool GameApp::confirmPressed(const vstg::InputFrame& input) const {
-    return actionPressed(input, "confirm") || isPressed(input, vstg::Button::Shot) ||
-           isPressed(input, vstg::Button::Ok);
-}
-
-bool GameApp::cancelPressed(const vstg::InputFrame& input) const {
-    return actionPressed(input, "cancel") || isPressed(input, vstg::Button::Cancel);
-}
-
-bool GameApp::pausePressed(const vstg::InputFrame& input) const {
-    return actionPressed(input, "pause") || isPressed(input, vstg::Button::Pause);
-}
-
-// ===========================================================================
-// Update
-// ===========================================================================
-
-void GameApp::onFixedUpdate(vstg::Application& app, const vstg::InputFrame& input, int tick) {
-    if (smokeTicks_ > 0 && tick >= smokeTicks_) {
-        app.quit();
-        return;
+    bool GameApp::actionPressed(const vstg::InputFrame &input, const char *action) const
+    {
+        return isPressed(input, buttonForAction(action));
     }
-    updateAudio(1.0 / 60.0);
-    ++modeTicks_;
 
-    // --smoke runs the game unattended: synthetic confirm presses advance the
-    // menus/story and a simple dodge pattern exercises the stage.
-    const vstg::InputFrame effectiveInput = smokeTicks_ > 0 ? automatedInput(tick) : input;
-
-    switch (mode_) {
-    case Mode::Splash:
-        updateSplash(app, effectiveInput);
-        break;
-    case Mode::Title:
-        updateTitle(app, effectiveInput);
-        break;
-    case Mode::Menu:
-        updateMenu(app, effectiveInput);
-        break;
-    case Mode::Story:
-        updateStory(app, effectiveInput);
-        break;
-    case Mode::Stage:
-        updateStage(app, effectiveInput);
-        break;
-    case Mode::Paused:
-        updatePaused(app, effectiveInput);
-        break;
-    case Mode::Result:
-        updateResult(app, effectiveInput);
-        break;
-    case Mode::Ending:
-        updateEnding(app, effectiveInput);
-        break;
+    bool GameApp::confirmPressed(const vstg::InputFrame &input) const
+    {
+        return actionPressed(input, "confirm") || isPressed(input, vstg::Button::Shot) ||
+               isPressed(input, vstg::Button::Ok);
     }
-    previousInput_ = effectiveInput;
-}
 
-vstg::InputFrame GameApp::automatedInput(int tick) const {
-    vstg::InputFrame frame;
-    if (mode_ == Mode::Stage || mode_ == Mode::Paused) {
-        frame.press(vstg::Button::Shot);
-        if ((tick / 45) % 2 == 0) {
-            frame.press(vstg::Button::Left);
-        } else {
-            frame.press(vstg::Button::Right);
+    bool GameApp::cancelPressed(const vstg::InputFrame &input) const
+    {
+        return actionPressed(input, "cancel") || isPressed(input, vstg::Button::Cancel);
+    }
+
+    bool GameApp::pausePressed(const vstg::InputFrame &input) const
+    {
+        return actionPressed(input, "pause") || isPressed(input, vstg::Button::Pause);
+    }
+
+    // ===========================================================================
+    // Update
+    // ===========================================================================
+
+    void GameApp::onFixedUpdate(vstg::Application &app, const vstg::InputFrame &input, int tick)
+    {
+        if (smokeTicks_ > 0 && tick >= smokeTicks_)
+        {
+            app.quit();
+            return;
         }
-        if (tick % 300 == 0) {
-            frame.press(vstg::Button::Bomb);
+        updateAudio(1.0 / 60.0);
+        ++modeTicks_;
+
+        // --smoke runs the game unattended: synthetic confirm presses advance the
+        // menus/story and a simple dodge pattern exercises the stage.
+        const vstg::InputFrame effectiveInput = smokeTicks_ > 0 ? automatedInput(tick) : input;
+
+        switch (mode_)
+        {
+            case Mode::Splash:
+                updateSplash(app, effectiveInput);
+                break;
+            case Mode::Title:
+                updateTitle(app, effectiveInput);
+                break;
+            case Mode::Menu:
+                updateMenu(app, effectiveInput);
+                break;
+            case Mode::Story:
+                updateStory(app, effectiveInput);
+                break;
+            case Mode::Stage:
+                updateStage(app, effectiveInput);
+                break;
+            case Mode::Paused:
+                updatePaused(app, effectiveInput);
+                break;
+            case Mode::Result:
+                updateResult(app, effectiveInput);
+                break;
+            case Mode::Ending:
+                updateEnding(app, effectiveInput);
+                break;
         }
+        previousInput_ = effectiveInput;
+    }
+
+    vstg::InputFrame GameApp::automatedInput(int tick) const
+    {
+        vstg::InputFrame frame;
+        if (mode_ == Mode::Stage || mode_ == Mode::Paused)
+        {
+            frame.press(vstg::Button::Shot);
+            if ((tick / 45) % 2 == 0) { frame.press(vstg::Button::Left); } else { frame.press(vstg::Button::Right); }
+            if (tick % 300 == 0) { frame.press(vstg::Button::Bomb); }
+            return frame;
+        }
+        // Short confirm pulse every 60 ticks, with an occasional menu step.
+        const int phase = tick % 60;
+        if (phase < 3) { frame.press(vstg::Button::Ok); } else if (phase == 30) { frame.press(vstg::Button::Down); }
         return frame;
     }
-    // Short confirm pulse every 60 ticks, with an occasional menu step.
-    const int phase = tick % 60;
-    if (phase < 3) {
-        frame.press(vstg::Button::Ok);
-    } else if (phase == 30) {
-        frame.press(vstg::Button::Down);
-    }
-    return frame;
-}
 
-void GameApp::updateSplash(vstg::Application& app, const vstg::InputFrame& input) {
-    (void)app;
-    const int autoAdvance = screen_ != nullptr ? screen_->autoAdvanceTicks : 0;
-    if ((autoAdvance > 0 && modeTicks_ >= autoAdvance) || confirmPressed(input) ||
-        cancelPressed(input) || isPressed(input, vstg::Button::Shot)) {
-        const std::string next = screen_ != nullptr && !screen_->nextScreen.empty()
-                                     ? screen_->nextScreen
-                                     : std::string("title");
-        if (!enterScreen(next)) {
+    void GameApp::updateSplash(vstg::Application &app, const vstg::InputFrame &input)
+    {
+        (void) app;
+        const int autoAdvance = screen_ != nullptr ? screen_->autoAdvanceTicks : 0;
+        if ((autoAdvance > 0 && modeTicks_ >= autoAdvance) || confirmPressed(input) ||
+            cancelPressed(input) || isPressed(input, vstg::Button::Shot))
+        {
+            const std::string next = screen_ != nullptr && !screen_->nextScreen.empty()
+                                         ? screen_->nextScreen
+                                         : std::string("title");
+            if (!enterScreen(next)) { gotoTitle(); }
+        }
+    }
+
+    void GameApp::updateTitle(vstg::Application &app, const vstg::InputFrame &input)
+    {
+        (void) app;
+        if (pausePressed(input) || cancelPressed(input))
+        {
+            return; // stay on the title screen
+        }
+        if (confirmPressed(input))
+        {
+            const std::string next = screen_ != nullptr && !screen_->nextScreen.empty()
+                                         ? screen_->nextScreen
+                                         : std::string("main_menu");
+            if (!enterScreen(next)) { gotoMenu(); }
+        }
+    }
+
+    void GameApp::updateMenu(vstg::Application &app, const vstg::InputFrame &input)
+    {
+        if (menuItems_.empty())
+        {
+            if (confirmPressed(input) || cancelPressed(input)) { gotoTitle(); }
+            return;
+        }
+        const int count = static_cast<int>(menuItems_.size());
+        bool changed = false;
+        if (actionPressed(input, "up"))
+        {
+            menuIndex_ = static_cast<std::size_t>((static_cast<int>(menuIndex_) - 1 + count) % count);
+            changed = true;
+        }
+        if (actionPressed(input, "down"))
+        {
+            menuIndex_ = static_cast<std::size_t>((static_cast<int>(menuIndex_) + 1) % count);
+            changed = true;
+        }
+        if (changed) { playSfxAsset("sfx_shot"); }
+        if (cancelPressed(input))
+        {
             gotoTitle();
+            return;
         }
-    }
-}
-
-void GameApp::updateTitle(vstg::Application& app, const vstg::InputFrame& input) {
-    (void)app;
-    if (pausePressed(input) || cancelPressed(input)) {
-        return;  // stay on the title screen
-    }
-    if (confirmPressed(input)) {
-        const std::string next = screen_ != nullptr && !screen_->nextScreen.empty()
-                                     ? screen_->nextScreen
-                                     : std::string("main_menu");
-        if (!enterScreen(next)) {
-            gotoMenu();
-        }
-    }
-}
-
-void GameApp::updateMenu(vstg::Application& app, const vstg::InputFrame& input) {
-    if (menuItems_.empty()) {
-        if (confirmPressed(input) || cancelPressed(input)) {
-            gotoTitle();
-        }
-        return;
-    }
-    const int count = static_cast<int>(menuItems_.size());
-    bool changed = false;
-    if (actionPressed(input, "up")) {
-        menuIndex_ = static_cast<std::size_t>((static_cast<int>(menuIndex_) - 1 + count) % count);
-        changed = true;
-    }
-    if (actionPressed(input, "down")) {
-        menuIndex_ = static_cast<std::size_t>((static_cast<int>(menuIndex_) + 1) % count);
-        changed = true;
-    }
-    if (changed) {
+        if (!confirmPressed(input)) { return; }
         playSfxAsset("sfx_shot");
-    }
-    if (cancelPressed(input)) {
-        gotoTitle();
-        return;
-    }
-    if (!confirmPressed(input)) {
-        return;
-    }
-    playSfxAsset("sfx_shot");
-    const vstg::data::UiElement& selected = *menuItems_[menuIndex_];
-    switch (selected.action) {
-    case vstg::data::UiAction::StartGame:
-        beginStory({}, StoryPurpose::Prologue);
-        break;
-    case vstg::data::UiAction::ShowStory:
-        beginStory(selected.actionTarget, StoryPurpose::Prologue);
-        break;
-    case vstg::data::UiAction::Quit:
-        app.quit();
-        break;
-    case vstg::data::UiAction::GotoScreen:
-        if (!selected.actionTarget.empty()) {
-            enterScreen(selected.actionTarget);
+        const vstg::data::UiElement &selected = *menuItems_[menuIndex_];
+        switch (selected.action)
+        {
+            case vstg::data::UiAction::StartGame:
+                beginStory({}, StoryPurpose::Prologue);
+                break;
+            case vstg::data::UiAction::ShowStory:
+                beginStory(selected.actionTarget, StoryPurpose::Prologue);
+                break;
+            case vstg::data::UiAction::Quit:
+                app.quit();
+                break;
+            case vstg::data::UiAction::GotoScreen:
+                if (!selected.actionTarget.empty()) { enterScreen(selected.actionTarget); }
+                break;
+            case vstg::data::UiAction::Back:
+                gotoTitle();
+                break;
+            default:
+                break;
         }
-        break;
-    case vstg::data::UiAction::Back:
-        gotoTitle();
-        break;
-    default:
-        break;
     }
-}
 
-void GameApp::updateStory(vstg::Application& app, const vstg::InputFrame& input) {
-    (void)app;
-    const vstg::data::StoryNode* node = currentNode();
-    if (node == nullptr) {
-        finishStory();
-        return;
-    }
-    if (!node->requireFlag.empty() && flags_.count(node->requireFlag) == 0) {
-        ++nodeIndex_;
-        nodeTicks_ = 0;
-        return;
-    }
-    if (!node->setFlag.empty()) {
-        flags_.insert(node->setFlag);
-    }
-    switch (node->kind) {
-    case vstg::data::StoryNodeKind::Line: {
-        ++nodeTicks_;
-        const bool autoAdvance = node->autoAdvanceTicks > 0 && nodeTicks_ >= node->autoAdvanceTicks;
-        if (autoAdvance || confirmPressed(input)) {
+    void GameApp::updateStory(vstg::Application &app, const vstg::InputFrame &input)
+    {
+        (void) app;
+        const vstg::data::StoryNode *node = currentNode();
+        if (node == nullptr)
+        {
+            finishStory();
+            return;
+        }
+        if (!node->requireFlag.empty() && flags_.count(node->requireFlag) == 0)
+        {
             ++nodeIndex_;
             nodeTicks_ = 0;
+            return;
         }
-        break;
-    }
-    case vstg::data::StoryNodeKind::Choice: {
-        const int count = static_cast<int>(node->choices.size());
-        if (count == 0) {
-            ++nodeIndex_;
-            nodeTicks_ = 0;
-            break;
-        }
-        if (actionPressed(input, "up")) {
-            choiceIndex_ = static_cast<std::size_t>(
-                (static_cast<int>(choiceIndex_) - 1 + count) % count);
-        }
-        if (actionPressed(input, "down")) {
-            choiceIndex_ =
-                static_cast<std::size_t>((static_cast<int>(choiceIndex_) + 1) % count);
-        }
-        if (confirmPressed(input)) {
-            const vstg::data::StoryChoice& choice = node->choices[choiceIndex_];
-            if (!choice.setFlag.empty()) {
-                flags_.insert(choice.setFlag);
+        if (!node->setFlag.empty()) { flags_.insert(node->setFlag); }
+        switch (node->kind)
+        {
+            case vstg::data::StoryNodeKind::Line:
+            {
+                ++nodeTicks_;
+                const bool autoAdvance = node->autoAdvanceTicks > 0 && nodeTicks_ >= node->autoAdvanceTicks;
+                if (autoAdvance || confirmPressed(input))
+                {
+                    ++nodeIndex_;
+                    nodeTicks_ = 0;
+                }
+                break;
             }
-            if (!choice.targetScene.empty()) {
-                beginStoryScene(choice.targetScene);
-            } else {
+            case vstg::data::StoryNodeKind::Choice:
+            {
+                const int count = static_cast<int>(node->choices.size());
+                if (count == 0)
+                {
+                    ++nodeIndex_;
+                    nodeTicks_ = 0;
+                    break;
+                }
+                if (actionPressed(input, "up"))
+                {
+                    choiceIndex_ = static_cast<std::size_t>(
+                        (static_cast<int>(choiceIndex_) - 1 + count) % count);
+                }
+                if (actionPressed(input, "down"))
+                {
+                    choiceIndex_ =
+                            static_cast<std::size_t>((static_cast<int>(choiceIndex_) + 1) % count);
+                }
+                if (confirmPressed(input))
+                {
+                    const vstg::data::StoryChoice &choice = node->choices[choiceIndex_];
+                    if (!choice.setFlag.empty()) { flags_.insert(choice.setFlag); }
+                    if (!choice.targetScene.empty()) { beginStoryScene(choice.targetScene); } else
+                    {
+                        ++nodeIndex_;
+                        nodeTicks_ = 0;
+                    }
+                }
+                break;
+            }
+            case vstg::data::StoryNodeKind::Jump:
+                if (!node->targetScene.empty()) { beginStoryScene(node->targetScene); } else
+                {
+                    ++nodeIndex_;
+                    nodeTicks_ = 0;
+                }
+                break;
+            case vstg::data::StoryNodeKind::MusicChange:
+                if (!node->musicId.empty()) { playMusicAsset(node->musicId); }
                 ++nodeIndex_;
                 nodeTicks_ = 0;
+                break;
+            case vstg::data::StoryNodeKind::BackgroundChange:
+                if (!node->backgroundId.empty()) { backgroundOverride_ = node->backgroundId; }
+                ++nodeIndex_;
+                nodeTicks_ = 0;
+                break;
+            case vstg::data::StoryNodeKind::Effect:
+                ++nodeIndex_;
+                nodeTicks_ = 0;
+                break;
+            case vstg::data::StoryNodeKind::Wait:
+            {
+                ++nodeTicks_;
+                if (nodeTicks_ >= std::max(1, node->waitTicks))
+                {
+                    ++nodeIndex_;
+                    nodeTicks_ = 0;
+                }
+                break;
+            }
+            case vstg::data::StoryNodeKind::End:
+                finishStory();
+                break;
+            case vstg::data::StoryNodeKind::Ending:
+                endingPlayedId_ = node->endingId;
+                finishStory();
+                break;
+        }
+    }
+
+    void GameApp::updateStage(vstg::Application &app, const vstg::InputFrame &input)
+    {
+        (void) app;
+        if (session_ == nullptr)
+        {
+            gotoTitle();
+            return;
+        }
+        if (pausePressed(input))
+        {
+            resumeMode_ = Mode::Stage;
+            mode_ = Mode::Paused;
+            modeTicks_ = 0;
+            return;
+        }
+        session_->tick(input);
+        if (session_->state() == vstg::stg::SessionState::StageClear)
+        {
+            hiScore_ = std::max(hiScore_, session_->score());
+            cleared_ = true;
+            resultTitle_ = "STAGE CLEAR";
+            mode_ = Mode::Result;
+            modeTicks_ = 0;
+            resultTicks_ = 0;
+            playBgmStyle("calm");
+            VSTG_LOG_INFO("game: stage clear (score %d); playing the ending", session_->score());
+            return;
+        }
+        if (session_->state() == vstg::stg::SessionState::GameOver)
+        {
+            cleared_ = false;
+            resultTitle_ = "GAME OVER";
+            VSTG_LOG_INFO("game: game over (score %d)", session_->score());
+            mode_ = Mode::Result;
+            modeTicks_ = 0;
+            resultTicks_ = 0;
+            return;
+        }
+        if (session_->bossActive())
+        {
+            if (!bossStyleApplied_)
+            {
+                bossStyleApplied_ = true;
+                playBgmStyle("boss");
+            }
+            if (!spellStyleApplied_ && !session_->currentBossPattern().empty())
+            {
+                spellStyleApplied_ = true;
+                playBgmStyle("spell");
             }
         }
-        break;
     }
-    case vstg::data::StoryNodeKind::Jump:
-        if (!node->targetScene.empty()) {
-            beginStoryScene(node->targetScene);
-        } else {
-            ++nodeIndex_;
-            nodeTicks_ = 0;
-        }
-        break;
-    case vstg::data::StoryNodeKind::MusicChange:
-        if (!node->musicId.empty()) {
-            playMusicAsset(node->musicId);
-        }
-        ++nodeIndex_;
-        nodeTicks_ = 0;
-        break;
-    case vstg::data::StoryNodeKind::BackgroundChange:
-        if (!node->backgroundId.empty()) {
-            backgroundOverride_ = node->backgroundId;
-        }
-        ++nodeIndex_;
-        nodeTicks_ = 0;
-        break;
-    case vstg::data::StoryNodeKind::Effect:
-        ++nodeIndex_;
-        nodeTicks_ = 0;
-        break;
-    case vstg::data::StoryNodeKind::Wait: {
-        ++nodeTicks_;
-        if (nodeTicks_ >= std::max(1, node->waitTicks)) {
-            ++nodeIndex_;
-            nodeTicks_ = 0;
-        }
-        break;
-    }
-    case vstg::data::StoryNodeKind::End:
-        finishStory();
-        break;
-    case vstg::data::StoryNodeKind::Ending:
-        endingPlayedId_ = node->endingId;
-        finishStory();
-        break;
-    }
-}
 
-void GameApp::updateStage(vstg::Application& app, const vstg::InputFrame& input) {
-    (void)app;
-    if (session_ == nullptr) {
-        gotoTitle();
-        return;
-    }
-    if (pausePressed(input)) {
-        resumeMode_ = Mode::Stage;
-        mode_ = Mode::Paused;
-        modeTicks_ = 0;
-        return;
-    }
-    session_->tick(input);
-    if (session_->state() == vstg::stg::SessionState::StageClear) {
-        hiScore_ = std::max(hiScore_, session_->score());
-        cleared_ = true;
-        resultTitle_ = "STAGE CLEAR";
-        mode_ = Mode::Result;
-        modeTicks_ = 0;
-        resultTicks_ = 0;
-        playBgmStyle("calm");
-        VSTG_LOG_INFO("game: stage clear (score %d); playing the ending", session_->score());
-        return;
-    }
-    if (session_->state() == vstg::stg::SessionState::GameOver) {
-        cleared_ = false;
-        resultTitle_ = "GAME OVER";
-        VSTG_LOG_INFO("game: game over (score %d)", session_->score());
-        mode_ = Mode::Result;
-        modeTicks_ = 0;
-        resultTicks_ = 0;
-        return;
-    }
-    if (session_->bossActive()) {
-        if (!bossStyleApplied_) {
-            bossStyleApplied_ = true;
-            playBgmStyle("boss");
+    void GameApp::updatePaused(vstg::Application &app, const vstg::InputFrame &input)
+    {
+        (void) app;
+        if (confirmPressed(input) || pausePressed(input))
+        {
+            mode_ = resumeMode_;
+            modeTicks_ = 0;
+            return;
         }
-        if (!spellStyleApplied_ && !session_->currentBossPattern().empty()) {
-            spellStyleApplied_ = true;
-            playBgmStyle("spell");
+        if (actionPressed(input, "bomb"))
+        {
+            restartStage();
+            return;
         }
-    }
-}
-
-void GameApp::updatePaused(vstg::Application& app, const vstg::InputFrame& input) {
-    (void)app;
-    if (confirmPressed(input) || pausePressed(input)) {
-        mode_ = resumeMode_;
-        modeTicks_ = 0;
-        return;
-    }
-    if (actionPressed(input, "bomb")) {
-        restartStage();
-        return;
-    }
-    if (cancelPressed(input)) {
-        session_.reset();
-        gotoTitle();
-    }
-}
-
-void GameApp::updateResult(vstg::Application& app, const vstg::InputFrame& input) {
-    (void)app;
-    ++resultTicks_;
-    const bool advance = confirmPressed(input) || resultTicks_ > 180;
-    if (!advance) {
-        return;
-    }
-    if (cleared_) {
-        // Stage clear -> play the ending scene of the story.
-        beginStory({}, StoryPurpose::Ending);
-    } else {
-        if (!enterScreen("game_over")) {
+        if (cancelPressed(input))
+        {
+            session_.reset();
             gotoTitle();
         }
     }
-}
 
-void GameApp::updateEnding(vstg::Application& app, const vstg::InputFrame& input) {
-    (void)app;
-    if (confirmPressed(input) || cancelPressed(input)) {
-        // The ending screens' "back" button target is the title; follow it when
-        // present so the data stays authoritative.
-        std::string target = "title";
-        if (screen_ != nullptr) {
-            for (const vstg::data::UiElement& element : screen_->elements) {
-                if (element.action == vstg::data::UiAction::Back && !element.actionTarget.empty()) {
-                    target = element.actionTarget;
+    void GameApp::updateResult(vstg::Application &app, const vstg::InputFrame &input)
+    {
+        (void) app;
+        ++resultTicks_;
+        const bool advance = confirmPressed(input) || resultTicks_ > 180;
+        if (!advance) { return; }
+        if (cleared_)
+        {
+            // Stage clear -> play the ending scene of the story.
+            beginStory({}, StoryPurpose::Ending);
+        } else { if (!enterScreen("game_over")) { gotoTitle(); } }
+    }
+
+    void GameApp::updateEnding(vstg::Application &app, const vstg::InputFrame &input)
+    {
+        (void) app;
+        if (confirmPressed(input) || cancelPressed(input))
+        {
+            // The ending screens' "back" button target is the title; follow it when
+            // present so the data stays authoritative.
+            std::string target = "title";
+            if (screen_ != nullptr)
+            {
+                for (const vstg::data::UiElement &element: screen_->elements)
+                {
+                    if (element.action == vstg::data::UiAction::Back && !element.actionTarget.empty())
+                    {
+                        target = element.actionTarget;
+                        break;
+                    }
+                }
+            }
+            if (!enterScreen(target)) { gotoTitle(); }
+        }
+    }
+
+    // ===========================================================================
+    // Render
+    // ===========================================================================
+
+    void GameApp::drawBackground(vstg::Application &app, vstg::Renderer2D &renderer,
+                                 const std::string &backgroundId)
+    {
+        const vstg::data::Background *background =
+                content_ != nullptr && !backgroundId.empty()
+                    ? content_->findBackground(backgroundId)
+                    : nullptr;
+        const float scroll = static_cast<float>(modeTicks_) + 200.0f;
+        if (background != nullptr)
+        {
+            vstg::render::drawStageBackground(background, app.assets(), renderer, scroll,
+                                              vstg::stg::kPlayfield);
+            return;
+        }
+        renderer.drawGradient(vstg::stg::kPlayfield, vstg::Color{0.02f, 0.01f, 0.06f, 1.0f},
+                              vstg::Color{0.10f, 0.04f, 0.18f, 1.0f});
+    }
+
+    void GameApp::drawCenteredText(vstg::Renderer2D &renderer, const std::string &text, float y,
+                                   float scale, vstg::Color color)
+    {
+        if (text.empty()) { return; }
+        const vstg::Vec2f size = renderer.measureText(text, scale);
+        renderer.drawText(text, vstg::Vec2f{(vstg::stg::kPlayfield.w - size.x) * 0.5f, y}, scale, color);
+    }
+
+    // ===========================================================================
+    // Game screen layout (UPGRADE_SPEC §2)
+    // ===========================================================================
+
+    void GameApp::initializeLayout(vstg::Application &app)
+    {
+        layout_ = config_ != nullptr ? config_->layout : vstg::data::GameScreenLayout{};
+        layoutMetrics_ = vstg::data::layoutMetrics(layout_);
+        app.renderer().setLogicalSize(layoutMetrics_.canvasWidth, layoutMetrics_.canvasHeight);
+        if (layoutMetrics_.canvasWidth != app.config().logicalWidth ||
+            layoutMetrics_.canvasHeight != app.config().logicalHeight)
+        {
+            VSTG_LOG_WARN("layout: canvas %dx%d differs from AppConfig logical size %dx%d; using the layout",
+                          layoutMetrics_.canvasWidth, layoutMetrics_.canvasHeight,
+                          app.config().logicalWidth, app.config().logicalHeight);
+        }
+        if (layoutMetrics_.sidebarVisible)
+        {
+            const vstg::Rect &playfield = layoutMetrics_.playfield;
+            const vstg::Rect &sidebar = layoutMetrics_.sidebar;
+            const float playfieldRight = playfield.x + playfield.w;
+            const float playfieldBottom = playfield.y + playfield.h;
+            const bool coversRight =
+                    sidebar.x <= playfield.x && sidebar.x + sidebar.w >= playfieldRight;
+            const bool coversBottom =
+                    sidebar.y <= playfield.y && sidebar.y + sidebar.h >= playfieldBottom;
+            if (!coversRight && !coversBottom && !layoutOverflowWarning_)
+            {
+                layoutOverflowWarning_ = true;
+                VSTG_LOG_WARN("layout: the sidebar does not cover a playfield edge; overflowing content "
+                    "may be visible outside the playfield (custom layouts are not clipped)");
+            }
+        }
+        VSTG_LOG_INFO("layout: preset '%s' canvas %dx%d playfield %.0fx%.0f at (%.0f,%.0f) sidebar=%d",
+                      layout_.preset.c_str(), layoutMetrics_.canvasWidth, layoutMetrics_.canvasHeight,
+                      layoutMetrics_.playfield.w, layoutMetrics_.playfield.h,
+                      layoutMetrics_.playfield.x, layoutMetrics_.playfield.y,
+                      layoutMetrics_.sidebarVisible ? 1 : 0);
+    }
+
+    vstg::Vec2f GameApp::playfieldOffset() const noexcept
+    {
+        return vstg::Vec2f{layoutMetrics_.playfield.x, layoutMetrics_.playfield.y};
+    }
+
+    vstg::Rect GameApp::canvasRect() const noexcept
+    {
+        return vstg::Rect{
+            0.0f, 0.0f, static_cast<float>(layoutMetrics_.canvasWidth),
+            static_cast<float>(layoutMetrics_.canvasHeight)
+        };
+    }
+
+    void GameApp::drawCanvasBackground(vstg::Renderer2D &renderer)
+    {
+        renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
+        renderer.drawRect(canvasRect(), vstg::Color{0.02f, 0.01f, 0.04f, 1.0f});
+    }
+
+    void GameApp::drawFrameBorder(vstg::Renderer2D &renderer)
+    {
+        if (!layout_.showFrameBorder) { return; }
+        renderer.drawRectOutline(layoutMetrics_.playfield, 2.0f, vstg::Color{0.55f, 0.45f, 0.8f, 0.6f});
+        if (layoutMetrics_.sidebarVisible)
+        {
+            renderer.drawRectOutline(layoutMetrics_.sidebar, 1.0f, vstg::Color{0.45f, 0.4f, 0.6f, 0.5f});
+        }
+    }
+
+    void GameApp::drawSidebarHud(vstg::Renderer2D &renderer)
+    {
+        if (!layoutMetrics_.sidebarVisible) { return; }
+        const vstg::Rect area = layoutMetrics_.sidebar;
+        if (area.w < 16.0f || area.h < 16.0f) { return; }
+        const game_hud::Labels &labels = game_hud::labels(locale_);
+        const char *difficultyText =
+                game_hud::difficulty(locale_, config_ != nullptr
+                                                  ? config_->defaultDifficulty
+                                                  : vstg::data::Difficulty::Normal);
+        const std::string title = localized(layout_.sidebarTitle);
+        const std::int64_t hiScore =
+                std::max<std::int64_t>(hiScore_, session_ != nullptr ? session_->hiScore() : 0);
+        const std::int64_t score = session_ != nullptr ? session_->score() : 0;
+        const std::int64_t lives = session_ != nullptr ? session_->lives() : 0;
+        const std::int64_t bombs = session_ != nullptr ? session_->bombs() : 0;
+        const std::int64_t power = session_ != nullptr ? session_->power() : 0;
+        const std::int64_t graze = session_ != nullptr ? session_->graze() : 0;
+        const vstg::Color labelColor{0.68f, 0.70f, 0.80f, 0.9f};
+        const vstg::Color valueColor{1.0f, 0.94f, 0.78f, 1.0f};
+
+        if (area.w >= area.h * 1.5f)
+        {
+            // Wide sidebar: pc98_classic's bottom info bar (and custom wide bars).
+            const float cellWidth = area.w / 8.0f;
+            const auto cell = [&](int index, const std::string &label, const std::string &value)
+            {
+                const float x = area.x + cellWidth * static_cast<float>(index) + 12.0f;
+                renderer.drawText(label, vstg::Vec2f{x, area.y + 18.0f}, 1.1f, labelColor);
+                renderer.drawText(value, vstg::Vec2f{x, area.y + 56.0f}, 2.4f, valueColor);
+            };
+            cell(0, labels.highScore, formatValue(hiScore));
+            cell(1, labels.score, formatValue(score));
+            cell(2, labels.lives, formatValue(lives));
+            cell(3, labels.bombs, formatValue(bombs));
+            cell(4, labels.power, formatValue(power));
+            cell(5, labels.graze, formatValue(graze));
+            cell(6, labels.difficulty, difficultyText);
+            if (!title.empty()) { cell(7, title, std::string()); }
+            return;
+        }
+
+        // Vertical sidebar (touhou_classic / touhou_wide).
+        const float left = area.x + 18.0f;
+        float y = area.y + 20.0f;
+        if (!title.empty())
+        {
+            renderer.drawText(title, vstg::Vec2f{left, y}, 2.0f, valueColor);
+            y += 54.0f;
+        }
+        const auto row = [&](const char *label, const std::string &value)
+        {
+            if (y + 26.0f > area.y + area.h) { return; }
+            renderer.drawText(label, vstg::Vec2f{left, y}, 1.2f, labelColor);
+            const vstg::Vec2f size = renderer.measureText(value, 2.4f);
+            renderer.drawText(value, vstg::Vec2f{area.x + area.w - size.x - 18.0f, y - 4.0f}, 2.4f,
+                              valueColor);
+            y += 46.0f;
+        };
+        row(labels.highScore, formatValue(hiScore));
+        row(labels.score, formatValue(score));
+        row(labels.lives, formatValue(lives));
+        row(labels.bombs, formatValue(bombs));
+        row(labels.power, formatValue(power));
+        row(labels.graze, formatValue(graze));
+        row(labels.difficulty, difficultyText);
+    }
+
+    void GameApp::drawHudOverlay(vstg::Renderer2D &renderer)
+    {
+        if (layout_.hudOverlayScreen.empty()) { return; }
+        const vstg::data::ScreenSpec *overlay = findScreen(layout_.hudOverlayScreen);
+        if (overlay == nullptr) { return; }
+        std::vector<const vstg::data::UiElement *> elements;
+        elements.reserve(overlay->elements.size());
+        for (const vstg::data::UiElement &element: overlay->elements)
+        {
+            if (!element.visible) { continue; }
+            if (!element.visibleFlag.empty() && flags_.count(element.visibleFlag) == 0) { continue; }
+            elements.push_back(&element);
+        }
+        std::stable_sort(elements.begin(), elements.end(),
+                         [](const vstg::data::UiElement *left, const vstg::data::UiElement *right)
+                         {
+                             return left->zOrder < right->zOrder;
+                         });
+        for (const vstg::data::UiElement *element: elements)
+        {
+            // hudOverlayScreen elements are authored in canvas coordinates.
+            const vstg::Rect box = element->rect;
+            if (element->kind == vstg::data::UiElementKind::Bar)
+            {
+                renderer.drawRect(box, vstg::Color{0.12f, 0.1f, 0.2f, 0.85f});
+                const float fill = std::clamp(element->value, 0.0f, 1.0f);
+                renderer.drawRect(vstg::Rect{box.x, box.y, box.w * fill, box.h}, element->barColor);
+                renderer.drawRectOutline(box, 1.0f, vstg::Color{0.8f, 0.75f, 1.0f, 0.5f});
+                continue;
+            }
+            if (element->kind == vstg::data::UiElementKind::Panel ||
+                element->kind == vstg::data::UiElementKind::Spacer)
+            {
+                renderer.drawRect(box, vstg::Color{0.05f, 0.03f, 0.1f, 0.7f});
+                continue;
+            }
+            const std::string text = localized(element->text);
+            if (text.empty()) { continue; }
+            const float scale = element->fontSize > 0.0f ? element->fontSize / 14.0f : 1.0f;
+            const vstg::Vec2f measured = renderer.measureText(text, scale);
+            renderer.drawText(text,
+                              vstg::Vec2f{
+                                  box.x + (box.w - measured.x) * 0.5f,
+                                  box.y + (box.h - measured.y) * 0.5f
+                              },
+                              scale, element->textColor);
+        }
+    }
+
+    void GameApp::drawSidebarAndChrome(vstg::Application &app, vstg::Renderer2D &renderer)
+    {
+        renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
+        if (layoutMetrics_.sidebarVisible)
+        {
+            // Drawn AFTER the game so bullets that overflow the playfield edge are
+            // covered by the sidebar (the renderer has no clip rectangle API).
+            renderer.drawRect(layoutMetrics_.sidebar, layout_.sidebarColor);
+            if (!layout_.sidebarTexture.empty())
+            {
+                const vstg::TextureHandle texture = app.assets().load(layout_.sidebarTexture);
+                if (texture != vstg::gfx::kInvalidTexture) { renderer.drawSprite(texture, layoutMetrics_.sidebar); }
+            }
+            if (layout_.drawSidebarHud) { drawSidebarHud(renderer); }
+            drawHudOverlay(renderer);
+        }
+        drawFrameBorder(renderer);
+    }
+
+    void GameApp::renderScreen(vstg::Application &app, vstg::Renderer2D &renderer,
+                               const vstg::data::ScreenSpec *screen,
+                               const vstg::data::UiElement *selectedElement, bool dim)
+    {
+        if (screen == nullptr)
+        {
+            drawCanvasBackground(renderer);
+            drawSidebarAndChrome(app, renderer);
+            return;
+        }
+        drawCanvasBackground(renderer);
+        renderer.setDrawOffset(playfieldOffset());
+        drawBackground(app, renderer, screen->background);
+        if (dim) { renderer.drawRect(vstg::stg::kPlayfield, vstg::Color{0.0f, 0.0f, 0.0f, 0.45f}); }
+        std::vector<const vstg::data::UiElement *> elements;
+        elements.reserve(screen->elements.size());
+        for (const vstg::data::UiElement &element: screen->elements)
+        {
+            if (element.visibleFlag.empty() || flags_.count(element.visibleFlag) != 0) { elements.push_back(&element); }
+        }
+        std::stable_sort(elements.begin(), elements.end(),
+                         [](const vstg::data::UiElement *left, const vstg::data::UiElement *right)
+                         {
+                             return left->zOrder < right->zOrder;
+                         });
+        for (const vstg::data::UiElement *elementPtr: elements)
+        {
+            const vstg::data::UiElement &element = *elementPtr;
+            if (!element.visible) { continue; }
+            const vstg::Rect box = element.rect;
+            const bool selected = selectedElement != nullptr && &element == selectedElement;
+            if (element.kind == vstg::data::UiElementKind::Bar)
+            {
+                renderer.drawRect(box, vstg::Color{0.12f, 0.1f, 0.2f, 0.85f});
+                const float fill = std::clamp(element.value, 0.0f, 1.0f);
+                renderer.drawRect(vstg::Rect{box.x, box.y, box.w * fill, box.h},
+                                  element.barColor);
+                renderer.drawRectOutline(box, 1.0f, vstg::Color{0.8f, 0.75f, 1.0f, 0.5f});
+                continue;
+            }
+            if (element.kind == vstg::data::UiElementKind::Panel ||
+                element.kind == vstg::data::UiElementKind::Spacer)
+            {
+                renderer.drawRect(box, vstg::Color{0.05f, 0.03f, 0.1f, 0.7f});
+                continue;
+            }
+            if (element.kind == vstg::data::UiElementKind::Button && selected)
+            {
+                renderer.drawRect(box, vstg::Color{0.25f, 0.12f, 0.35f, 0.85f});
+                renderer.drawRectOutline(box, 2.0f, vstg::Color{1.0f, 0.85f, 0.4f, 1.0f});
+            }
+            const std::string text = localized(element.text);
+            const float scale = element.fontSize > 0.0f ? element.fontSize / 14.0f : 1.0f;
+            const vstg::Vec2f measured = renderer.measureText(text, scale);
+            const vstg::Vec2f position{
+                box.x + (box.w - measured.x) * 0.5f,
+                box.y + (box.h - measured.y) * 0.5f
+            };
+            if (!text.empty()) { renderer.drawText(text, position, scale, element.textColor); }
+        }
+        renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
+        drawSidebarAndChrome(app, renderer);
+    }
+
+    void GameApp::onRender(vstg::Application &app, vstg::Renderer2D &renderer, double alpha)
+    {
+        (void) alpha;
+        switch (mode_)
+        {
+            case Mode::Splash:
+                renderScreen(app, renderer, screen_, nullptr, false);
+                break;
+            case Mode::Title:
+                renderScreen(app, renderer, screen_, nullptr, false);
+                break;
+            case Mode::Menu:
+            {
+                const vstg::data::UiElement *selected =
+                        menuIndex_ < menuItems_.size() ? menuItems_[menuIndex_] : nullptr;
+                renderScreen(app, renderer, screen_, selected, false);
+                break;
+            }
+            case Mode::Story:
+                renderStory(app, renderer);
+                break;
+            case Mode::Stage:
+                renderStage(app, renderer);
+                break;
+            case Mode::Paused:
+                renderStage(app, renderer);
+                renderer.setDrawOffset(playfieldOffset());
+                renderer.drawRect(vstg::stg::kPlayfield, vstg::Color{0.0f, 0.0f, 0.0f, 0.55f});
+                drawCenteredText(renderer, localized(vstg::data::LocalizedText("PAUSED")), 260.0f, 5.0f,
+                                 vstg::Color{1.0f, 0.9f, 1.0f, 1.0f});
+                drawCenteredText(renderer, "Z / Enter: resume    X / Backspace: title", 420.0f, 1.5f,
+                                 vstg::Color::White);
+                drawCenteredText(renderer, "Esc: resume", 470.0f, 1.5f, vstg::Color::White);
+                renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
+                break;
+            case Mode::Result:
+                renderResult(app, renderer);
+                break;
+            case Mode::Ending:
+                renderEnding(app, renderer);
+                break;
+        }
+    }
+
+    void GameApp::renderStory(vstg::Application &app, vstg::Renderer2D &renderer)
+    {
+        const vstg::data::StoryNode *node = currentNode();
+        std::string backgroundId = backgroundOverride_;
+        if (node != nullptr && !node->backgroundId.empty()) { backgroundId = node->backgroundId; } else if (
+            backgroundId.empty() && scene_ != nullptr) { backgroundId = scene_->backgroundId; }
+        drawCanvasBackground(renderer);
+        renderer.setDrawOffset(playfieldOffset());
+        drawBackground(app, renderer, backgroundId);
+        if (node == nullptr)
+        {
+            renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
+            drawSidebarAndChrome(app, renderer);
+            return;
+        }
+        std::string speaker;
+        if (!node->speakerId.empty()) { speaker = characterDisplayName(node->speakerId); }
+        const std::string text = localized(node->text);
+        std::string hint;
+        if (node->kind == vstg::data::StoryNodeKind::Line) { hint = "Z / Enter: next"; }
+        drawDialogueBox(renderer, speaker, text, hint);
+        if (node->kind == vstg::data::StoryNodeKind::Choice)
+        {
+            for (std::size_t index = 0; index < node->choices.size(); ++index)
+            {
+                const vstg::data::StoryChoice &choice = node->choices[index];
+                const std::string label =
+                        (index == choiceIndex_ ? "> " : "  ") + localized(choice.text);
+                drawCenteredText(renderer, label, 300.0f + static_cast<float>(index) * 40.0f, 1.6f,
+                                 index == choiceIndex_
+                                     ? vstg::Color{1.0f, 0.85f, 0.4f, 1.0f}
+                                     : vstg::Color::White);
+            }
+        }
+        renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
+        drawSidebarAndChrome(app, renderer);
+    }
+
+    void GameApp::drawDialogueBox(vstg::Renderer2D &renderer, const std::string &speaker,
+                                  const std::string &text, const std::string &hint)
+    {
+        const vstg::Rect box{120.0f, 470.0f, 720.0f, 190.0f};
+        renderer.drawRect(box, vstg::Color{0.03f, 0.02f, 0.08f, 0.88f});
+        renderer.drawRectOutline(box, 2.0f, vstg::Color{0.7f, 0.55f, 1.0f, 0.8f});
+        if (!speaker.empty())
+        {
+            renderer.drawText(speaker, vstg::Vec2f{box.x + 24.0f, box.y + 16.0f}, 1.8f,
+                              vstg::Color{1.0f, 0.85f, 0.55f, 1.0f});
+        }
+        // Naive character-based wrapping: wide enough for CJK and Latin mixed text.
+        std::string line;
+        float y = box.y + 56.0f;
+        const auto flush = [&]()
+        {
+            if (!line.empty())
+            {
+                renderer.drawText(line, vstg::Vec2f{box.x + 24.0f, y}, 1.6f, vstg::Color::White);
+                y += 30.0f;
+                line.clear();
+            }
+        };
+        for (std::size_t index = 0; index < text.size();)
+        {
+            const unsigned char byte = static_cast<unsigned char>(text[index]);
+            std::size_t length = 1;
+            if (byte >= 0xF0) { length = 4; } else if (byte >= 0xE0) { length = 3; } else if (byte >= 0xC0)
+            {
+                length = 2;
+            }
+            length = std::min(length, text.size() - index);
+            line.append(text, index, length);
+            index += length;
+            if (renderer.measureText(line, 1.6f).x > box.w - 48.0f)
+            {
+                line.resize(line.size() > length ? line.size() - length : 0);
+                flush();
+            }
+        }
+        flush();
+        if (!hint.empty())
+        {
+            const vstg::Vec2f size = renderer.measureText(hint, 1.0f);
+            renderer.drawText(hint, vstg::Vec2f{box.x + box.w - size.x - 20.0f, box.bottom() - 26.0f},
+                              1.0f, vstg::Color{0.75f, 0.75f, 0.95f, 0.9f});
+        }
+    }
+
+    void GameApp::renderStage(vstg::Application &app, vstg::Renderer2D &renderer)
+    {
+        drawCanvasBackground(renderer);
+        renderer.setDrawOffset(playfieldOffset());
+        if (session_ != nullptr)
+        {
+            // The default HUD lives in the sidebar (see drawSidebarHud); the stage
+            // itself renders only the playfield content + dialogue.
+            vstg::render::drawSession(*session_, app.content(), app.assets(), renderer, false, true);
+        }
+        renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
+        drawSidebarAndChrome(app, renderer);
+    }
+
+    void GameApp::renderResult(vstg::Application &app, vstg::Renderer2D &renderer)
+    {
+        renderStage(app, renderer);
+        renderer.setDrawOffset(playfieldOffset());
+        renderer.drawRect(vstg::stg::kPlayfield, vstg::Color{0.0f, 0.0f, 0.0f, 0.55f});
+        drawCenteredText(renderer, resultTitle_, 240.0f, 5.0f,
+                         cleared_
+                             ? vstg::Color{0.6f, 1.0f, 0.8f, 1.0f}
+                             : vstg::Color{1.0f, 0.45f, 0.55f, 1.0f});
+        if (session_ != nullptr)
+        {
+            drawCenteredText(renderer, "SCORE " + std::to_string(session_->score()), 340.0f, 2.0f,
+                             vstg::Color::White);
+            drawCenteredText(renderer,
+                             "GRAZE " + std::to_string(session_->graze()) + "   POWER " +
+                             std::to_string(session_->power()),
+                             380.0f, 1.4f, vstg::Color{0.85f, 0.85f, 1.0f, 0.9f});
+        }
+        drawCenteredText(renderer, "Press Z / Enter to continue", 470.0f, 1.2f,
+                         vstg::Color{0.8f, 0.8f, 0.95f, 0.9f});
+        renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
+    }
+
+    void GameApp::renderEnding(vstg::Application &app, vstg::Renderer2D &renderer)
+    {
+        renderScreen(app, renderer, screen_, nullptr, false);
+        const vstg::data::EndingSpec *ending = findEnding(endingPlayedId_);
+        if (ending != nullptr)
+        {
+            renderer.setDrawOffset(playfieldOffset());
+            drawCenteredText(renderer, localized(ending->title), 260.0f, 4.0f,
+                             vstg::Color{1.0f, 0.9f, 0.6f, 1.0f});
+            drawCenteredText(renderer, localized(ending->description), 340.0f, 1.6f,
+                             vstg::Color::White);
+            drawCenteredText(renderer, "Score " + std::to_string(hiScore_), 420.0f, 1.4f,
+                             vstg::Color{0.85f, 0.85f, 1.0f, 0.9f});
+            renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
+        }
+    }
+
+    // ===========================================================================
+    // Audio
+    // ===========================================================================
+
+    void GameApp::initializeAudio(vstg::Application &app)
+    {
+        (void) app;
+#if defined(VSTG_ENGINE_WITH_AUDIO)
+        audio_ = std::make_unique<vstg::audio::AudioEngine>();
+        vstg::audio::AudioConfig audioConfig;
+        if (config_ != nullptr) { audioConfig.masterVolume = config_->masterVolume; }
+        std::string error;
+        if (!audio_->initialize(audioConfig, &error))
+        {
+            VSTG_LOG_WARN("audio: unavailable (%s); the game will run silently", error.c_str());
+            audio_.reset();
+            return;
+        }
+        audioReady_ = true;
+        if (config_ != nullptr)
+        {
+            audio_->setMasterVolume(config_->masterVolume);
+            audio_->setMusicVolume(config_->musicVolume);
+            audio_->setSfxVolume(config_->sfxVolume);
+            audio_->setVoiceVolume(config_->voiceVolume);
+        }
+        if (content_ != nullptr)
+        {
+            for (const std::string &id: content_->audioIds())
+            {
+                const vstg::data::AudioAsset *asset = content_->findAudio(id);
+                if (asset == nullptr || asset->path.empty()) { continue; }
+                const std::filesystem::path file = content_->root() / asset->path;
+                std::error_code fileError;
+                if (!std::filesystem::is_regular_file(file, fileError)) { continue; }
+                std::string loadError;
+                if (asset->category ==
+                    vstg::data::AudioCategory::Music) { audio_->loadMusic(id, file, &loadError); } else
+                {
+                    audio_->loadSfx(id, file, &loadError);
+                }
+                if (!loadError.empty()) { VSTG_LOG_WARN("audio: cannot load '%s': %s", id.c_str(), loadError.c_str()); }
+            }
+        }
+#endif
+    }
+
+    void GameApp::updateAudio(double deltaSeconds)
+    {
+        (void) deltaSeconds;
+#if defined(VSTG_ENGINE_WITH_AUDIO)
+        if (audio_) { audio_->update(deltaSeconds); }
+#endif
+    }
+
+    void GameApp::playMusicAsset(const std::string &audioId)
+    {
+        (void) audioId;
+#if defined(VSTG_ENGINE_WITH_AUDIO)
+        if (!audioReady_ || audio_ == nullptr || content_ == nullptr || audioId.empty()) { return; }
+        if (currentMusicAsset_ == audioId) { return; }
+        const vstg::data::AudioAsset *asset = content_->findAudio(audioId);
+        if (asset == nullptr || asset->category != vstg::data::AudioCategory::Music ||
+            asset->path.empty()) { return; }
+        if (audio_->playMusic(audioId, 0.2f, asset->loop)) { currentMusicAsset_ = audioId; }
+#endif
+    }
+
+    void GameApp::playBgmStyle(const std::string &style)
+    {
+        (void) style;
+#if defined(VSTG_ENGINE_WITH_AUDIO)
+        if (!audioReady_ || audio_ == nullptr || content_ == nullptr || style.empty()) { return; }
+        const vstg::data::BgmStyleRule *bestRule = nullptr;
+        if (config_ != nullptr)
+        {
+            for (const vstg::data::BgmStyleRule &rule: config_->bgmStyles)
+            {
+                if (rule.style != style) { continue; }
+                if (!rule.requireFlag.empty() && flags_.count(rule.requireFlag) == 0) { continue; }
+                if (bestRule == nullptr || rule.priority > bestRule->priority) { bestRule = &rule; }
+            }
+        }
+        std::string trackId = bestRule != nullptr ? bestRule->trackId : std::string();
+        if (trackId.empty())
+        {
+            // Fall back to the first music asset tagged with the requested style.
+            for (const std::string &id: content_->audioIds())
+            {
+                const vstg::data::AudioAsset *asset = content_->findAudio(id);
+                if (asset != nullptr &&
+                    asset->category == vstg::data::AudioCategory::Music &&
+                    containsString(asset->styleTags, style))
+                {
+                    trackId = id;
                     break;
                 }
             }
         }
-        if (!enterScreen(target)) {
-            gotoTitle();
-        }
-    }
-}
-
-// ===========================================================================
-// Render
-// ===========================================================================
-
-void GameApp::drawBackground(vstg::Application& app, vstg::Renderer2D& renderer,
-                             const std::string& backgroundId) {
-    const vstg::data::Background* background =
-        content_ != nullptr && !backgroundId.empty() ? content_->findBackground(backgroundId)
-                                                     : nullptr;
-    const float scroll = static_cast<float>(modeTicks_) + 200.0f;
-    if (background != nullptr) {
-        vstg::render::drawStageBackground(background, app.assets(), renderer, scroll,
-                                          vstg::stg::kPlayfield);
-        return;
-    }
-    renderer.drawGradient(vstg::stg::kPlayfield, vstg::Color{0.02f, 0.01f, 0.06f, 1.0f},
-                          vstg::Color{0.10f, 0.04f, 0.18f, 1.0f});
-}
-
-void GameApp::drawCenteredText(vstg::Renderer2D& renderer, const std::string& text, float y,
-                               float scale, vstg::Color color) {
-    if (text.empty()) {
-        return;
-    }
-    const vstg::Vec2f size = renderer.measureText(text, scale);
-    renderer.drawText(text, vstg::Vec2f{(vstg::stg::kPlayfield.w - size.x) * 0.5f, y}, scale, color);
-}
-
-// ===========================================================================
-// Game screen layout (UPGRADE_SPEC §2)
-// ===========================================================================
-
-void GameApp::initializeLayout(vstg::Application& app) {
-    layout_ = config_ != nullptr ? config_->layout : vstg::data::GameScreenLayout{};
-    layoutMetrics_ = vstg::data::layoutMetrics(layout_);
-    app.renderer().setLogicalSize(layoutMetrics_.canvasWidth, layoutMetrics_.canvasHeight);
-    if (layoutMetrics_.canvasWidth != app.config().logicalWidth ||
-        layoutMetrics_.canvasHeight != app.config().logicalHeight) {
-        VSTG_LOG_WARN("layout: canvas %dx%d differs from AppConfig logical size %dx%d; using the layout",
-                      layoutMetrics_.canvasWidth, layoutMetrics_.canvasHeight,
-                      app.config().logicalWidth, app.config().logicalHeight);
-    }
-    if (layoutMetrics_.sidebarVisible) {
-        const vstg::Rect& playfield = layoutMetrics_.playfield;
-        const vstg::Rect& sidebar = layoutMetrics_.sidebar;
-        const float playfieldRight = playfield.x + playfield.w;
-        const float playfieldBottom = playfield.y + playfield.h;
-        const bool coversRight =
-            sidebar.x <= playfield.x && sidebar.x + sidebar.w >= playfieldRight;
-        const bool coversBottom =
-            sidebar.y <= playfield.y && sidebar.y + sidebar.h >= playfieldBottom;
-        if (!coversRight && !coversBottom && !layoutOverflowWarning_) {
-            layoutOverflowWarning_ = true;
-            VSTG_LOG_WARN("layout: the sidebar does not cover a playfield edge; overflowing content "
-                          "may be visible outside the playfield (custom layouts are not clipped)");
-        }
-    }
-    VSTG_LOG_INFO("layout: preset '%s' canvas %dx%d playfield %.0fx%.0f at (%.0f,%.0f) sidebar=%d",
-                  layout_.preset.c_str(), layoutMetrics_.canvasWidth, layoutMetrics_.canvasHeight,
-                  layoutMetrics_.playfield.w, layoutMetrics_.playfield.h,
-                  layoutMetrics_.playfield.x, layoutMetrics_.playfield.y,
-                  layoutMetrics_.sidebarVisible ? 1 : 0);
-}
-
-vstg::Vec2f GameApp::playfieldOffset() const noexcept {
-    return vstg::Vec2f{layoutMetrics_.playfield.x, layoutMetrics_.playfield.y};
-}
-
-vstg::Rect GameApp::canvasRect() const noexcept {
-    return vstg::Rect{0.0f, 0.0f, static_cast<float>(layoutMetrics_.canvasWidth),
-                      static_cast<float>(layoutMetrics_.canvasHeight)};
-}
-
-void GameApp::drawCanvasBackground(vstg::Renderer2D& renderer) {
-    renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
-    renderer.drawRect(canvasRect(), vstg::Color{0.02f, 0.01f, 0.04f, 1.0f});
-}
-
-void GameApp::drawFrameBorder(vstg::Renderer2D& renderer) {
-    if (!layout_.showFrameBorder) {
-        return;
-    }
-    renderer.drawRectOutline(layoutMetrics_.playfield, 2.0f, vstg::Color{0.55f, 0.45f, 0.8f, 0.6f});
-    if (layoutMetrics_.sidebarVisible) {
-        renderer.drawRectOutline(layoutMetrics_.sidebar, 1.0f, vstg::Color{0.45f, 0.4f, 0.6f, 0.5f});
-    }
-}
-
-void GameApp::drawSidebarHud(vstg::Renderer2D& renderer) {
-    if (!layoutMetrics_.sidebarVisible) {
-        return;
-    }
-    const vstg::Rect area = layoutMetrics_.sidebar;
-    if (area.w < 16.0f || area.h < 16.0f) {
-        return;
-    }
-    const game_hud::Labels& labels = game_hud::labels(locale_);
-    const char* difficultyText =
-        game_hud::difficulty(locale_, config_ != nullptr ? config_->defaultDifficulty
-                                                         : vstg::data::Difficulty::Normal);
-    const std::string title = localized(layout_.sidebarTitle);
-    const std::int64_t hiScore =
-        std::max<std::int64_t>(hiScore_, session_ != nullptr ? session_->hiScore() : 0);
-    const std::int64_t score = session_ != nullptr ? session_->score() : 0;
-    const std::int64_t lives = session_ != nullptr ? session_->lives() : 0;
-    const std::int64_t bombs = session_ != nullptr ? session_->bombs() : 0;
-    const std::int64_t power = session_ != nullptr ? session_->power() : 0;
-    const std::int64_t graze = session_ != nullptr ? session_->graze() : 0;
-    const vstg::Color labelColor{0.68f, 0.70f, 0.80f, 0.9f};
-    const vstg::Color valueColor{1.0f, 0.94f, 0.78f, 1.0f};
-
-    if (area.w >= area.h * 1.5f) {
-        // Wide sidebar: pc98_classic's bottom info bar (and custom wide bars).
-        const float cellWidth = area.w / 8.0f;
-        const auto cell = [&](int index, const std::string& label, const std::string& value) {
-            const float x = area.x + cellWidth * static_cast<float>(index) + 12.0f;
-            renderer.drawText(label, vstg::Vec2f{x, area.y + 18.0f}, 1.1f, labelColor);
-            renderer.drawText(value, vstg::Vec2f{x, area.y + 56.0f}, 2.4f, valueColor);
-        };
-        cell(0, labels.highScore, formatValue(hiScore));
-        cell(1, labels.score, formatValue(score));
-        cell(2, labels.lives, formatValue(lives));
-        cell(3, labels.bombs, formatValue(bombs));
-        cell(4, labels.power, formatValue(power));
-        cell(5, labels.graze, formatValue(graze));
-        cell(6, labels.difficulty, difficultyText);
-        if (!title.empty()) {
-            cell(7, title, std::string());
-        }
-        return;
-    }
-
-    // Vertical sidebar (touhou_classic / touhou_wide).
-    const float left = area.x + 18.0f;
-    float y = area.y + 20.0f;
-    if (!title.empty()) {
-        renderer.drawText(title, vstg::Vec2f{left, y}, 2.0f, valueColor);
-        y += 54.0f;
-    }
-    const auto row = [&](const char* label, const std::string& value) {
-        if (y + 26.0f > area.y + area.h) {
-            return;
-        }
-        renderer.drawText(label, vstg::Vec2f{left, y}, 1.2f, labelColor);
-        const vstg::Vec2f size = renderer.measureText(value, 2.4f);
-        renderer.drawText(value, vstg::Vec2f{area.x + area.w - size.x - 18.0f, y - 4.0f}, 2.4f,
-                          valueColor);
-        y += 46.0f;
-    };
-    row(labels.highScore, formatValue(hiScore));
-    row(labels.score, formatValue(score));
-    row(labels.lives, formatValue(lives));
-    row(labels.bombs, formatValue(bombs));
-    row(labels.power, formatValue(power));
-    row(labels.graze, formatValue(graze));
-    row(labels.difficulty, difficultyText);
-}
-
-void GameApp::drawHudOverlay(vstg::Renderer2D& renderer) {
-    if (layout_.hudOverlayScreen.empty()) {
-        return;
-    }
-    const vstg::data::ScreenSpec* overlay = findScreen(layout_.hudOverlayScreen);
-    if (overlay == nullptr) {
-        return;
-    }
-    std::vector<const vstg::data::UiElement*> elements;
-    elements.reserve(overlay->elements.size());
-    for (const vstg::data::UiElement& element : overlay->elements) {
-        if (!element.visible) {
-            continue;
-        }
-        if (!element.visibleFlag.empty() && flags_.count(element.visibleFlag) == 0) {
-            continue;
-        }
-        elements.push_back(&element);
-    }
-    std::stable_sort(elements.begin(), elements.end(),
-                     [](const vstg::data::UiElement* left, const vstg::data::UiElement* right) {
-                         return left->zOrder < right->zOrder;
-                     });
-    for (const vstg::data::UiElement* element : elements) {
-        // hudOverlayScreen elements are authored in canvas coordinates.
-        const vstg::Rect box = element->rect;
-        if (element->kind == vstg::data::UiElementKind::Bar) {
-            renderer.drawRect(box, vstg::Color{0.12f, 0.1f, 0.2f, 0.85f});
-            const float fill = std::clamp(element->value, 0.0f, 1.0f);
-            renderer.drawRect(vstg::Rect{box.x, box.y, box.w * fill, box.h}, element->barColor);
-            renderer.drawRectOutline(box, 1.0f, vstg::Color{0.8f, 0.75f, 1.0f, 0.5f});
-            continue;
-        }
-        if (element->kind == vstg::data::UiElementKind::Panel ||
-            element->kind == vstg::data::UiElementKind::Spacer) {
-            renderer.drawRect(box, vstg::Color{0.05f, 0.03f, 0.1f, 0.7f});
-            continue;
-        }
-        const std::string text = localized(element->text);
-        if (text.empty()) {
-            continue;
-        }
-        const float scale = element->fontSize > 0.0f ? element->fontSize / 14.0f : 1.0f;
-        const vstg::Vec2f measured = renderer.measureText(text, scale);
-        renderer.drawText(text,
-                          vstg::Vec2f{box.x + (box.w - measured.x) * 0.5f,
-                                      box.y + (box.h - measured.y) * 0.5f},
-                          scale, element->textColor);
-    }
-}
-
-void GameApp::drawSidebarAndChrome(vstg::Application& app, vstg::Renderer2D& renderer) {
-    renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
-    if (layoutMetrics_.sidebarVisible) {
-        // Drawn AFTER the game so bullets that overflow the playfield edge are
-        // covered by the sidebar (the renderer has no clip rectangle API).
-        renderer.drawRect(layoutMetrics_.sidebar, layout_.sidebarColor);
-        if (!layout_.sidebarTexture.empty()) {
-            const vstg::TextureHandle texture = app.assets().load(layout_.sidebarTexture);
-            if (texture != vstg::gfx::kInvalidTexture) {
-                renderer.drawSprite(texture, layoutMetrics_.sidebar);
-            }
-        }
-        if (layout_.drawSidebarHud) {
-            drawSidebarHud(renderer);
-        }
-        drawHudOverlay(renderer);
-    }
-    drawFrameBorder(renderer);
-}
-
-void GameApp::renderScreen(vstg::Application& app, vstg::Renderer2D& renderer,
-                           const vstg::data::ScreenSpec* screen,
-                           const vstg::data::UiElement* selectedElement, bool dim) {
-    if (screen == nullptr) {
-        drawCanvasBackground(renderer);
-        drawSidebarAndChrome(app, renderer);
-        return;
-    }
-    drawCanvasBackground(renderer);
-    renderer.setDrawOffset(playfieldOffset());
-    drawBackground(app, renderer, screen->background);
-    if (dim) {
-        renderer.drawRect(vstg::stg::kPlayfield, vstg::Color{0.0f, 0.0f, 0.0f, 0.45f});
-    }
-    std::vector<const vstg::data::UiElement*> elements;
-    elements.reserve(screen->elements.size());
-    for (const vstg::data::UiElement& element : screen->elements) {
-        if (element.visibleFlag.empty() || flags_.count(element.visibleFlag) != 0) {
-            elements.push_back(&element);
-        }
-    }
-    std::stable_sort(elements.begin(), elements.end(),
-                     [](const vstg::data::UiElement* left, const vstg::data::UiElement* right) {
-                         return left->zOrder < right->zOrder;
-                     });
-    for (const vstg::data::UiElement* elementPtr : elements) {
-        const vstg::data::UiElement& element = *elementPtr;
-        if (!element.visible) {
-            continue;
-        }
-        const vstg::Rect box = element.rect;
-        const bool selected = selectedElement != nullptr && &element == selectedElement;
-        if (element.kind == vstg::data::UiElementKind::Bar) {
-            renderer.drawRect(box, vstg::Color{0.12f, 0.1f, 0.2f, 0.85f});
-            const float fill = std::clamp(element.value, 0.0f, 1.0f);
-            renderer.drawRect(vstg::Rect{box.x, box.y, box.w * fill, box.h},
-                              element.barColor);
-            renderer.drawRectOutline(box, 1.0f, vstg::Color{0.8f, 0.75f, 1.0f, 0.5f});
-            continue;
-        }
-        if (element.kind == vstg::data::UiElementKind::Panel ||
-            element.kind == vstg::data::UiElementKind::Spacer) {
-            renderer.drawRect(box, vstg::Color{0.05f, 0.03f, 0.1f, 0.7f});
-            continue;
-        }
-        if (element.kind == vstg::data::UiElementKind::Button && selected) {
-            renderer.drawRect(box, vstg::Color{0.25f, 0.12f, 0.35f, 0.85f});
-            renderer.drawRectOutline(box, 2.0f, vstg::Color{1.0f, 0.85f, 0.4f, 1.0f});
-        }
-        const std::string text = localized(element.text);
-        const float scale = element.fontSize > 0.0f ? element.fontSize / 14.0f : 1.0f;
-        const vstg::Vec2f measured = renderer.measureText(text, scale);
-        const vstg::Vec2f position{box.x + (box.w - measured.x) * 0.5f,
-                                   box.y + (box.h - measured.y) * 0.5f};
-        if (!text.empty()) {
-            renderer.drawText(text, position, scale, element.textColor);
-        }
-    }
-    renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
-    drawSidebarAndChrome(app, renderer);
-}
-
-void GameApp::onRender(vstg::Application& app, vstg::Renderer2D& renderer, double alpha) {
-    (void)alpha;
-    switch (mode_) {
-    case Mode::Splash:
-        renderScreen(app, renderer, screen_, nullptr, false);
-        break;
-    case Mode::Title:
-        renderScreen(app, renderer, screen_, nullptr, false);
-        break;
-    case Mode::Menu: {
-        const vstg::data::UiElement* selected =
-            menuIndex_ < menuItems_.size() ? menuItems_[menuIndex_] : nullptr;
-        renderScreen(app, renderer, screen_, selected, false);
-        break;
-    }
-    case Mode::Story:
-        renderStory(app, renderer);
-        break;
-    case Mode::Stage:
-        renderStage(app, renderer);
-        break;
-    case Mode::Paused:
-        renderStage(app, renderer);
-        renderer.setDrawOffset(playfieldOffset());
-        renderer.drawRect(vstg::stg::kPlayfield, vstg::Color{0.0f, 0.0f, 0.0f, 0.55f});
-        drawCenteredText(renderer, localized(vstg::data::LocalizedText("PAUSED")), 260.0f, 5.0f,
-                         vstg::Color{1.0f, 0.9f, 1.0f, 1.0f});
-        drawCenteredText(renderer, "Z / Enter: resume    X / Backspace: title", 420.0f, 1.5f,
-                         vstg::Color::White);
-        drawCenteredText(renderer, "Esc: resume", 470.0f, 1.5f, vstg::Color::White);
-        renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
-        break;
-    case Mode::Result:
-        renderResult(app, renderer);
-        break;
-    case Mode::Ending:
-        renderEnding(app, renderer);
-        break;
-    }
-}
-
-void GameApp::renderStory(vstg::Application& app, vstg::Renderer2D& renderer) {
-    const vstg::data::StoryNode* node = currentNode();
-    std::string backgroundId = backgroundOverride_;
-    if (node != nullptr && !node->backgroundId.empty()) {
-        backgroundId = node->backgroundId;
-    } else if (backgroundId.empty() && scene_ != nullptr) {
-        backgroundId = scene_->backgroundId;
-    }
-    drawCanvasBackground(renderer);
-    renderer.setDrawOffset(playfieldOffset());
-    drawBackground(app, renderer, backgroundId);
-    if (node == nullptr) {
-        renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
-        drawSidebarAndChrome(app, renderer);
-        return;
-    }
-    std::string speaker;
-    if (!node->speakerId.empty()) {
-        speaker = characterDisplayName(node->speakerId);
-    }
-    const std::string text = localized(node->text);
-    std::string hint;
-    if (node->kind == vstg::data::StoryNodeKind::Line) {
-        hint = "Z / Enter: next";
-    }
-    drawDialogueBox(renderer, speaker, text, hint);
-    if (node->kind == vstg::data::StoryNodeKind::Choice) {
-        for (std::size_t index = 0; index < node->choices.size(); ++index) {
-            const vstg::data::StoryChoice& choice = node->choices[index];
-            const std::string label =
-                (index == choiceIndex_ ? "> " : "  ") + localized(choice.text);
-            drawCenteredText(renderer, label, 300.0f + static_cast<float>(index) * 40.0f, 1.6f,
-                             index == choiceIndex_ ? vstg::Color{1.0f, 0.85f, 0.4f, 1.0f}
-                                                   : vstg::Color::White);
-        }
-    }
-    renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
-    drawSidebarAndChrome(app, renderer);
-}
-
-void GameApp::drawDialogueBox(vstg::Renderer2D& renderer, const std::string& speaker,
-                              const std::string& text, const std::string& hint) {
-    const vstg::Rect box{120.0f, 470.0f, 720.0f, 190.0f};
-    renderer.drawRect(box, vstg::Color{0.03f, 0.02f, 0.08f, 0.88f});
-    renderer.drawRectOutline(box, 2.0f, vstg::Color{0.7f, 0.55f, 1.0f, 0.8f});
-    if (!speaker.empty()) {
-        renderer.drawText(speaker, vstg::Vec2f{box.x + 24.0f, box.y + 16.0f}, 1.8f,
-                          vstg::Color{1.0f, 0.85f, 0.55f, 1.0f});
-    }
-    // Naive character-based wrapping: wide enough for CJK and Latin mixed text.
-    std::string line;
-    float y = box.y + 56.0f;
-    const auto flush = [&]() {
-        if (!line.empty()) {
-            renderer.drawText(line, vstg::Vec2f{box.x + 24.0f, y}, 1.6f, vstg::Color::White);
-            y += 30.0f;
-            line.clear();
-        }
-    };
-    for (std::size_t index = 0; index < text.size();) {
-        const unsigned char byte = static_cast<unsigned char>(text[index]);
-        std::size_t length = 1;
-        if (byte >= 0xF0) {
-            length = 4;
-        } else if (byte >= 0xE0) {
-            length = 3;
-        } else if (byte >= 0xC0) {
-            length = 2;
-        }
-        length = std::min(length, text.size() - index);
-        line.append(text, index, length);
-        index += length;
-        if (renderer.measureText(line, 1.6f).x > box.w - 48.0f) {
-            line.resize(line.size() > length ? line.size() - length : 0);
-            flush();
-        }
-    }
-    flush();
-    if (!hint.empty()) {
-        const vstg::Vec2f size = renderer.measureText(hint, 1.0f);
-        renderer.drawText(hint, vstg::Vec2f{box.x + box.w - size.x - 20.0f, box.bottom() - 26.0f},
-                          1.0f, vstg::Color{0.75f, 0.75f, 0.95f, 0.9f});
-    }
-}
-
-void GameApp::renderStage(vstg::Application& app, vstg::Renderer2D& renderer) {
-    drawCanvasBackground(renderer);
-    renderer.setDrawOffset(playfieldOffset());
-    if (session_ != nullptr) {
-        // The default HUD lives in the sidebar (see drawSidebarHud); the stage
-        // itself renders only the playfield content + dialogue.
-        vstg::render::drawSession(*session_, app.content(), app.assets(), renderer, false, true);
-    }
-    renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
-    drawSidebarAndChrome(app, renderer);
-}
-
-void GameApp::renderResult(vstg::Application& app, vstg::Renderer2D& renderer) {
-    renderStage(app, renderer);
-    renderer.setDrawOffset(playfieldOffset());
-    renderer.drawRect(vstg::stg::kPlayfield, vstg::Color{0.0f, 0.0f, 0.0f, 0.55f});
-    drawCenteredText(renderer, resultTitle_, 240.0f, 5.0f,
-                     cleared_ ? vstg::Color{0.6f, 1.0f, 0.8f, 1.0f}
-                              : vstg::Color{1.0f, 0.45f, 0.55f, 1.0f});
-    if (session_ != nullptr) {
-        drawCenteredText(renderer, "SCORE " + std::to_string(session_->score()), 340.0f, 2.0f,
-                         vstg::Color::White);
-        drawCenteredText(renderer,
-                         "GRAZE " + std::to_string(session_->graze()) + "   POWER " +
-                             std::to_string(session_->power()),
-                         380.0f, 1.4f, vstg::Color{0.85f, 0.85f, 1.0f, 0.9f});
-    }
-    drawCenteredText(renderer, "Press Z / Enter to continue", 470.0f, 1.2f,
-                     vstg::Color{0.8f, 0.8f, 0.95f, 0.9f});
-    renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
-}
-
-void GameApp::renderEnding(vstg::Application& app, vstg::Renderer2D& renderer) {
-    renderScreen(app, renderer, screen_, nullptr, false);
-    const vstg::data::EndingSpec* ending = findEnding(endingPlayedId_);
-    if (ending != nullptr) {
-        renderer.setDrawOffset(playfieldOffset());
-        drawCenteredText(renderer, localized(ending->title), 260.0f, 4.0f,
-                         vstg::Color{1.0f, 0.9f, 0.6f, 1.0f});
-        drawCenteredText(renderer, localized(ending->description), 340.0f, 1.6f,
-                         vstg::Color::White);
-        drawCenteredText(renderer, "Score " + std::to_string(hiScore_), 420.0f, 1.4f,
-                         vstg::Color{0.85f, 0.85f, 1.0f, 0.9f});
-        renderer.setDrawOffset(vstg::Vec2f{0.0f, 0.0f});
-    }
-}
-
-// ===========================================================================
-// Audio
-// ===========================================================================
-
-void GameApp::initializeAudio(vstg::Application& app) {
-    (void)app;
-#if defined(VSTG_ENGINE_WITH_AUDIO)
-    audio_ = std::make_unique<vstg::audio::AudioEngine>();
-    vstg::audio::AudioConfig audioConfig;
-    if (config_ != nullptr) {
-        audioConfig.masterVolume = config_->masterVolume;
-    }
-    std::string error;
-    if (!audio_->initialize(audioConfig, &error)) {
-        VSTG_LOG_WARN("audio: unavailable (%s); the game will run silently", error.c_str());
-        audio_.reset();
-        return;
-    }
-    audioReady_ = true;
-    if (config_ != nullptr) {
-        audio_->setMasterVolume(config_->masterVolume);
-        audio_->setMusicVolume(config_->musicVolume);
-        audio_->setSfxVolume(config_->sfxVolume);
-        audio_->setVoiceVolume(config_->voiceVolume);
-    }
-    if (content_ != nullptr) {
-        for (const std::string& id : content_->audioIds()) {
-            const vstg::data::AudioAsset* asset = content_->findAudio(id);
-            if (asset == nullptr || asset->path.empty()) {
-                continue;
-            }
-            const std::filesystem::path file = content_->root() / asset->path;
-            std::error_code fileError;
-            if (!std::filesystem::is_regular_file(file, fileError)) {
-                continue;
-            }
-            std::string loadError;
-            if (asset->category == vstg::data::AudioCategory::Music) {
-                audio_->loadMusic(id, file, &loadError);
-            } else {
-                audio_->loadSfx(id, file, &loadError);
-            }
-            if (!loadError.empty()) {
-                VSTG_LOG_WARN("audio: cannot load '%s': %s", id.c_str(), loadError.c_str());
-            }
-        }
-    }
+        if (trackId.empty()) { return; }
+        const vstg::data::AudioAsset *asset = content_->findAudio(trackId);
+        if (asset == nullptr || asset->path.empty() || currentMusicAsset_ == trackId) { return; }
+        const float fadeSeconds =
+                static_cast<float>(bestRule != nullptr ? bestRule->fadeTicks : 60) / 60.0f;
+        if (audio_->playMusic(trackId, fadeSeconds, asset->loop)) { currentMusicAsset_ = trackId; }
 #endif
-}
+    }
 
-void GameApp::updateAudio(double deltaSeconds) {
-    (void)deltaSeconds;
+    void GameApp::playSfxAsset(const std::string &audioId)
+    {
+        (void) audioId;
 #if defined(VSTG_ENGINE_WITH_AUDIO)
-    if (audio_) {
-        audio_->update(deltaSeconds);
-    }
+        if (!audioReady_ || audio_ == nullptr || content_ == nullptr || audioId.empty()) { return; }
+        const vstg::data::AudioAsset *asset = content_->findAudio(audioId);
+        if (asset == nullptr || asset->path.empty()) { return; }
+        audio_->playSfx(audioId, asset->volume);
 #endif
-}
-
-void GameApp::playMusicAsset(const std::string& audioId) {
-    (void)audioId;
-#if defined(VSTG_ENGINE_WITH_AUDIO)
-    if (!audioReady_ || audio_ == nullptr || content_ == nullptr || audioId.empty()) {
-        return;
     }
-    if (currentMusicAsset_ == audioId) {
-        return;
-    }
-    const vstg::data::AudioAsset* asset = content_->findAudio(audioId);
-    if (asset == nullptr || asset->category != vstg::data::AudioCategory::Music ||
-        asset->path.empty()) {
-        return;
-    }
-    if (audio_->playMusic(audioId, 0.2f, asset->loop)) {
-        currentMusicAsset_ = audioId;
-    }
-#endif
-}
-
-void GameApp::playBgmStyle(const std::string& style) {
-    (void)style;
-#if defined(VSTG_ENGINE_WITH_AUDIO)
-    if (!audioReady_ || audio_ == nullptr || content_ == nullptr || style.empty()) {
-        return;
-    }
-    const vstg::data::BgmStyleRule* bestRule = nullptr;
-    if (config_ != nullptr) {
-        for (const vstg::data::BgmStyleRule& rule : config_->bgmStyles) {
-            if (rule.style != style) {
-                continue;
-            }
-            if (!rule.requireFlag.empty() && flags_.count(rule.requireFlag) == 0) {
-                continue;
-            }
-            if (bestRule == nullptr || rule.priority > bestRule->priority) {
-                bestRule = &rule;
-            }
-        }
-    }
-    std::string trackId = bestRule != nullptr ? bestRule->trackId : std::string();
-    if (trackId.empty()) {
-        // Fall back to the first music asset tagged with the requested style.
-        for (const std::string& id : content_->audioIds()) {
-            const vstg::data::AudioAsset* asset = content_->findAudio(id);
-            if (asset != nullptr &&
-                asset->category == vstg::data::AudioCategory::Music &&
-                containsString(asset->styleTags, style)) {
-                trackId = id;
-                break;
-            }
-        }
-    }
-    if (trackId.empty()) {
-        return;
-    }
-    const vstg::data::AudioAsset* asset = content_->findAudio(trackId);
-    if (asset == nullptr || asset->path.empty() || currentMusicAsset_ == trackId) {
-        return;
-    }
-    const float fadeSeconds =
-        static_cast<float>(bestRule != nullptr ? bestRule->fadeTicks : 60) / 60.0f;
-    if (audio_->playMusic(trackId, fadeSeconds, asset->loop)) {
-        currentMusicAsset_ = trackId;
-    }
-#endif
-}
-
-void GameApp::playSfxAsset(const std::string& audioId) {
-    (void)audioId;
-#if defined(VSTG_ENGINE_WITH_AUDIO)
-    if (!audioReady_ || audio_ == nullptr || content_ == nullptr || audioId.empty()) {
-        return;
-    }
-    const vstg::data::AudioAsset* asset = content_->findAudio(audioId);
-    if (asset == nullptr || asset->path.empty()) {
-        return;
-    }
-    audio_->playSfx(audioId, asset->volume);
-#endif
-}
-
-}  // namespace game
+} // namespace game

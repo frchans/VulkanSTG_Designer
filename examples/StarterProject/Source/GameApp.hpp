@@ -23,139 +23,190 @@
 #include "vstg/audio/AudioEngine.hpp"
 #endif
 
-namespace game {
+namespace game
+{
+    class GameApp final : public vstg::Game
+    {
+    public:
+        explicit GameApp(std::string locale = {}, int smokeTicks = 0);
 
-class GameApp final : public vstg::Game {
-public:
-    explicit GameApp(std::string locale = {}, int smokeTicks = 0);
-    ~GameApp() override;
+        ~GameApp() override;
 
-    bool onStart(vstg::Application& app, std::string& error) override;
-    void onFixedUpdate(vstg::Application& app, const vstg::InputFrame& input, int tick) override;
-    void onRender(vstg::Application& app, vstg::Renderer2D& renderer, double alpha) override;
-    void onShutdown(vstg::Application& app) override;
+        bool onStart(vstg::Application &app, std::string &error) override;
 
-private:
-    enum class Mode { Splash, Title, Menu, Story, Stage, Paused, Result, Ending };
-    enum class StoryPurpose { Prologue, Ending };
+        void onFixedUpdate(vstg::Application &app, const vstg::InputFrame &input, int tick) override;
 
-    // ---- flow ------------------------------------------------------------
-    bool enterScreen(const std::string& screenId);
-    void gotoTitle();
-    void gotoMenu();
-    void beginStory(const std::string& storyId, StoryPurpose purpose);
-    void beginStoryScene(const std::string& sceneId);
-    void finishStory();
-    void startStage();
-    void startEnding();
-    void restartStage();
+        void onRender(vstg::Application &app, vstg::Renderer2D &renderer, double alpha) override;
 
-    // ---- per-mode updates ------------------------------------------------
-    void updateSplash(vstg::Application& app, const vstg::InputFrame& input);
-    void updateTitle(vstg::Application& app, const vstg::InputFrame& input);
-    void updateMenu(vstg::Application& app, const vstg::InputFrame& input);
-    void updateStory(vstg::Application& app, const vstg::InputFrame& input);
-    void updateStage(vstg::Application& app, const vstg::InputFrame& input);
-    void updatePaused(vstg::Application& app, const vstg::InputFrame& input);
-    void updateResult(vstg::Application& app, const vstg::InputFrame& input);
-    void updateEnding(vstg::Application& app, const vstg::InputFrame& input);
+        void onShutdown(vstg::Application &app) override;
 
-    // ---- rendering -------------------------------------------------------
-    void renderScreen(vstg::Application& app, vstg::Renderer2D& renderer,
-                      const vstg::data::ScreenSpec* screen,
-                      const vstg::data::UiElement* selectedElement, bool dim);
-    void renderStory(vstg::Application& app, vstg::Renderer2D& renderer);
-    void renderStage(vstg::Application& app, vstg::Renderer2D& renderer);
-    void renderResult(vstg::Application& app, vstg::Renderer2D& renderer);
-    void renderEnding(vstg::Application& app, vstg::Renderer2D& renderer);
-    void drawBackground(vstg::Application& app, vstg::Renderer2D& renderer,
-                        const std::string& backgroundId);
-    void drawDialogueBox(vstg::Renderer2D& renderer, const std::string& speaker,
-                         const std::string& text, const std::string& hint);
-    void drawCenteredText(vstg::Renderer2D& renderer, const std::string& text, float y,
-                          float scale, vstg::Color color);
+    private:
+        enum class Mode { Splash, Title, Menu, Story, Stage, Paused, Result, Ending };
 
-    // ---- game screen layout (UPGRADE_SPEC §2) -----------------------------
-    void initializeLayout(vstg::Application& app);
-    [[nodiscard]] vstg::Vec2f playfieldOffset() const noexcept;
-    [[nodiscard]] vstg::Rect canvasRect() const noexcept;
-    void drawCanvasBackground(vstg::Renderer2D& renderer);
-    void drawSidebarAndChrome(vstg::Application& app, vstg::Renderer2D& renderer);
-    void drawSidebarHud(vstg::Renderer2D& renderer);
-    void drawHudOverlay(vstg::Renderer2D& renderer);
-    void drawFrameBorder(vstg::Renderer2D& renderer);
+        enum class StoryPurpose { Prologue, Ending };
 
-    // ---- input helpers ---------------------------------------------------
-    bool isPressed(const vstg::InputFrame& input, vstg::Button button) const;
-    bool confirmPressed(const vstg::InputFrame& input) const;
-    bool cancelPressed(const vstg::InputFrame& input) const;
-    bool pausePressed(const vstg::InputFrame& input) const;
-    vstg::Button buttonForAction(const char* action) const;
-    bool actionPressed(const vstg::InputFrame& input, const char* action) const;
-    vstg::InputFrame automatedInput(int tick) const;
+        // ---- flow ------------------------------------------------------------
+        bool enterScreen(const std::string &screenId);
 
-    // ---- data helpers ----------------------------------------------------
-    const vstg::data::ScreenSpec* findScreen(const std::string& id) const;
-    const vstg::data::StoryScene* findScene(const std::string& sceneId) const;
-    const vstg::data::StoryNode* currentNode() const;
-    const vstg::data::EndingSpec* findEnding(const std::string& endingId) const;
-    std::string localized(const vstg::data::LocalizedText& text) const;
-    std::string characterDisplayName(const std::string& characterId) const;
-    std::string stageId() const;
-    std::string characterId() const;
+        void gotoTitle();
 
-    // ---- audio -----------------------------------------------------------
-    void initializeAudio(vstg::Application& app);
-    void playMusicAsset(const std::string& audioId);
-    void playBgmStyle(const std::string& style);
-    void playSfxAsset(const std::string& audioId);
-    void updateAudio(double deltaSeconds);
+        void gotoMenu();
 
-    // ---- state -----------------------------------------------------------
-    std::string locale_;
-    int smokeTicks_{0};
-    Mode mode_{Mode::Splash};
-    Mode resumeMode_{Mode::Stage};
-    int modeTicks_{0};
-    std::string resultTitle_;
+        void beginStory(const std::string &storyId, StoryPurpose purpose);
 
-    vstg::Application* application_{nullptr};
-    const vstg::data::ContentDatabase* content_{nullptr};
-    const vstg::data::GameConfig* config_{nullptr};
-    const vstg::data::Story* story_{nullptr};
-    const vstg::data::ScreenSpec* screen_{nullptr};
-    const vstg::data::StoryScene* scene_{nullptr};
-    std::vector<const vstg::data::UiElement*> menuItems_{};
-    std::size_t menuIndex_{0};
+        void beginStoryScene(const std::string &sceneId);
 
-    StoryPurpose storyPurpose_{StoryPurpose::Prologue};
-    std::string storyId_;
-    std::string sceneId_;
-    std::string endingPlayedId_;
-    std::size_t nodeIndex_{0};
-    int nodeTicks_{0};
-    std::size_t choiceIndex_{0};
-    std::set<std::string> flags_{};
-    std::string backgroundOverride_;
+        void finishStory();
 
-    std::unique_ptr<vstg::stg::GameSession> session_{};
-    bool cleared_{false};
-    bool bossStyleApplied_{false};
-    bool spellStyleApplied_{false};
-    int resultTicks_{0};
-    int hiScore_{0};
+        void startStage();
 
-    vstg::data::GameScreenLayout layout_{};
-    vstg::data::ScreenLayoutMetrics layoutMetrics_{};
-    bool layoutOverflowWarning_{false};
+        void startEnding();
 
-    vstg::InputFrame previousInput_{};
-    std::string currentMusicAsset_{};
+        void restartStage();
+
+        // ---- per-mode updates ------------------------------------------------
+        void updateSplash(vstg::Application &app, const vstg::InputFrame &input);
+
+        void updateTitle(vstg::Application &app, const vstg::InputFrame &input);
+
+        void updateMenu(vstg::Application &app, const vstg::InputFrame &input);
+
+        void updateStory(vstg::Application &app, const vstg::InputFrame &input);
+
+        void updateStage(vstg::Application &app, const vstg::InputFrame &input);
+
+        void updatePaused(vstg::Application &app, const vstg::InputFrame &input);
+
+        void updateResult(vstg::Application &app, const vstg::InputFrame &input);
+
+        void updateEnding(vstg::Application &app, const vstg::InputFrame &input);
+
+        // ---- rendering -------------------------------------------------------
+        void renderScreen(vstg::Application &app, vstg::Renderer2D &renderer,
+                          const vstg::data::ScreenSpec *screen,
+                          const vstg::data::UiElement *selectedElement, bool dim);
+
+        void renderStory(vstg::Application &app, vstg::Renderer2D &renderer);
+
+        void renderStage(vstg::Application &app, vstg::Renderer2D &renderer);
+
+        void renderResult(vstg::Application &app, vstg::Renderer2D &renderer);
+
+        void renderEnding(vstg::Application &app, vstg::Renderer2D &renderer);
+
+        void drawBackground(vstg::Application &app, vstg::Renderer2D &renderer,
+                            const std::string &backgroundId);
+
+        void drawDialogueBox(vstg::Renderer2D &renderer, const std::string &speaker,
+                             const std::string &text, const std::string &hint);
+
+        void drawCenteredText(vstg::Renderer2D &renderer, const std::string &text, float y,
+                              float scale, vstg::Color color);
+
+        // ---- game screen layout (UPGRADE_SPEC §2) -----------------------------
+        void initializeLayout(vstg::Application &app);
+
+        [[nodiscard]] vstg::Vec2f playfieldOffset() const noexcept;
+
+        [[nodiscard]] vstg::Rect canvasRect() const noexcept;
+
+        void drawCanvasBackground(vstg::Renderer2D &renderer);
+
+        void drawSidebarAndChrome(vstg::Application &app, vstg::Renderer2D &renderer);
+
+        void drawSidebarHud(vstg::Renderer2D &renderer);
+
+        void drawHudOverlay(vstg::Renderer2D &renderer);
+
+        void drawFrameBorder(vstg::Renderer2D &renderer);
+
+        // ---- input helpers ---------------------------------------------------
+        bool isPressed(const vstg::InputFrame &input, vstg::Button button) const;
+
+        bool confirmPressed(const vstg::InputFrame &input) const;
+
+        bool cancelPressed(const vstg::InputFrame &input) const;
+
+        bool pausePressed(const vstg::InputFrame &input) const;
+
+        vstg::Button buttonForAction(const char *action) const;
+
+        bool actionPressed(const vstg::InputFrame &input, const char *action) const;
+
+        vstg::InputFrame automatedInput(int tick) const;
+
+        // ---- data helpers ----------------------------------------------------
+        const vstg::data::ScreenSpec *findScreen(const std::string &id) const;
+
+        const vstg::data::StoryScene *findScene(const std::string &sceneId) const;
+
+        const vstg::data::StoryNode *currentNode() const;
+
+        const vstg::data::EndingSpec *findEnding(const std::string &endingId) const;
+
+        std::string localized(const vstg::data::LocalizedText &text) const;
+
+        std::string characterDisplayName(const std::string &characterId) const;
+
+        std::string stageId() const;
+
+        std::string characterId() const;
+
+        // ---- audio -----------------------------------------------------------
+        void initializeAudio(vstg::Application &app);
+
+        void playMusicAsset(const std::string &audioId);
+
+        void playBgmStyle(const std::string &style);
+
+        void playSfxAsset(const std::string &audioId);
+
+        void updateAudio(double deltaSeconds);
+
+        // ---- state -----------------------------------------------------------
+        std::string locale_;
+        int smokeTicks_{0};
+        Mode mode_{Mode::Splash};
+        Mode resumeMode_{Mode::Stage};
+        int modeTicks_{0};
+        std::string resultTitle_;
+
+        vstg::Application *application_{nullptr};
+        const vstg::data::ContentDatabase *content_{nullptr};
+        const vstg::data::GameConfig *config_{nullptr};
+        const vstg::data::Story *story_{nullptr};
+        const vstg::data::ScreenSpec *screen_{nullptr};
+        const vstg::data::StoryScene *scene_{nullptr};
+        std::vector<const vstg::data::UiElement *> menuItems_{};
+        std::size_t menuIndex_{0};
+
+        StoryPurpose storyPurpose_{StoryPurpose::Prologue};
+        std::string storyId_;
+        std::string sceneId_;
+        std::string endingPlayedId_;
+        std::size_t nodeIndex_{0};
+        int nodeTicks_{0};
+        std::size_t choiceIndex_{0};
+        std::set<std::string> flags_{};
+        std::string backgroundOverride_;
+
+        std::unique_ptr<vstg::stg::GameSession> session_{};
+        bool cleared_{false};
+        bool bossStyleApplied_{false};
+        bool spellStyleApplied_{false};
+        int resultTicks_{0};
+        int hiScore_{0};
+
+        vstg::data::GameScreenLayout layout_{};
+        vstg::data::ScreenLayoutMetrics layoutMetrics_{};
+        bool layoutOverflowWarning_{false};
+
+        vstg::InputFrame previousInput_{};
+        std::string currentMusicAsset_{};
 
 #if defined(VSTG_ENGINE_WITH_AUDIO)
-    std::unique_ptr<vstg::audio::AudioEngine> audio_{};
-    bool audioReady_{false};
+        std::unique_ptr<vstg::audio::AudioEngine> audio_{};
+        bool audioReady_{false};
 #endif
-};
-
-}  // namespace game
+    };
+} // namespace game

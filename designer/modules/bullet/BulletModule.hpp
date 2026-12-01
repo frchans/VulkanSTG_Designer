@@ -33,123 +33,159 @@ class QGroupBox;
 class QLabel;
 class QStackedWidget;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class Vector2Edit;
 
-class Vector2Edit;
+    namespace bullet
+    {
+        class AdvancedBulletEditor;
+        class BulletDocumentPanel;
+        class BulletPreviewScene;
+        class BulletUi;
+        class LaserEditor;
+        class MathMotionEditor;
+        class ShapeEditor;
+        class SpellCardEditor;
 
-namespace bullet {
+        class BulletModule final : public EditorModule
+        {
+            Q_OBJECT
 
-class AdvancedBulletEditor;
-class BulletDocumentPanel;
-class BulletPreviewScene;
-class BulletUi;
-class LaserEditor;
-class MathMotionEditor;
-class ShapeEditor;
-class SpellCardEditor;
+        public:
+            explicit BulletModule(QObject *parent = nullptr);
 
-class BulletModule final : public EditorModule {
-    Q_OBJECT
+            ~BulletModule() override;
 
-public:
-    explicit BulletModule(QObject* parent = nullptr);
-    ~BulletModule() override;
+            // ---- EditorModule identity -------------------------------------------
+            [[nodiscard]] QString id() const override { return QStringLiteral("bullet"); }
+            [[nodiscard]] QString titleKey() const override { return QStringLiteral("module.bullet.title"); }
+            [[nodiscard]] QString iconText() const override { return QStringLiteral("BUL"); }
+            [[nodiscard]] int order() const override { return 20; }
 
-    // ---- EditorModule identity -------------------------------------------
-    [[nodiscard]] QString id() const override { return QStringLiteral("bullet"); }
-    [[nodiscard]] QString titleKey() const override { return QStringLiteral("module.bullet.title"); }
-    [[nodiscard]] QString iconText() const override { return QStringLiteral("BUL"); }
-    [[nodiscard]] int order() const override { return 20; }
+            // ---- Lifecycle --------------------------------------------------------
+            void initialize(EditorContext &context) override;
 
-    // ---- Lifecycle --------------------------------------------------------
-    void initialize(EditorContext& context) override;
-    void retranslate() override;
-    [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
-    bool openDocument(vstg::data::DocumentType type, const QString& id) override;
+            void retranslate() override;
 
-    QWidget* inspectorWidget() override;
-    QWidget* timelineWidget() override { return nullptr; }
-    QWidget* extraPanelWidget() override { return nullptr; }
-    [[nodiscard]] QString inspectorTitleKey() const override {
-        return QStringLiteral("module.bullet.inspector");
-    }
+            [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
 
-    QList<QAction*> moduleActions() override;
-    PreviewScene* previewScene() override;
+            bool openDocument(vstg::data::DocumentType type, const QString &id) override;
 
-    void onActivated() override;
-    void onDeactivated() override;
-    void onProjectOpened() override;
-    void onProjectClosed() override;
+            QWidget *inspectorWidget() override;
 
-    [[nodiscard]] bool hasUnsavedChanges() const override;
-    bool saveCurrentDocument(QString* error) override;
-    [[nodiscard]] QString currentDocumentName() const override;
+            QWidget *timelineWidget() override { return nullptr; }
+            QWidget *extraPanelWidget() override { return nullptr; }
 
-private:
-    using DocumentType = vstg::data::DocumentType;
+            [[nodiscard]] QString inspectorTitleKey() const override
+            {
+                return QStringLiteral("module.bullet.inspector");
+            }
 
-    void buildInspector();
-    void buildPreviewOptions(QWidget* parent);
-    void buildActions();
-    void refreshDocumentList();
-    void showEditorPage(DocumentType type);
-    void selectFirstDocument();
-    void activateInternal(DocumentType type, const QString& id, bool registerWithDocuments);
-    void clearCurrentDocument();
-    void refreshPreview();
-    void documentEdited();
-    void registerOpenDocument(DocumentType type, const QString& id);
-    bool saveDocument(DocumentType type, const QString& id, QString* error);
-    void createDocument(DocumentType type);
-    void cloneCurrentDocument();
-    void deleteCurrentDocument();
-    void runMathSelfTest();
-    void resetSandboxPositions();
+            QList<QAction *> moduleActions() override;
 
-    // Current-document accessors handed to the editors. They re-fetch from the
-    // ContentDatabase on every call, so no editor can hold a dangling pointer.
-    [[nodiscard]] vstg::data::BulletShape* currentShape();
-    [[nodiscard]] vstg::data::BulletMotion* currentMotion();
-    [[nodiscard]] vstg::data::LaserSpec* currentLaser();
-    [[nodiscard]] vstg::data::AdvancedBulletSpec* currentAdvanced();
-    [[nodiscard]] vstg::data::SpellCard* currentSpellCard();
+            PreviewScene *previewScene() override;
 
-    [[nodiscard]] bool documentExists(DocumentType type, const QString& id) const;
-    [[nodiscard]] bool projectOpen() const;
-    [[nodiscard]] int editorIndexFor(DocumentType type) const;
-    void syncSandboxControls();
+            void onActivated() override;
 
-    EditorContext* ctx_{nullptr};
-    BulletEditorHost host_{};
-    std::unique_ptr<BulletUi> ui_;
-    std::unique_ptr<BulletPreviewScene> scene_;
+            void onDeactivated() override;
 
-    QWidget* inspector_{nullptr};
-    BulletDocumentPanel* browser_{nullptr};
-    QStackedWidget* editorStack_{nullptr};
-    QLabel* emptyLabel_{nullptr};
-    ShapeEditor* shapeEditor_{nullptr};
-    MathMotionEditor* motionEditor_{nullptr};
-    LaserEditor* laserEditor_{nullptr};
-    AdvancedBulletEditor* advancedEditor_{nullptr};
-    SpellCardEditor* spellCardEditor_{nullptr};
+            void onProjectOpened() override;
 
-    QGroupBox* sandboxGroup_{nullptr};
-    QCheckBox* targetEnabledCheck_{nullptr};
-    QCheckBox* movingTargetCheck_{nullptr};
-    QCheckBox* gridCheck_{nullptr};
-    QCheckBox* trailsCheck_{nullptr};
-    Vector2Edit* targetPositionEdit_{nullptr};
-    Vector2Edit* sourcePositionEdit_{nullptr};
+            void onProjectClosed() override;
 
-    QList<QAction*> actions_{};
-    DocumentType currentType_{vstg::data::DocumentType::BulletShape};
-    QString currentId_{};
-    bool building_{false};
-};
+            [[nodiscard]] bool hasUnsavedChanges() const override;
 
-} // namespace bullet
+            bool saveCurrentDocument(QString *error) override;
+
+            [[nodiscard]] QString currentDocumentName() const override;
+
+        private:
+            using DocumentType = vstg::data::DocumentType;
+
+            void buildInspector();
+
+            void buildPreviewOptions(QWidget *parent);
+
+            void buildActions();
+
+            void refreshDocumentList();
+
+            void showEditorPage(DocumentType type);
+
+            void selectFirstDocument();
+
+            void activateInternal(DocumentType type, const QString &id, bool registerWithDocuments);
+
+            void clearCurrentDocument();
+
+            void refreshPreview();
+
+            void documentEdited();
+
+            void registerOpenDocument(DocumentType type, const QString &id);
+
+            bool saveDocument(DocumentType type, const QString &id, QString *error);
+
+            void createDocument(DocumentType type);
+
+            void cloneCurrentDocument();
+
+            void deleteCurrentDocument();
+
+            void runMathSelfTest();
+
+            void resetSandboxPositions();
+
+            // Current-document accessors handed to the editors. They re-fetch from the
+            // ContentDatabase on every call, so no editor can hold a dangling pointer.
+            [[nodiscard]] vstg::data::BulletShape *currentShape();
+
+            [[nodiscard]] vstg::data::BulletMotion *currentMotion();
+
+            [[nodiscard]] vstg::data::LaserSpec *currentLaser();
+
+            [[nodiscard]] vstg::data::AdvancedBulletSpec *currentAdvanced();
+
+            [[nodiscard]] vstg::data::SpellCard *currentSpellCard();
+
+            [[nodiscard]] bool documentExists(DocumentType type, const QString &id) const;
+
+            [[nodiscard]] bool projectOpen() const;
+
+            [[nodiscard]] int editorIndexFor(DocumentType type) const;
+
+            void syncSandboxControls();
+
+            EditorContext *ctx_{nullptr};
+            BulletEditorHost host_{};
+            std::unique_ptr<BulletUi> ui_;
+            std::unique_ptr<BulletPreviewScene> scene_;
+
+            QWidget *inspector_{nullptr};
+            BulletDocumentPanel *browser_{nullptr};
+            QStackedWidget *editorStack_{nullptr};
+            QLabel *emptyLabel_{nullptr};
+            ShapeEditor *shapeEditor_{nullptr};
+            MathMotionEditor *motionEditor_{nullptr};
+            LaserEditor *laserEditor_{nullptr};
+            AdvancedBulletEditor *advancedEditor_{nullptr};
+            SpellCardEditor *spellCardEditor_{nullptr};
+
+            QGroupBox *sandboxGroup_{nullptr};
+            QCheckBox *targetEnabledCheck_{nullptr};
+            QCheckBox *movingTargetCheck_{nullptr};
+            QCheckBox *gridCheck_{nullptr};
+            QCheckBox *trailsCheck_{nullptr};
+            Vector2Edit *targetPositionEdit_{nullptr};
+            Vector2Edit *sourcePositionEdit_{nullptr};
+
+            QList<QAction *> actions_{};
+            DocumentType currentType_{vstg::data::DocumentType::BulletShape};
+            QString currentId_{};
+            bool building_{false};
+        };
+    } // namespace bullet
 } // namespace vstg::designer
 
 // Factory wired into designer/modules/BuiltinModules.cpp by the shell.

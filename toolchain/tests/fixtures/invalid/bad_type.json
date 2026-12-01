@@ -16,7 +16,15 @@
     "streams": 2,
     "spread": 8.0,
     "speed": 14.0,
-    "color": [1.0, 0.5, 0.5, 1.0]
+    "color": [
+      1.0,
+      0.5,
+      0.5,
+      1.0
+    ]
   },
-  "bomb": { "duration": 180, "radius": 280.0 }
+  "bomb": {
+    "duration": 180,
+    "radius": 280.0
+  }
 }

@@ -8,47 +8,49 @@
 #include "vstg/toolchains/diagnostics.hpp"
 #include "vstg/toolchains/export.hpp"
 
-namespace vstg::toolchains {
-
-/// Options controlling ContentValidator.
-struct ContentValidationOptions {
-    /// Report warnings as failures (ValidationReport::valid() becomes false).
+namespace vstg::toolchains
+{
+    /// Options controlling ContentValidator.
+    struct ContentValidationOptions
+    {
+        /// Report warnings as failures (ValidationReport::valid() becomes false).
     /// The option is recorded on the report and does not change which
     /// diagnostics are emitted.
-    bool strictWarnings = false;
+        bool strictWarnings = false;
 
-    /// Check that referenced texture names exist under textures/ when that
+        /// Check that referenced texture names exist under textures/ when that
     /// directory contains at least one image file.  Art-less content (for
     /// example a freshly scaffolded project) is not penalized.
-    bool checkTextureReferences = true;
+        bool checkTextureReferences = true;
 
-    /// Warn about documents that nothing references (unreferenced characters,
+        /// Warn about documents that nothing references (unreferenced characters,
     /// backgrounds, dialogue, patterns or stages).
-    bool checkOrphanFiles = true;
-};
+        bool checkOrphanFiles = true;
+    };
 
-/// Result of validating a content root or a single JSON document.
-struct ValidationReport {
-    DiagnosticReport diagnostics;
-    std::size_t filesChecked = 0;
-    bool strict = false;
+    /// Result of validating a content root or a single JSON document.
+    struct ValidationReport
+    {
+        DiagnosticReport diagnostics;
+        std::size_t filesChecked = 0;
+        bool strict = false;
 
-    /// True when no errors were reported (and, in strict mode, no warnings).
-    [[nodiscard]] bool valid() const noexcept { return diagnostics.ok(strict); }
-    [[nodiscard]] std::size_t errorCount() const noexcept { return diagnostics.errorCount(); }
-    [[nodiscard]] std::size_t warningCount() const noexcept { return diagnostics.warningCount(); }
+        /// True when no errors were reported (and, in strict mode, no warnings).
+        [[nodiscard]] bool valid() const noexcept { return diagnostics.ok(strict); }
+        [[nodiscard]] std::size_t errorCount() const noexcept { return diagnostics.errorCount(); }
+        [[nodiscard]] std::size_t warningCount() const noexcept { return diagnostics.warningCount(); }
 
-    /// Machine-readable report:
+        /// Machine-readable report:
     /// {"valid":bool,"strict":bool,"filesChecked":N,"errorCount":N,
     ///  "warningCount":N,"infoCount":N,
     ///  "issues":[{severity,code,file,pointer,message},...]}
-    [[nodiscard]] VSTG_TOOLCHAINS_API std::string toJson() const;
+        [[nodiscard]] VSTG_TOOLCHAINS_API std::string toJson() const;
 
-    /// Diagnostic lines followed by a one-line summary.
-    [[nodiscard]] VSTG_TOOLCHAINS_API std::string toText() const;
-};
+        /// Diagnostic lines followed by a one-line summary.
+        [[nodiscard]] VSTG_TOOLCHAINS_API std::string toText() const;
+    };
 
-/// Validates Vulkan STG content JSON (schema v2, with transparent v1 support).
+    /// Validates Vulkan STG content JSON (schema v2, with transparent v1 support).
 ///
 /// `validate()` accepts a Designer project folder (a directory containing
 /// `project.vstg.json`), a content root directory (a directory containing
@@ -78,18 +80,18 @@ struct ValidationReport {
 /// validated; cross-file checks are skipped (reported as an Info diagnostic).
 /// Content problems are returned in the report; the validator only throws
 /// ErrorKind::Io when the input path itself cannot be accessed.
-class VSTG_TOOLCHAINS_API ContentValidator {
-public:
-    explicit ContentValidator(ContentValidationOptions options = {});
+    class VSTG_TOOLCHAINS_API ContentValidator
+    {
+    public:
+        explicit ContentValidator(ContentValidationOptions options = {});
 
-    [[nodiscard]] ValidationReport validate(const std::filesystem::path& contentRootOrFile) const;
+        [[nodiscard]] ValidationReport validate(const std::filesystem::path &contentRootOrFile) const;
 
-    [[nodiscard]] const ContentValidationOptions& options() const noexcept { return options_; }
+        [[nodiscard]] const ContentValidationOptions &options() const noexcept { return options_; }
 
-private:
-    ContentValidationOptions options_;
-};
-
-}  // namespace vstg::toolchains
+    private:
+        ContentValidationOptions options_;
+    };
+} // namespace vstg::toolchains
 
 #endif  // VSTG_TOOLCHAINS_INCLUDE_VSTG_TOOLCHAINS_CONTENT_VALIDATOR_HPP_

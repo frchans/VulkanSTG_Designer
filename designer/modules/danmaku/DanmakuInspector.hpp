@@ -24,38 +24,48 @@
 #include "framework/widgets/PropertyGrid.hpp"
 #include "vstg/data/Types.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class DanmakuModule;
 
-class DanmakuModule;
+    class DanmakuInspector final : public PropertyGrid
+    {
+        Q_OBJECT
 
-class DanmakuInspector final : public PropertyGrid {
-    Q_OBJECT
+    public:
+        explicit DanmakuInspector(DanmakuModule *module, QWidget *parent = nullptr);
 
-public:
-    explicit DanmakuInspector(DanmakuModule* module, QWidget* parent = nullptr);
+        void rebuild();
 
-    void rebuild();
-    void retranslate() { rebuild(); }
+        void retranslate() { rebuild(); }
 
-private:
-    // Implemented in DanmakuInspector.cpp.
-    void buildPatternSection(const vstg::data::DanmakuPattern& pattern);
-    void buildEmitterList();
-    void buildEmitterHeader(int emitterIndex, const vstg::data::EmitterSpec& emitter);
-    void buildPreviewIssue();
+    private:
+        // Implemented in DanmakuInspector.cpp.
+        void buildPatternSection(const vstg::data::DanmakuPattern &pattern);
 
-    // Implemented in DanmakuEmitterEditor.cpp.
-    void buildEmitterTiming(int emitterIndex, const vstg::data::EmitterSpec& emitter);
-    void buildEmitterMotion(int emitterIndex, const vstg::data::EmitterSpec& emitter);
-    void buildEmitterAim(int emitterIndex, const vstg::data::EmitterSpec& emitter);
-    void buildEmitterOrigin(int emitterIndex, const vstg::data::EmitterSpec& emitter);
-    void buildBulletSection(int emitterIndex, const vstg::data::EmitterSpec& emitter);
-    void buildReferenceSection(int emitterIndex, const vstg::data::EmitterSpec& emitter);
-    void buildEmitterIssues(int emitterIndex);
+        void buildEmitterList();
 
-    [[nodiscard]] QString trText(const char* key, const char* fallback) const;
+        void buildEmitterHeader(int emitterIndex, const vstg::data::EmitterSpec &emitter);
 
-    DanmakuModule* module_{nullptr};
-};
+        void buildPreviewIssue();
 
+        // Implemented in DanmakuEmitterEditor.cpp.
+        void buildEmitterTiming(int emitterIndex, const vstg::data::EmitterSpec &emitter);
+
+        void buildEmitterMotion(int emitterIndex, const vstg::data::EmitterSpec &emitter);
+
+        void buildEmitterAim(int emitterIndex, const vstg::data::EmitterSpec &emitter);
+
+        void buildEmitterOrigin(int emitterIndex, const vstg::data::EmitterSpec &emitter);
+
+        void buildBulletSection(int emitterIndex, const vstg::data::EmitterSpec &emitter);
+
+        void buildReferenceSection(int emitterIndex, const vstg::data::EmitterSpec &emitter);
+
+        void buildEmitterIssues(int emitterIndex);
+
+        [[nodiscard]] QString trText(const char *key, const char *fallback) const;
+
+        DanmakuModule *module_{nullptr};
+    };
 } // namespace vstg::designer

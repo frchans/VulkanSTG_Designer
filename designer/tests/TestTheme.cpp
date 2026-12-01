@@ -19,63 +19,65 @@
 #include <QString>
 #include <QStyle>
 
-namespace {
+namespace
+{
+    using vstg::designer::ThemeColorRole;
+    using vstg::designer::ThemeManager;
 
-using vstg::designer::ThemeColorRole;
-using vstg::designer::ThemeManager;
+    struct RoleCase
+    {
+        ThemeColorRole role;
+        const char *name;
+    };
 
-struct RoleCase {
-    ThemeColorRole role;
-    const char* name;
-};
+    const RoleCase kRoles[] = {
+        {ThemeColorRole::Window, "Window"},
+        {ThemeColorRole::Surface, "Surface"},
+        {ThemeColorRole::SurfaceAlt, "SurfaceAlt"},
+        {ThemeColorRole::Border, "Border"},
+        {ThemeColorRole::Text, "Text"},
+        {ThemeColorRole::TextDim, "TextDim"},
+        {ThemeColorRole::Accent, "Accent"},
+        {ThemeColorRole::AccentAlt, "AccentAlt"},
+        {ThemeColorRole::Warning, "Warning"},
+        {ThemeColorRole::Error, "Error"},
+        {ThemeColorRole::Success, "Success"},
+        {ThemeColorRole::Track, "Track"},
+        {ThemeColorRole::TrackAlt, "TrackAlt"},
+        {ThemeColorRole::Playhead, "Playhead"},
+        {ThemeColorRole::Selection, "Selection"},
+        {ThemeColorRole::GridMajor, "GridMajor"},
+        {ThemeColorRole::GridMinor, "GridMinor"},
+    };
 
-const RoleCase kRoles[] = {
-    {ThemeColorRole::Window, "Window"},
-    {ThemeColorRole::Surface, "Surface"},
-    {ThemeColorRole::SurfaceAlt, "SurfaceAlt"},
-    {ThemeColorRole::Border, "Border"},
-    {ThemeColorRole::Text, "Text"},
-    {ThemeColorRole::TextDim, "TextDim"},
-    {ThemeColorRole::Accent, "Accent"},
-    {ThemeColorRole::AccentAlt, "AccentAlt"},
-    {ThemeColorRole::Warning, "Warning"},
-    {ThemeColorRole::Error, "Error"},
-    {ThemeColorRole::Success, "Success"},
-    {ThemeColorRole::Track, "Track"},
-    {ThemeColorRole::TrackAlt, "TrackAlt"},
-    {ThemeColorRole::Playhead, "Playhead"},
-    {ThemeColorRole::Selection, "Selection"},
-    {ThemeColorRole::GridMajor, "GridMajor"},
-    {ThemeColorRole::GridMinor, "GridMinor"},
-};
+    QApplication *application() { return qobject_cast<QApplication *>(QCoreApplication::instance()); }
 
-QApplication* application() {
-    return qobject_cast<QApplication*>(QCoreApplication::instance());
-}
-
-void expectAllRolesValid(const char* file, int line, const ThemeManager& theme) {
-    for (const RoleCase& role : kRoles) {
-        const QColor color = theme.color(role.role);
-        if (!color.isValid()) {
-            vstg_test::recordFailure(file, line,
-                                     std::string("theme color role ") + role.name +
+    void expectAllRolesValid(const char *file, int line, const ThemeManager &theme)
+    {
+        for (const RoleCase &role: kRoles)
+        {
+            const QColor color = theme.color(role.role);
+            if (!color.isValid())
+            {
+                vstg_test::recordFailure(file, line,
+                                         std::string("theme color role ") + role.name +
                                          " is not a valid QColor");
+            }
         }
     }
-}
 
 #define EXPECT_ALL_ROLES_VALID(theme) expectAllRolesValid(__FILE__, __LINE__, theme)
-
 } // namespace
 
-TEST(theme_defaults_to_dark) {
+TEST (theme_defaults_to_dark)
+{
     ThemeManager theme;
     EXPECT_EQ(theme.theme(), QStringLiteral("dark"));
     // The dark theme is a neutral dark gray (not near-black). Assert a luminance
     // band rather than an exact colour so the palette can be tuned.
     const QColor window = theme.color(ThemeColorRole::Window);
     const double luminance =
-        0.2126 * window.redF() + 0.7152 * window.greenF() + 0.0722 * window.blueF();
+            0.2126 * window.redF() + 0.7152 * window.greenF() + 0.0722 * window.blueF();
     CHECK(luminance > 0.02);
     CHECK(luminance < 0.25);
     EXPECT(window.red() < 90);
@@ -90,15 +92,17 @@ TEST(theme_defaults_to_dark) {
               theme.color(ThemeColorRole::Track).name());
 }
 
-TEST(theme_apply_light_and_dark) {
-    QApplication* app = application();
+TEST (theme_apply_light_and_dark)
+{
+    QApplication *app = application();
     CHECK(app != nullptr);
 
     ThemeManager theme;
     int changes = 0;
     QString lastName;
     QObject::connect(&theme, &ThemeManager::themeChanged,
-                     [&changes, &lastName](const QString& name) {
+                     [&changes, &lastName](const QString &name)
+                     {
                          ++changes;
                          lastName = name;
                      });
@@ -129,15 +133,17 @@ TEST(theme_apply_light_and_dark) {
     EXPECT_NE(lightWindow.name(), darkWindow.name());
 }
 
-TEST(theme_invalid_name_falls_back_to_dark) {
-    QApplication* app = application();
+TEST (theme_invalid_name_falls_back_to_dark)
+{
+    QApplication *app = application();
     CHECK(app != nullptr);
 
     ThemeManager theme;
     int signalCount = 0;
     QString lastCode;
     QObject::connect(&theme, &ThemeManager::themeChanged,
-                     [&signalCount, &lastCode](const QString& name) {
+                     [&signalCount, &lastCode](const QString &name)
+                     {
                          ++signalCount;
                          lastCode = name;
                      });
@@ -157,8 +163,9 @@ TEST(theme_invalid_name_falls_back_to_dark) {
     EXPECT_EQ(theme.theme(), QStringLiteral("dark"));
 }
 
-TEST(theme_application_palette_matches_roles) {
-    QApplication* app = application();
+TEST (theme_application_palette_matches_roles)
+{
+    QApplication *app = application();
     CHECK(app != nullptr);
 
     ThemeManager theme;
@@ -185,7 +192,8 @@ TEST(theme_application_palette_matches_roles) {
               theme.color(ThemeColorRole::Text).name());
 }
 
-TEST(theme_with_alpha_colors) {
+TEST (theme_with_alpha_colors)
+{
     ThemeManager theme;
     const QColor accent = theme.color(ThemeColorRole::Accent);
     const QColor translucent = theme.withAlpha(ThemeColorRole::Accent, 128);
@@ -200,13 +208,14 @@ TEST(theme_with_alpha_colors) {
     EXPECT_EQ(opaque.name(), theme.color(ThemeColorRole::Text).name());
 }
 
-TEST(theme_apply_installs_fusion_style) {
-    QApplication* app = application();
+TEST (theme_apply_installs_fusion_style)
+{
+    QApplication *app = application();
     CHECK(app != nullptr);
 
     ThemeManager theme;
     theme.apply(*app, QStringLiteral("light"));
-    QStyle* style = app->style();
+    QStyle *style = app->style();
     CHECK(style != nullptr);
     EXPECT_EQ(style->objectName(), QStringLiteral("fusion"));
 
@@ -214,7 +223,7 @@ TEST(theme_apply_installs_fusion_style) {
     // on every change).
     int signalCount = 0;
     QObject::connect(&theme, &ThemeManager::themeChanged,
-                     [&signalCount](const QString&) { ++signalCount; });
+                     [&signalCount](const QString &) { ++signalCount; });
     theme.apply(*app, QStringLiteral("light"));
     EXPECT_EQ(signalCount, 1);
     EXPECT_EQ(theme.theme(), QStringLiteral("light"));

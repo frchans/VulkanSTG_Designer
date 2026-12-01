@@ -2,7 +2,17 @@
   "formatVersion": 1,
   "id": "bg_unused",
   "name": "Unused Background",
-  "topColor": [0.1, 0.0, 0.1, 1.0],
-  "bottomColor": [0.2, 0.0, 0.2, 1.0],
+  "topColor": [
+    0.1,
+    0.0,
+    0.1,
+    1.0
+  ],
+  "bottomColor": [
+    0.2,
+    0.0,
+    0.2,
+    1.0
+  ],
   "layers": []
 }

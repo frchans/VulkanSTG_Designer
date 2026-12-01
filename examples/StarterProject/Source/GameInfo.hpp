@@ -3,14 +3,13 @@
 // project to update these constants.
 #pragma once
 
-namespace game_info {
-
-inline constexpr const char* kGameId = "starter_project";
-inline constexpr const char* kWindowTitle = "Starter Project";
-inline constexpr const char* kExecutableName = "starter_project";
-inline constexpr const char* kDefaultLocale = "en";
-inline constexpr int kLogicalWidth = 960;
-inline constexpr int kLogicalHeight = 720;
-inline constexpr int kTickRate = 60;
-
-}  // namespace game_info
+namespace game_info
+{
+    inline constexpr const char *kGameId = "starter_project";
+    inline constexpr const char *kWindowTitle = "Starter Project";
+    inline constexpr const char *kExecutableName = "starter_project";
+    inline constexpr const char *kDefaultLocale = "en";
+    inline constexpr int kLogicalWidth = 960;
+    inline constexpr int kLogicalHeight = 720;
+    inline constexpr int kTickRate = 60;
+} // namespace game_info

@@ -5,6 +5,10 @@
   "logicalWidth": 960,
   "logicalHeight": 720,
   "tickRate": 60,
-  "characters": ["ghost"],
-  "stages": ["stage1"]
+  "characters": [
+    "ghost"
+  ],
+  "stages": [
+    "stage1"
+  ]
 }

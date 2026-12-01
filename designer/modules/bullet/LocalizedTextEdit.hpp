@@ -18,41 +18,46 @@
 class QComboBox;
 class QLineEdit;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class LanguageManager;
 
-class LanguageManager;
+    namespace bullet
+    {
+        class LocalizedTextEdit : public QWidget
+        {
+            Q_OBJECT
 
-namespace bullet {
+        public:
+            explicit LocalizedTextEdit(LanguageManager *i18n = nullptr, QWidget *parent = nullptr);
 
-class LocalizedTextEdit : public QWidget {
-    Q_OBJECT
+            ~LocalizedTextEdit() override;
 
-public:
-    explicit LocalizedTextEdit(LanguageManager* i18n = nullptr, QWidget* parent = nullptr);
-    ~LocalizedTextEdit() override;
+            // Loads all locales without emitting edited().
+            void setText(const vstg::data::LocalizedText &text);
 
-    // Loads all locales without emitting edited().
-    void setText(const vstg::data::LocalizedText& text);
-    [[nodiscard]] const vstg::data::LocalizedText& text() const { return text_; }
+            [[nodiscard]] const vstg::data::LocalizedText &text() const { return text_; }
 
-    void setPlaceholder(const QString& placeholder);
+            void setPlaceholder(const QString &placeholder);
 
-    // Active authoring locale code ("en", "zh-CN", ...).
-    [[nodiscard]] QString locale() const;
+            // Active authoring locale code ("en", "zh-CN", ...).
+            [[nodiscard]] QString locale() const;
 
-signals:
-    void edited();
+            signals:
 
-private:
-    void onLocaleSelected(int index);
-    void onTextEdited(const QString& text);
 
-    LanguageManager* i18n_{nullptr};
-    QComboBox* localeCombo_{nullptr};
-    QLineEdit* edit_{nullptr};
-    vstg::data::LocalizedText text_{};
-    bool updating_{false};
-};
+            void edited();
 
-} // namespace bullet
+        private:
+            void onLocaleSelected(int index);
+
+            void onTextEdited(const QString &text);
+
+            LanguageManager *i18n_{nullptr};
+            QComboBox *localeCombo_{nullptr};
+            QLineEdit *edit_{nullptr};
+            vstg::data::LocalizedText text_{};
+            bool updating_{false};
+        };
+    } // namespace bullet
 } // namespace vstg::designer

@@ -31,104 +31,144 @@ class QTimer;
 class QUndoStack;
 class QWidget;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class CharacterInspector;
+    class CharacterPreviewScene;
+    class PortraitEditor;
+    class Project;
 
-class CharacterInspector;
-class CharacterPreviewScene;
-class PortraitEditor;
-class Project;
+    [[nodiscard]] std::unique_ptr<EditorModule> createCharacterModule();
 
-[[nodiscard]] std::unique_ptr<EditorModule> createCharacterModule();
+    class CharacterModule final : public EditorModule
+    {
+        Q_OBJECT
 
-class CharacterModule final : public EditorModule {
-    Q_OBJECT
+    public:
+        explicit CharacterModule(QObject *parent = nullptr);
 
-public:
-    explicit CharacterModule(QObject* parent = nullptr);
-    ~CharacterModule() override;
+        ~CharacterModule() override;
 
-    // Identity
-    [[nodiscard]] QString id() const override;
-    [[nodiscard]] QString titleKey() const override;
-    [[nodiscard]] QString iconText() const override;
-    [[nodiscard]] int order() const override;
-    [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
+        // Identity
+        [[nodiscard]] QString id() const override;
 
-    // Lifecycle
-    void initialize(EditorContext& context) override;
-    void retranslate() override;
+        [[nodiscard]] QString titleKey() const override;
 
-    // Documents
-    bool openDocument(vstg::data::DocumentType type, const QString& id) override;
+        [[nodiscard]] QString iconText() const override;
 
-    // Docks
-    QWidget* inspectorWidget() override;
-    QWidget* extraPanelWidget() override;
-    [[nodiscard]] QString inspectorTitleKey() const override;
-    [[nodiscard]] QString extraPanelTitleKey() const override;
+        [[nodiscard]] int order() const override;
 
-    // Actions / preview
-    QList<QAction*> moduleActions() override;
-    PreviewScene* previewScene() override;
+        [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
 
-    // Activation / project
-    void onActivated() override;
-    void onDeactivated() override;
-    void onProjectOpened() override;
-    void onProjectClosed() override;
+        // Lifecycle
+        void initialize(EditorContext &context) override;
 
-    // Dirty state
-    [[nodiscard]] bool hasUnsavedChanges() const override;
-    bool saveCurrentDocument(QString* error = nullptr) override;
-    [[nodiscard]] QString currentDocumentName() const override;
+        void retranslate() override;
 
-private:
-    void ensureWidgets();
-    void wireWidgets();
-    void defineActions();
-    [[nodiscard]] bool ensureActiveForEdit();
-    void refreshProjectState();
-    void openCharacter(const QString& id);
-    void importPortraitTexture();
-    void markDirty(bool structural);
-    void syncPreview();
-    // Canvas direct manipulation.
-    void onCanvasExpressionPicked(int index);
-    void onCanvasExpressionDoubleClicked(int index);
-    void onCanvasOffsetCommitted(int index, const vstg::Vec2f& beforeOffset);
-    void bindUndoActions();
-    void unbindUndoActions();
-    void applyCharacterSnapshot(const QString& id, const vstg::data::Character& snapshot);
-    void pushCharacterSnapshot(const QString& text,
-                               const vstg::data::Character& before,
-                               const vstg::data::Character& after);
-    [[nodiscard]] vstg::data::Character* currentCharacterDoc();
-    void clearCurrent();
-    void applyLogicalSize();
-    [[nodiscard]] QSize logicalSize() const;
-    [[nodiscard]] QString preferredCharacterId() const;
-    [[nodiscard]] QString resolveBackdrop() const;
-    void registerOpenDocument(const QString& id);
-    void loadSettings();
-    void saveSettings();
-    void updateStatus(const QString& message);
+        // Documents
+        bool openDocument(vstg::data::DocumentType type, const QString &id) override;
 
-    Project* project_{nullptr};
-    QString characterId_{};
-    QString backdropId_{};
-    int expressionIndex_{0};
-    QSet<QString> dirtyIds_{};
-    QList<QAction*> actions_{};
+        // Docks
+        QWidget *inspectorWidget() override;
 
-    CharacterInspector* inspector_{nullptr};
-    PortraitEditor* portraitEditor_{nullptr};
-    std::unique_ptr<CharacterPreviewScene> preview_;
-    QUndoStack* undoStack_{nullptr};
-    QMetaObject::Connection undoConnection_{};
-    QMetaObject::Connection redoConnection_{};
-    bool active_{false};
-    bool initialized_{false};
-    bool actionsDefined_{false};
-};
+        QWidget *extraPanelWidget() override;
 
+        [[nodiscard]] QString inspectorTitleKey() const override;
+
+        [[nodiscard]] QString extraPanelTitleKey() const override;
+
+        // Actions / preview
+        QList<QAction *> moduleActions() override;
+
+        PreviewScene *previewScene() override;
+
+        // Activation / project
+        void onActivated() override;
+
+        void onDeactivated() override;
+
+        void onProjectOpened() override;
+
+        void onProjectClosed() override;
+
+        // Dirty state
+        [[nodiscard]] bool hasUnsavedChanges() const override;
+
+        bool saveCurrentDocument(QString *error = nullptr) override;
+
+        [[nodiscard]] QString currentDocumentName() const override;
+
+    private:
+        void ensureWidgets();
+
+        void wireWidgets();
+
+        void defineActions();
+
+        [[nodiscard]] bool ensureActiveForEdit();
+
+        void refreshProjectState();
+
+        void openCharacter(const QString &id);
+
+        void importPortraitTexture();
+
+        void markDirty(bool structural);
+
+        void syncPreview();
+
+        // Canvas direct manipulation.
+        void onCanvasExpressionPicked(int index);
+
+        void onCanvasExpressionDoubleClicked(int index);
+
+        void onCanvasOffsetCommitted(int index, const vstg::Vec2f &beforeOffset);
+
+        void bindUndoActions();
+
+        void unbindUndoActions();
+
+        void applyCharacterSnapshot(const QString &id, const vstg::data::Character &snapshot);
+
+        void pushCharacterSnapshot(const QString &text,
+                                   const vstg::data::Character &before,
+                                   const vstg::data::Character &after);
+
+        [[nodiscard]] vstg::data::Character *currentCharacterDoc();
+
+        void clearCurrent();
+
+        void applyLogicalSize();
+
+        [[nodiscard]] QSize logicalSize() const;
+
+        [[nodiscard]] QString preferredCharacterId() const;
+
+        [[nodiscard]] QString resolveBackdrop() const;
+
+        void registerOpenDocument(const QString &id);
+
+        void loadSettings();
+
+        void saveSettings();
+
+        void updateStatus(const QString &message);
+
+        Project *project_{nullptr};
+        QString characterId_{};
+        QString backdropId_{};
+        int expressionIndex_{0};
+        QSet<QString> dirtyIds_{};
+        QList<QAction *> actions_{};
+
+        CharacterInspector *inspector_{nullptr};
+        PortraitEditor *portraitEditor_{nullptr};
+        std::unique_ptr<CharacterPreviewScene> preview_;
+        QUndoStack *undoStack_{nullptr};
+        QMetaObject::Connection undoConnection_{};
+        QMetaObject::Connection redoConnection_{};
+        bool active_{false};
+        bool initialized_{false};
+        bool actionsDefined_{false};
+    };
 } // namespace vstg::designer

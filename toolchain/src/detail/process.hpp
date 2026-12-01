@@ -12,20 +12,20 @@
 #include <string>
 #include <vector>
 
-namespace vstg::toolchains::detail {
+namespace vstg::toolchains::detail
+{
+    struct ProcessResult
+    {
+        int exitCode = -1;
+        std::string output; // combined stdout and stderr
+    };
 
-struct ProcessResult {
-    int exitCode = -1;
-    std::string output;  // combined stdout and stderr
-};
-
-/// Run `executable` with `arguments` and wait for it to exit.
+    /// Run `executable` with `arguments` and wait for it to exit.
 /// Throws ErrorKind::Process when the process cannot be started.
-ProcessResult runProcess(const std::filesystem::path& executable, const std::vector<std::string>& arguments);
+    ProcessResult runProcess(const std::filesystem::path &executable, const std::vector<std::string> &arguments);
 
-/// Render a command line for diagnostics (best effort quoting).
-std::string describeCommand(const std::filesystem::path& executable, const std::vector<std::string>& arguments);
-
-}  // namespace vstg::toolchains::detail
+    /// Render a command line for diagnostics (best effort quoting).
+    std::string describeCommand(const std::filesystem::path &executable, const std::vector<std::string> &arguments);
+} // namespace vstg::toolchains::detail
 
 #endif  // VSTG_TOOLCHAINS_SRC_DETAIL_PROCESS_HPP_

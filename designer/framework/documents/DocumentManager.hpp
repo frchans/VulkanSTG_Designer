@@ -17,51 +17,66 @@
 
 #include "vstg/data/ContentDatabase.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    struct OpenDocument
+    {
+        vstg::data::DocumentType type{vstg::data::DocumentType::Stage};
+        QString id{};
+        QString name{};
+        QObject *owner{nullptr};
+        bool dirty{false};
+        std::function<bool(QString *)> save{};
+    };
 
-struct OpenDocument {
-    vstg::data::DocumentType type{vstg::data::DocumentType::Stage};
-    QString id{};
-    QString name{};
-    QObject* owner{nullptr};
-    bool dirty{false};
-    std::function<bool(QString*)> save{};
-};
+    class DocumentManager : public QObject
+    {
+        Q_OBJECT
 
-class DocumentManager : public QObject {
-    Q_OBJECT
+    public:
+        explicit DocumentManager(QObject *parent = nullptr);
 
-public:
-    explicit DocumentManager(QObject* parent = nullptr);
+        void openDocument(vstg::data::DocumentType type, const QString &id, const QString &name,
+                          QObject *owner, std::function<bool(QString *)> save);
 
-    void openDocument(vstg::data::DocumentType type, const QString& id, const QString& name,
-                      QObject* owner, std::function<bool(QString*)> save);
-    void closeDocument(vstg::data::DocumentType type, const QString& id);
-    void closeDocumentsOwnedBy(QObject* owner);
-    void closeAll();
+        void closeDocument(vstg::data::DocumentType type, const QString &id);
 
-    [[nodiscard]] QList<OpenDocument> documents() const { return documents_; }
-    [[nodiscard]] const OpenDocument* find(vstg::data::DocumentType type, const QString& id) const;
-    [[nodiscard]] OpenDocument* active();
-    [[nodiscard]] const OpenDocument* active() const;
+        void closeDocumentsOwnedBy(QObject *owner);
 
-    void setActive(vstg::data::DocumentType type, const QString& id);
-    void markDirty(vstg::data::DocumentType type, const QString& id, bool dirty = true);
-    void renameDocument(vstg::data::DocumentType type, const QString& oldId, const QString& newId,
-                        const QString& newName);
+        void closeAll();
 
-    [[nodiscard]] bool hasUnsavedChanges() const;
-    bool saveActiveDocument(QString* error = nullptr);
-    bool saveAll(QString* error = nullptr);
+        [[nodiscard]] QList<OpenDocument> documents() const { return documents_; }
 
-signals:
-    void documentsChanged();
-    void activeDocumentChanged(vstg::data::DocumentType type, const QString& id);
-    void documentDirtyChanged(vstg::data::DocumentType type, const QString& id, bool dirty);
+        [[nodiscard]] const OpenDocument *find(vstg::data::DocumentType type, const QString &id) const;
 
-private:
-    QList<OpenDocument> documents_;
-    int activeIndex_{-1};
-};
+        [[nodiscard]] OpenDocument *active();
 
+        [[nodiscard]] const OpenDocument *active() const;
+
+        void setActive(vstg::data::DocumentType type, const QString &id);
+
+        void markDirty(vstg::data::DocumentType type, const QString &id, bool dirty = true);
+
+        void renameDocument(vstg::data::DocumentType type, const QString &oldId, const QString &newId,
+                            const QString &newName);
+
+        [[nodiscard]] bool hasUnsavedChanges() const;
+
+        bool saveActiveDocument(QString *error = nullptr);
+
+        bool saveAll(QString *error = nullptr);
+
+        signals:
+
+
+        void documentsChanged();
+
+        void activeDocumentChanged(vstg::data::DocumentType type, const QString &id);
+
+        void documentDirtyChanged(vstg::data::DocumentType type, const QString &id, bool dirty);
+
+    private:
+        QList<OpenDocument> documents_;
+        int activeIndex_{-1};
+    };
 } // namespace vstg::designer

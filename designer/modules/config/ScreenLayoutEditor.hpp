@@ -31,65 +31,83 @@
 class QLabel;
 class QPushButton;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    struct EditorContext;
+    class ConfigLocalizedTextEdit;
+    class LayoutPresetButton;
+    class PropertyGrid;
 
-struct EditorContext;
-class ConfigLocalizedTextEdit;
-class LayoutPresetButton;
-class PropertyGrid;
+    class ScreenLayoutEditor final : public QWidget
+    {
+    public:
+        explicit ScreenLayoutEditor(EditorContext &context, QWidget *parent = nullptr);
 
-class ScreenLayoutEditor final : public QWidget {
-public:
-    explicit ScreenLayoutEditor(EditorContext& context, QWidget* parent = nullptr);
+        void retranslate();
 
-    void retranslate();
-    void setLayout(const vstg::data::GameScreenLayout& layout);
-    [[nodiscard]] const vstg::data::GameScreenLayout& layout() const { return layout_; }
+        void setLayout(const vstg::data::GameScreenLayout &layout);
 
-    std::function<void(const vstg::data::GameScreenLayout&)> onChanged;
-    // "Sync the authored logical resolution to the playfield" button: the caller
-    // updates GameConfig::logicalWidth/Height and rebuilds the panel.
-    std::function<void()> onSyncLogicalRequested;
+        [[nodiscard]] const vstg::data::GameScreenLayout &layout() const { return layout_; }
 
-private:
-    enum PresetIndex {
-        PresetFullCanvas = 0,
-        PresetTouhouClassic,
-        PresetTouhouWide,
-        PresetPc98Classic,
-        PresetCustom,
-        PresetCount,
+        std::function<void(const vstg::data::GameScreenLayout &)> onChanged;
+        // "Sync the authored logical resolution to the playfield" button: the caller
+        // updates GameConfig::logicalWidth/Height and rebuilds the panel.
+        std::function<void()> onSyncLogicalRequested;
+
+    private:
+        enum PresetIndex
+        {
+            PresetFullCanvas = 0,
+            PresetTouhouClassic,
+            PresetTouhouWide,
+            PresetPc98Classic,
+            PresetCustom,
+            PresetCount,
+        };
+
+        void buildUi();
+
+        void rebuild();
+
+        void rebuildGeometryGrid();
+
+        void applyPreset(const QString &presetId);
+
+        void mutate(const std::function<void(vstg::data::GameScreenLayout &)> &mutator);
+
+        void normalizePreset();
+
+        void refreshPresetSelection();
+
+        void refreshInfoLabel();
+
+        void refreshSidebarEnables();
+
+        [[nodiscard]] int effectivePresetIndex() const;
+
+        [[nodiscard]] QString presetIdForIndex(int index) const;
+
+        [[nodiscard]] QString presetLabel(const QString &presetId) const;
+
+        [[nodiscard]] QString presetDetail(const QString &presetId) const;
+
+        [[nodiscard]] QStringList sidebarTextureChoices() const;
+
+        [[nodiscard]] QStringList hudScreenChoices() const;
+
+        [[nodiscard]] QString translateKey(const char *key, const char *fallback) const;
+
+        EditorContext &context_;
+        vstg::data::GameScreenLayout layout_{};
+        LayoutPresetButton *presetButtons_[PresetCount]{};
+        QLabel *canvasInfo_{nullptr};
+        QLabel *canvasDetail_{nullptr};
+        PropertyGrid *geometryGrid_{nullptr};
+        ConfigLocalizedTextEdit *titleEditor_{nullptr};
+        QPushButton *syncLogicalButton_{nullptr};
+        // Sidebar rows that are disabled while the sidebar is hidden.
+        QWidget *sidebarEditors_[8]{};
+        int sidebarEditorCount_{0};
+        bool updating_{false};
     };
-
-    void buildUi();
-    void rebuild();
-    void rebuildGeometryGrid();
-    void applyPreset(const QString& presetId);
-    void mutate(const std::function<void(vstg::data::GameScreenLayout&)>& mutator);
-    void normalizePreset();
-    void refreshPresetSelection();
-    void refreshInfoLabel();
-    void refreshSidebarEnables();
-    [[nodiscard]] int effectivePresetIndex() const;
-    [[nodiscard]] QString presetIdForIndex(int index) const;
-    [[nodiscard]] QString presetLabel(const QString& presetId) const;
-    [[nodiscard]] QString presetDetail(const QString& presetId) const;
-    [[nodiscard]] QStringList sidebarTextureChoices() const;
-    [[nodiscard]] QStringList hudScreenChoices() const;
-    [[nodiscard]] QString translateKey(const char* key, const char* fallback) const;
-
-    EditorContext& context_;
-    vstg::data::GameScreenLayout layout_{};
-    LayoutPresetButton* presetButtons_[PresetCount]{};
-    QLabel* canvasInfo_{nullptr};
-    QLabel* canvasDetail_{nullptr};
-    PropertyGrid* geometryGrid_{nullptr};
-    ConfigLocalizedTextEdit* titleEditor_{nullptr};
-    QPushButton* syncLogicalButton_{nullptr};
-    // Sidebar rows that are disabled while the sidebar is hidden.
-    QWidget* sidebarEditors_[8]{};
-    int sidebarEditorCount_{0};
-    bool updating_{false};
-};
-
 } // namespace vstg::designer

@@ -15,7 +15,8 @@
 
 using namespace vstg;
 
-VSTG_TEST(Crc32KnownVectors) {
+VSTG_TEST (Crc32KnownVectors)
+{
     // The canonical CRC-32/ISO-HDLC check value.
     VSTG_CHECK_EQ(crc32(std::string("123456789")), 0xCBF43926u);
     VSTG_CHECK_EQ(crc32(std::string("")), 0u);
@@ -35,26 +36,26 @@ VSTG_TEST(Crc32KnownVectors) {
     VSTG_CHECK(crc32(bytes, sizeof(bytes) - 1) != bufferCrc);
 }
 
-VSTG_TEST(RngDeterminism) {
+VSTG_TEST (RngDeterminism)
+{
     Rng a(0x853c49e6748fea9bull);
     Rng b(0x853c49e6748fea9bull);
-    for (int i = 0; i < 512; ++i) {
-        VSTG_CHECK_EQ(a.nextU32(), b.nextU32());
-    }
+    for (int i = 0; i < 512; ++i) { VSTG_CHECK_EQ(a.nextU32(), b.nextU32()); }
 
     Rng other(0x853c49e6748fea9cull);
     VSTG_CHECK(a.nextU32() != other.nextU32());
 
     // Saving and restoring the state resumes the exact sequence.
     Rng sequence(42);
-    (void)sequence.nextU32();
+    (void) sequence.nextU32();
     const std::uint64_t saved = sequence.state();
     const std::uint32_t expectedNext = sequence.nextU32();
     sequence.setState(saved);
     VSTG_CHECK_EQ(sequence.nextU32(), expectedNext);
 
     Rng range(7);
-    for (int i = 0; i < 1000; ++i) {
+    for (int i = 0; i < 1000; ++i)
+    {
         const float value = range.nextFloat();
         VSTG_CHECK(value >= 0.0f && value < 1.0f);
         const float ranged = range.range(4.0f, 9.0f);
@@ -66,7 +67,8 @@ VSTG_TEST(RngDeterminism) {
     VSTG_CHECK(range.chance(1.0f));
 }
 
-VSTG_TEST(MathHelpers) {
+VSTG_TEST (MathHelpers)
+{
     const Vec2f a{3.0f, 4.0f};
     VSTG_CHECK_NEAR(a.length(), 5.0f, 1e-6);
     VSTG_CHECK_NEAR(a.lengthSquared(), 25.0f, 1e-6);
@@ -101,7 +103,8 @@ VSTG_TEST(MathHelpers) {
     VSTG_CHECK_NEAR(degrees(radians(45.0f)), 45.0f, 1e-5);
 }
 
-VSTG_TEST(InputFrames) {
+VSTG_TEST (InputFrames)
+{
     InputFrame frame;
     VSTG_CHECK_FALSE(frame.any());
     frame.press(Button::Up);
@@ -130,9 +133,11 @@ VSTG_TEST(InputFrames) {
     VSTG_CHECK(merged.any());
 }
 
-VSTG_TEST(DataEnumHelpers) {
+VSTG_TEST (DataEnumHelpers)
+{
     using namespace vstg::data;
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 4; ++i)
+    {
         const auto emitter = static_cast<EmitterType>(i);
         EmitterType parsed = EmitterType::Ring;
         VSTG_CHECK(parseEmitterType(toString(emitter), parsed));
@@ -173,7 +178,8 @@ VSTG_TEST(DataEnumHelpers) {
     VSTG_CHECK_FALSE(parseEnemyPath("loop", path));
 }
 
-VSTG_TEST(LoggingDoesNotCrash) {
+VSTG_TEST (LoggingDoesNotCrash)
+{
     const LogLevel previous = logLevel();
     setLogLevel(LogLevel::Error);
     VSTG_LOG_INFO("this info message is suppressed");

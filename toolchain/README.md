@@ -8,8 +8,8 @@
 A production-quality, reusable **C++17 build-toolchain library and CLI** for the
 VulkanSTG ecosystem. It packs content into `.vstgpack` archives, validates the
 versioned content JSON (schema **v2**, with transparent v1 migration), inspects
-and verifies `.vstgreplay` files, compiles GLSL to SPIR-V, computes CRC-32 and
-**generates complete, self-building, directly-openable game projects**.
+and verifies `.vstgreplay` files, compiles GLSL to SPIR-V, computes CRC-32 and **generates complete, self-building,
+directly-openable game projects**.
 
 The project is completely **standalone**: it depends only on the C++17 standard
 library (nlohmann/json is vendored for offline builds). It does not include,
@@ -53,15 +53,15 @@ generates exactly that model.
 
 ## Features
 
-| Area | Library component | CLI command | What it does |
-|---|---|---|---|
-| Project generation | `ProjectGenerator` / `generateProject()` | `init` | Creates a complete standalone game project: `project.vstg.json`, schema-v2 `Content/` (every document type + starter PNG art and WAV music), runnable `Source/` C++17 game, `CMakeLists.txt` with engine discovery, CMake presets, `scripts/build.sh|.bat` + `scripts/run.sh|.bat`, README, `.gitignore`, optional vendored engine copy. |
-| Content packaging | `PackFile` | `pack`, `unpack`, `list`, `verify` | Builds deterministic `.vstgpack` v1 archives with per-entry CRC-32, 4-byte aligned payloads, sorted paths; extracts them traversal-safely; verifies magic/bounds/CRC/paths. |
-| Content validation | `ContentValidator` | `validate` | Schema, type, range, enum, duplicate-id, orphan-file and cross-file reference checks for schema-v2 (and legacy v1) content: game, project manifest, characters, backgrounds, dialogue, danmaku, stages, screens, stories, fonts, audio, bullet shapes/motions/lasers/advanced bullets, spell cards and game config. |
-| Replays | `ReplayFile` | `replay inspect`, `replay verify`, `replay create-fixture` | Reads/writes the exact 160-byte header + 8-byte input records, validates all invariants and CRC, prints flags/duration/button statistics. |
-| Shaders | `ShaderCompiler` | `shader` | Finds `glslc`/`glslangValidator` (PATH, `$VULKAN_SDK/bin`, `$VSTG_SHADER_COMPILER`), compiles GLSL to SPIR-V via a portable subprocess call, optionally emits a `constexpr unsigned char[]` C++ header. |
-| Content scaffolding | `ProjectScaffold` | — (superseded by `init`) | The original minimal v1 content-tree scaffold. Kept for API compatibility; new projects should use `ProjectGenerator`. |
-| Utilities | `Crc32`, `DiagnosticReport`, path/string/file helpers | `crc32` | CRC-32/IEEE, diagnostics, traversal-safe path handling, UTF-8 checks, glob matching. |
+| Area                | Library component                                     | CLI command                                                | What it does                                                                                                                                                                                                                                                                                                        |
+|---------------------|-------------------------------------------------------|------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Project generation  | `ProjectGenerator` / `generateProject()`              | `init`                                                     | Creates a complete standalone game project: `project.vstg.json`, schema-v2 `Content/` (every document type + starter PNG art and WAV music), runnable `Source/` C++17 game, `CMakeLists.txt` with engine discovery, CMake presets, `scripts/build.sh                                                                |.bat` + `scripts/run.sh|.bat`, README, `.gitignore`, optional vendored engine copy. |
+| Content packaging   | `PackFile`                                            | `pack`, `unpack`, `list`, `verify`                         | Builds deterministic `.vstgpack` v1 archives with per-entry CRC-32, 4-byte aligned payloads, sorted paths; extracts them traversal-safely; verifies magic/bounds/CRC/paths.                                                                                                                                         |
+| Content validation  | `ContentValidator`                                    | `validate`                                                 | Schema, type, range, enum, duplicate-id, orphan-file and cross-file reference checks for schema-v2 (and legacy v1) content: game, project manifest, characters, backgrounds, dialogue, danmaku, stages, screens, stories, fonts, audio, bullet shapes/motions/lasers/advanced bullets, spell cards and game config. |
+| Replays             | `ReplayFile`                                          | `replay inspect`, `replay verify`, `replay create-fixture` | Reads/writes the exact 160-byte header + 8-byte input records, validates all invariants and CRC, prints flags/duration/button statistics.                                                                                                                                                                           |
+| Shaders             | `ShaderCompiler`                                      | `shader`                                                   | Finds `glslc`/`glslangValidator` (PATH, `$VULKAN_SDK/bin`, `$VSTG_SHADER_COMPILER`), compiles GLSL to SPIR-V via a portable subprocess call, optionally emits a `constexpr unsigned char[]` C++ header.                                                                                                             |
+| Content scaffolding | `ProjectScaffold`                                     | — (superseded by `init`)                                   | The original minimal v1 content-tree scaffold. Kept for API compatibility; new projects should use `ProjectGenerator`.                                                                                                                                                                                              |
+| Utilities           | `Crc32`, `DiagnosticReport`, path/string/file helpers | `crc32`                                                    | CRC-32/IEEE, diagnostics, traversal-safe path handling, UTF-8 checks, glob matching.                                                                                                                                                                                                                                |
 
 Everything is usable from C++ directly; the CLI is a thin layer over the same
 public API.
@@ -103,14 +103,14 @@ generated project against the engine is opt-in via
 
 ### Build options
 
-| Option | Default | Meaning |
-|---|---|---|
-| `VSTG_TOOLCHAINS_BUILD_CLI` | `ON` (top-level) | Build the `vstg` executable. |
-| `VSTG_TOOLCHAINS_BUILD_TESTS` | `ON` (top-level) | Build and register the CTest suite. |
-| `VSTG_TOOLCHAINS_INSTALL` | `ON` | Generate install rules and CMake package files. |
-| `VSTG_TOOLCHAINS_WARNINGS_AS_ERRORS` | `OFF` | Add `-Werror` / `/WX` for this project's targets. |
-| `VSTG_TEST_ENGINE_DIR` | auto | Engine source tree used by project-generator tests (auto-detected from `../../engine`). |
-| `BUILD_SHARED_LIBS` | `OFF` | Build `vstg_toolchains` as a shared library. |
+| Option                               | Default          | Meaning                                                                                 |
+|--------------------------------------|------------------|-----------------------------------------------------------------------------------------|
+| `VSTG_TOOLCHAINS_BUILD_CLI`          | `ON` (top-level) | Build the `vstg` executable.                                                            |
+| `VSTG_TOOLCHAINS_BUILD_TESTS`        | `ON` (top-level) | Build and register the CTest suite.                                                     |
+| `VSTG_TOOLCHAINS_INSTALL`            | `ON`             | Generate install rules and CMake package files.                                         |
+| `VSTG_TOOLCHAINS_WARNINGS_AS_ERRORS` | `OFF`            | Add `-Werror` / `/WX` for this project's targets.                                       |
+| `VSTG_TEST_ENGINE_DIR`               | auto             | Engine source tree used by project-generator tests (auto-detected from `../../engine`). |
+| `BUILD_SHARED_LIBS`                  | `OFF`            | Build `vstg_toolchains` as a shared library.                                            |
 
 When the project is added with `add_subdirectory()`, tests default to `OFF` and
 the CLI to `OFF`; the library is always built.
@@ -340,8 +340,8 @@ const std::uint32_t crc = crc32(bytes.data(), bytes.size());  // IEEE, empty == 
 ```
 
 Path helpers (`isSafeRelativePath`, `safeJoin`, `globMatch`,
-`normalizeExcludePatterns`, `collectRegularFiles`), string helpers
-(`isValidUtf8`, `slugify`, `sanitizeIdentifier`, hex formatting) and atomic
+`normalizeExcludePatterns`, `collectRegularFiles`), string helpers (`isValidUtf8`, `slugify`, `sanitizeIdentifier`, hex
+formatting) and atomic
 file I/O (`readFileBytes`, `writeFileBytes`) are public as well.
 
 ## Project generator
@@ -410,16 +410,16 @@ and everything it shows or plays is resolved from the content:
 
 ### Game screen layout
 
-The generated `Content/config/default.json` carries a `layout` object
-(UPGRADE_SPEC §2). Presets (default `touhou_classic`):
+The generated `Content/config/default.json` carries a `layout` object (UPGRADE_SPEC §2). Presets (default
+`touhou_classic`):
 
-| preset | canvas | playfield | sidebar |
-|---|---|---|---|
-| `full_canvas` | 960×720 | (0,0,960,720) | hidden |
-| `touhou_classic` | 1280×720 | (0,0,960,720) | (960,0,320,720) |
-| `touhou_wide` | 1440×720 | (0,0,960,720) | (960,0,480,720) |
-| `pc98_classic` | 960×860 | (0,0,960,720) | bottom bar (0,720,960,140) |
-| `custom` | authored | authored | authored |
+| preset           | canvas   | playfield     | sidebar                    |
+|------------------|----------|---------------|----------------------------|
+| `full_canvas`    | 960×720  | (0,0,960,720) | hidden                     |
+| `touhou_classic` | 1280×720 | (0,0,960,720) | (960,0,320,720)            |
+| `touhou_wide`    | 1440×720 | (0,0,960,720) | (960,0,480,720)            |
+| `pc98_classic`   | 960×860  | (0,0,960,720) | bottom bar (0,720,960,140) |
+| `custom`         | authored | authored      | authored                   |
 
 ```json
 "layout": {
@@ -494,21 +494,21 @@ Create a complete standalone game project (see [Project generator](#project-gene
 vstg init <directory> --name <Name> [options]
 ```
 
-| Option | Meaning |
-|---|---|
-| `--name <Name>` | Project display name (required). |
-| `--id <uuid>` | Project id; a random UUID v4 when omitted. |
-| `--engine <dir>` | VulkanSTG_Engine source tree to record. When given, the engine is copied into `vendor/VulkanSTG_Engine` by default. |
-| `--no-vendor` | Record the engine path but do not copy it. |
-| `--vendor` | Force copying the engine (requires `--engine`). |
-| `--width`, `--height` | Logical resolution (default 960x720). |
-| `--tick-rate <n>` | Simulation rate in Hz (default 60). |
-| `--locales <list>` | Comma separated locales (default `en,zh-CN,zh-TW,ja,ko`). |
-| `--default-locale <code>` | Default locale (default `en`). |
-| `--template <name>` | Template; only `starter` is implemented. |
-| `--layout <preset>` | Game screen layout preset: `touhou_classic` (default), `touhou_wide`, `pc98_classic`, `full_canvas` or `custom`. |
-| `--force` | Write into a non-empty directory. |
-| `--json` | Print a machine-readable JSON summary. |
+| Option                    | Meaning                                                                                                             |
+|---------------------------|---------------------------------------------------------------------------------------------------------------------|
+| `--name <Name>`           | Project display name (required).                                                                                    |
+| `--id <uuid>`             | Project id; a random UUID v4 when omitted.                                                                          |
+| `--engine <dir>`          | VulkanSTG_Engine source tree to record. When given, the engine is copied into `vendor/VulkanSTG_Engine` by default. |
+| `--no-vendor`             | Record the engine path but do not copy it.                                                                          |
+| `--vendor`                | Force copying the engine (requires `--engine`).                                                                     |
+| `--width`, `--height`     | Logical resolution (default 960x720).                                                                               |
+| `--tick-rate <n>`         | Simulation rate in Hz (default 60).                                                                                 |
+| `--locales <list>`        | Comma separated locales (default `en,zh-CN,zh-TW,ja,ko`).                                                           |
+| `--default-locale <code>` | Default locale (default `en`).                                                                                      |
+| `--template <name>`       | Template; only `starter` is implemented.                                                                            |
+| `--layout <preset>`       | Game screen layout preset: `touhou_classic` (default), `touhou_wide`, `pc98_classic`, `full_canvas` or `custom`.    |
+| `--force`                 | Write into a non-empty directory.                                                                                   |
+| `--json`                  | Print a machine-readable JSON summary.                                                                              |
 
 With no `--engine` and no `$VSTG_ENGINE_DIR`, the project is still generated but
 must be built with `-DVSTG_ENGINE_DIR=...` (or by adding a vendored engine).
@@ -591,17 +591,17 @@ vstg replay create-fixture -o <file.vstgreplay> [options]
 duration, payload CRC status, per-button usage and the validation result.
 `create-fixture` writes a deterministic synthetic replay for tests/tooling:
 
-| Option | Default | Meaning |
-|---|---|---|
-| `--frames <n>` | `600` | Number of 8-byte input records (max 1,000,000). |
-| `--seed <n>` | `0x0123456789abcdef` | PCG32 seed; decimal or `0x` hex. |
-| `--created <unix>` | `0` | Informational `createdUnixSeconds`. |
-| `--tick-rate <n>` | `60` | Simulation rate. |
-| `--difficulty <n>` | `1` | 0 Easy, 1 Normal, 2 Hard, 3 Lunatic. |
-| `--stage-index <n>` | `0` | Zero-based stage index. |
-| `--initial-score <n>` | `0` | Informational. |
-| `--game-id`, `--stage-id`, `--character-id` | `vstg_demo`, `stage1`, `reimu` | Content ids (≤ 32 UTF-8 bytes). |
-| `--scenario <name>` | `mixed` | `idle`, `mixed`, or `cleared`. |
+| Option                                      | Default                        | Meaning                                         |
+|---------------------------------------------|--------------------------------|-------------------------------------------------|
+| `--frames <n>`                              | `600`                          | Number of 8-byte input records (max 1,000,000). |
+| `--seed <n>`                                | `0x0123456789abcdef`           | PCG32 seed; decimal or `0x` hex.                |
+| `--created <unix>`                          | `0`                            | Informational `createdUnixSeconds`.             |
+| `--tick-rate <n>`                           | `60`                           | Simulation rate.                                |
+| `--difficulty <n>`                          | `1`                            | 0 Easy, 1 Normal, 2 Hard, 3 Lunatic.            |
+| `--stage-index <n>`                         | `0`                            | Zero-based stage index.                         |
+| `--initial-score <n>`                       | `0`                            | Informational.                                  |
+| `--game-id`, `--stage-id`, `--character-id` | `vstg_demo`, `stage1`, `reimu` | Content ids (≤ 32 UTF-8 bytes).                 |
+| `--scenario <name>`                         | `mixed`                        | `idle`, `mixed`, or `cleared`.                  |
 
 ### `vstg shader`
 
@@ -636,14 +636,14 @@ content schema version.
 
 ## Exit codes
 
-| Code | Meaning |
-|---:|---|
-| `0` | Success. |
-| `1` | Artifact or content failed validation/verification (or internal error). |
-| `2` | Usage error: bad arguments, unknown command/option, invalid value. |
-| `3` | I/O error: missing/unreadable file or directory, write failure. |
-| `4` | External tool missing (no GLSL compiler found). |
-| `5` | External tool failed (shader compilation error). |
+| Code | Meaning                                                                 |
+|-----:|-------------------------------------------------------------------------|
+|  `0` | Success.                                                                |
+|  `1` | Artifact or content failed validation/verification (or internal error). |
+|  `2` | Usage error: bad arguments, unknown command/option, invalid value.      |
+|  `3` | I/O error: missing/unreadable file or directory, write failure.         |
+|  `4` | External tool missing (no GLSL compiler found).                         |
+|  `5` | External tool failed (shader compilation error).                        |
 
 Errors are printed to stderr as `vstg: error: <message>`. Machine-readable
 results (`--json`) are written to stdout.
@@ -760,39 +760,39 @@ Warnings fail only with `--strict`; info never affects the result.
 
 ### Diagnostic code reference
 
-| Code | Severity | Meaning |
-|---|---|---|
-| `json.parseError` | error | File is not valid JSON. |
-| `json.rootNotObject` | error | Top-level JSON value is not an object. |
-| `content.invalidUtf8` | error | Document is not valid UTF-8. |
-| `content.missingGameJson` | error | Content root has no `game.json`. |
-| `content.invalidContentRoot` | error | Project manifest `contentRoot` is not a safe relative path. |
-| `content.duplicateId` | error | Two documents in a category share an `id`. |
-| `content.missingReference` | error | A cross-file id reference does not exist. |
-| `content.duplicateReference` | warning | A reference list contains the same id twice. |
-| `content.filenameMismatch` | warning | File name stem differs from `id`. |
-| `content.unreferencedFile` | warning | Nothing references this document. |
-| `content.missingTexture` | warning | Referenced texture not found (when art exists). |
-| `content.unknownFileKind` | error | Cannot infer document kind. |
-| `content.unknownRootFile` | info | Stray JSON file in the content root ignored. |
-| `content.crossFileChecksSkipped` | info | Single-file validation skipped cross-checks. |
-| `content.eventOrder` | warning | Stage event ticks are not non-decreasing. |
-| `content.missingClearEvent` | warning | Stage never clears. |
-| `content.eventBeyondLength` | warning | Event tick is beyond stage `length`. |
-| `schema.formatVersion` | error | Unsupported/missing format version. |
-| `schema.missingField` | error | Required field missing. |
-| `schema.invalidType` | error | Wrong JSON type or array/object shape. |
-| `schema.invalidRange` | error | Number/integer outside allowed range. |
-| `schema.invalidEnum` | error | Value not in the documented enum. |
-| `schema.invalidColor` | error | Color is not 4 numbers in `[0,1]`. |
-| `schema.invalidValue` | error | Value is semantically invalid (e.g. empty id, unsafe path). |
-| `schema.invalidArraySize` | error | Array has the wrong number of elements. |
-| `schema.duplicateId` | error | Duplicate emitter id within a pattern. |
-| `schema.inconsistentAim` | error | `type: aimed` with a non-player aim mode. |
-| `schema.idCharacters` | warning | `id` uses non-portable characters. |
-| `schema.idLength` | warning | `id` is longer than 128 bytes. |
-| `schema.emptyArray` | warning | Array is empty where content is expected. |
-| `io.readFailed` | error | File could not be read while validating. |
+| Code                             | Severity | Meaning                                                     |
+|----------------------------------|----------|-------------------------------------------------------------|
+| `json.parseError`                | error    | File is not valid JSON.                                     |
+| `json.rootNotObject`             | error    | Top-level JSON value is not an object.                      |
+| `content.invalidUtf8`            | error    | Document is not valid UTF-8.                                |
+| `content.missingGameJson`        | error    | Content root has no `game.json`.                            |
+| `content.invalidContentRoot`     | error    | Project manifest `contentRoot` is not a safe relative path. |
+| `content.duplicateId`            | error    | Two documents in a category share an `id`.                  |
+| `content.missingReference`       | error    | A cross-file id reference does not exist.                   |
+| `content.duplicateReference`     | warning  | A reference list contains the same id twice.                |
+| `content.filenameMismatch`       | warning  | File name stem differs from `id`.                           |
+| `content.unreferencedFile`       | warning  | Nothing references this document.                           |
+| `content.missingTexture`         | warning  | Referenced texture not found (when art exists).             |
+| `content.unknownFileKind`        | error    | Cannot infer document kind.                                 |
+| `content.unknownRootFile`        | info     | Stray JSON file in the content root ignored.                |
+| `content.crossFileChecksSkipped` | info     | Single-file validation skipped cross-checks.                |
+| `content.eventOrder`             | warning  | Stage event ticks are not non-decreasing.                   |
+| `content.missingClearEvent`      | warning  | Stage never clears.                                         |
+| `content.eventBeyondLength`      | warning  | Event tick is beyond stage `length`.                        |
+| `schema.formatVersion`           | error    | Unsupported/missing format version.                         |
+| `schema.missingField`            | error    | Required field missing.                                     |
+| `schema.invalidType`             | error    | Wrong JSON type or array/object shape.                      |
+| `schema.invalidRange`            | error    | Number/integer outside allowed range.                       |
+| `schema.invalidEnum`             | error    | Value not in the documented enum.                           |
+| `schema.invalidColor`            | error    | Color is not 4 numbers in `[0,1]`.                          |
+| `schema.invalidValue`            | error    | Value is semantically invalid (e.g. empty id, unsafe path). |
+| `schema.invalidArraySize`        | error    | Array has the wrong number of elements.                     |
+| `schema.duplicateId`             | error    | Duplicate emitter id within a pattern.                      |
+| `schema.inconsistentAim`         | error    | `type: aimed` with a non-player aim mode.                   |
+| `schema.idCharacters`            | warning  | `id` uses non-portable characters.                          |
+| `schema.idLength`                | warning  | `id` is longer than 128 bytes.                              |
+| `schema.emptyArray`              | warning  | Array is empty where content is expected.                   |
+| `io.readFailed`                  | error    | File could not be read while validating.                    |
 
 Pack/replay verification use parallel code sets: `pack.format`, `pack.io`,
 `pack.crcMismatch`, `pack.caseInsensitiveDuplicate`, `pack.internal`,
@@ -811,15 +811,15 @@ network or GUI):
 `vstg_test_validator`, `vstg_test_scaffold`, `vstg_test_shader`,
 `vstg_test_project_generator`, `vstg_cli_version`, `vstg_cli_help_init`.
 
-| Test | Coverage |
-|---|---|
-| `crc32` | Published CRC-32 vectors, streaming vs one-shot, empty input. |
-| `util` | UTF-8 validation, traversal-safe path rules, glob matching/excludes, slugs, identifiers, hex/timestamp formatting, `safeJoin`. |
-| `pack` | Sorted deterministic builds, exclude filtering, header/index layout, alignment, round-trip, unpack, CRC corruption detection, malformed archives. |
-| `replay` | Header layout and CRC, round-trip, statistics, empty replay, structural and semantic rejection, writer validation. |
-| `validator` | Valid/invalid v1 fixtures, cross references, duplicates, orphans, strict mode, textures, parse/UTF-8 errors (v2 documents are covered by the project-generator test). |
-| `scaffold` | Legacy `ProjectScaffold` tree, force/non-empty behavior, custom ids, pack round-trip. |
-| `shader` | Compiler discovery, real SPIR-V compilation and header embedding, failure paths; skips when no compiler is installed. |
+| Test                | Coverage                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+|---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `crc32`             | Published CRC-32 vectors, streaming vs one-shot, empty input.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `util`              | UTF-8 validation, traversal-safe path rules, glob matching/excludes, slugs, identifiers, hex/timestamp formatting, `safeJoin`.                                                                                                                                                                                                                                                                                                                                                    |
+| `pack`              | Sorted deterministic builds, exclude filtering, header/index layout, alignment, round-trip, unpack, CRC corruption detection, malformed archives.                                                                                                                                                                                                                                                                                                                                 |
+| `replay`            | Header layout and CRC, round-trip, statistics, empty replay, structural and semantic rejection, writer validation.                                                                                                                                                                                                                                                                                                                                                                |
+| `validator`         | Valid/invalid v1 fixtures, cross references, duplicates, orphans, strict mode, textures, parse/UTF-8 errors (v2 documents are covered by the project-generator test).                                                                                                                                                                                                                                                                                                             |
+| `scaffold`          | Legacy `ProjectScaffold` tree, force/non-empty behavior, custom ids, pack round-trip.                                                                                                                                                                                                                                                                                                                                                                                             |
+| `shader`            | Compiler discovery, real SPIR-V compilation and header embedding, failure paths; skips when no compiler is installed.                                                                                                                                                                                                                                                                                                                                                             |
 | `project_generator` | Complete generated tree, every generated JSON validates strictly, project-folder + content-root + per-file validation, deterministic output, customization, invalid specs, Designer non-throwing API, engine vendoring, identity helpers, game-screen-layout presets/geometry and validator layout rules; opt-in generated-project CMake configure + build + `--smoke 900` run for `touhou_classic` and `full_canvas` (`VSTG_TOOLCHAINS_RUN_INTEGRATION=1`, needs a GUI session). |
 
 Fixtures live under `tests/fixtures/`. Binary artifacts are generated into
@@ -904,8 +904,8 @@ toolchain/
    and a negative fixture (specific diagnostic code) under `tests/fixtures/`,
    then assert the exact code in `test_validator.cpp`. Prefer warnings for
    forward-compatible extensions and errors for actual breakage.
-5. **Generator changes:** keep the public `project_generator.hpp` API stable
-   (the Qt Designer calls it in-process through `generateProject`); update
+5. **Generator changes:** keep the public `project_generator.hpp` API stable (the Qt Designer calls it in-process
+   through `generateProject`); update
    `test_project_generator.cpp` and re-run the end-to-end flow from the
    [Project generator](#project-generator) section on at least one platform.
 6. **New CLI commands:** keep `--help` text next to the command implementation,

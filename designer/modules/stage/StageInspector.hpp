@@ -23,49 +23,65 @@
 #include "framework/widgets/PropertyGrid.hpp"
 #include "vstg/data/Types.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class StageModule;
 
-class StageModule;
+    class StageInspector final : public PropertyGrid
+    {
+        Q_OBJECT
 
-class StageInspector final : public PropertyGrid {
-    Q_OBJECT
+    public:
+        explicit StageInspector(StageModule *module, QWidget *parent = nullptr);
 
-public:
-    explicit StageInspector(StageModule* module, QWidget* parent = nullptr);
+        // Rebuilds every row from the current document and selection.
+        void rebuild();
 
-    // Rebuilds every row from the current document and selection.
-    void rebuild();
-    void retranslate() { rebuild(); }
+        void retranslate() { rebuild(); }
 
-private:
-    // ---- sections ----------------------------------------------------------
-    void buildStageSection(const vstg::data::Stage& stage);
-    void buildStageWarnings();
-    void buildEventSection(const vstg::data::Stage& stage, int eventIndex);
+    private:
+        // ---- sections ----------------------------------------------------------
+        void buildStageSection(const vstg::data::Stage &stage);
 
-    // ---- per event type (implemented in StageEventEditor.cpp) -------------
-    void buildWaveEditor(int eventIndex, const vstg::data::WaveSpec& wave);
-    void buildBossEditor(int eventIndex, const vstg::data::BossSpec& boss);
-    void buildBossPhaseList(int eventIndex);
-    void buildDialogueEditor(int eventIndex, const QString& dialogueId);
-    void buildSpellCardEditor(int eventIndex, const QString& spellCardId);
-    void buildMusicEditor(int eventIndex, const QString& musicId);
-    void buildEffectEditor(int eventIndex, const QString& effectId);
-    void buildWaitEditor(int eventIndex, int duration);
-    void buildEventWarnings(int eventIndex);
-    void buildEventActions(int eventIndex);
+        void buildStageWarnings();
 
-    // ---- helpers -----------------------------------------------------------
-    [[nodiscard]] QString trText(const char* key, const char* fallback) const;
-    [[nodiscard]] QString eventTypeLabel(vstg::data::StageEventType type) const;
-    [[nodiscard]] QString audioLabel(const QString& id) const;
-    /** Applies the currently selected boss phase index safely. */
-    void mutatePhase(int eventIndex, const std::function<void(vstg::data::BossPhaseSpec&)>& mutate,
-                     bool structural = false);
-    void clampPhaseIndex(const vstg::data::BossSpec& boss);
+        void buildEventSection(const vstg::data::Stage &stage, int eventIndex);
 
-    StageModule* module_{nullptr};
-    int phaseIndex_{0};
-};
+        // ---- per event type (implemented in StageEventEditor.cpp) -------------
+        void buildWaveEditor(int eventIndex, const vstg::data::WaveSpec &wave);
 
+        void buildBossEditor(int eventIndex, const vstg::data::BossSpec &boss);
+
+        void buildBossPhaseList(int eventIndex);
+
+        void buildDialogueEditor(int eventIndex, const QString &dialogueId);
+
+        void buildSpellCardEditor(int eventIndex, const QString &spellCardId);
+
+        void buildMusicEditor(int eventIndex, const QString &musicId);
+
+        void buildEffectEditor(int eventIndex, const QString &effectId);
+
+        void buildWaitEditor(int eventIndex, int duration);
+
+        void buildEventWarnings(int eventIndex);
+
+        void buildEventActions(int eventIndex);
+
+        // ---- helpers -----------------------------------------------------------
+        [[nodiscard]] QString trText(const char *key, const char *fallback) const;
+
+        [[nodiscard]] QString eventTypeLabel(vstg::data::StageEventType type) const;
+
+        [[nodiscard]] QString audioLabel(const QString &id) const;
+
+        /** Applies the currently selected boss phase index safely. */
+        void mutatePhase(int eventIndex, const std::function<void(vstg::data::BossPhaseSpec &)> &mutate,
+                         bool structural = false);
+
+        void clampPhaseIndex(const vstg::data::BossSpec &boss);
+
+        StageModule *module_{nullptr};
+        int phaseIndex_{0};
+    };
 } // namespace vstg::designer

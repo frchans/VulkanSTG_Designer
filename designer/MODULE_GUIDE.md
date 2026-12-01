@@ -19,8 +19,8 @@ Each feature editor is one `EditorModule` subclass:
 - **Story** (`story`) — story-line design, story text writing, scenes, choices,
   branches, endings (endings are part of the story), per-locale text, in-game font
   selection per node, portrait expression per line, live story preview.
-- **Character** (`character`) — characters, portraits and portrait animation
-  (expression → texture/frames), name localization, shot/bomb, HUD name colour.
+- **Character** (`character`) — characters, portraits and portrait animation (expression → texture/frames), name
+  localization, shot/bomb, HUD name colour.
 - **Audio** (`audio`) — music/SFX/voice library: import, metadata, loop/fade,
   BGM style tags; BGM style-switching rules live in the Config module.
 - **Fonts** (`fonts`) — in-game fonts: import TTF/OTF, pixel size, line height,
@@ -28,8 +28,8 @@ Each feature editor is one `EditorModule` subclass:
 - **Config** (`config`) — game configuration: display/resolution presets, audio
   volumes + BGM style-switching rules, key bindings (gameplay), gameplay values,
   startup flow; generates the runtime `game.json`/config that the game reads.
-- **Bullet** (`bullet`) — bullet designer: custom mathematical motion functions
-  (plain expressions + LaTeX authoring/recognition), bullet shapes with imported
+- **Bullet** (`bullet`) — bullet designer: custom mathematical motion functions (plain expressions + LaTeX
+  authoring/recognition), bullet shapes with imported
   textures, advanced bullets (lasers, aimed-at-player, custom shapes), spell card
   effects, live sandbox preview.
 
@@ -152,11 +152,11 @@ public:
 };
 ```
 
-  Bind the module's undo/redo to the shell's `edit.undo`/`edit.redo` actions while
-  the module is active by connecting in `onActivated()` (disconnect in
-  `onDeactivated()`), or expose the stack through the inspector widget's focus.
-  Snapshot-per-edit is acceptable for documents of this size; coalesce continuous
-  drags (see the timeline widget's `eventMoved` release-only signal).
+Bind the module's undo/redo to the shell's `edit.undo`/`edit.redo` actions while
+the module is active by connecting in `onActivated()` (disconnect in
+`onDeactivated()`), or expose the stack through the inspector widget's focus.
+Snapshot-per-edit is acceptable for documents of this size; coalesce continuous
+drags (see the timeline widget's `eventMoved` release-only signal).
 
 ## 5. i18n rules
 
@@ -178,6 +178,7 @@ context.shortcuts->defineAction("stage.insertWave", "tools", "action.stage.inser
 QAction* action = context.shortcuts->ensureAction("stage.insertWave", this);
 connect(action, &QAction::triggered, this, &StageModule::insertWave);
 ```
+
 - Use category `tools` for module commands unless a better existing category fits.
 - Return your actions in `moduleActions()`; the shell shows them under
   Tools > Editor Tools > <Module>.
@@ -186,12 +187,13 @@ connect(action, &QAction::triggered, this, &StageModule::insertWave);
 ## 7. Reusable widgets
 
 When available, use:
+
 - `framework/widgets/PropertyGrid.hpp` — sectioned property inspector rows.
 - `framework/widgets/TimelineWidget.hpp` + `TimelineModel` — tick-based multi-track
   timeline with playhead/zoom/drag/selection for stage and danmaku editing.
 - `framework/widgets/ColorButton.hpp`, `Vector2Edit.hpp`.
-If a widget header is not present yet, use plain Qt layout widgets and switch to
-PropertyGrid/TimelineWidget once they land (they are being written concurrently).
+  If a widget header is not present yet, use plain Qt layout widgets and switch to
+  PropertyGrid/TimelineWidget once they land (they are being written concurrently).
 
 ## 8. Building and verifying
 
@@ -203,8 +205,9 @@ cmake -S "." \
       -G Ninja -DCMAKE_PREFIX_PATH=/opt/homebrew/opt/qt -DVSTG_DESIGNER_BUILD_TESTS=OFF
 cmake --build ".build/dev" -j 8
 ```
-The build is CMake-glob based: new `.cpp` files are picked up automatically
-(re-run cmake after adding files if your Ninja is old).
+
+The build is CMake-glob based: new `.cpp` files are picked up automatically (re-run cmake after adding files if your
+Ninja is old).
 
 While other agents are concurrently writing files, transient build failures
 outside your directory are expected. Fix only errors in your own files and report
@@ -216,6 +219,7 @@ The application runs with:
 ```sh
 QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 ```
+
 (Use `QT_QPA_PLATFORM=offscreen` for headless smoke tests where possible.)
 
 ## 9. Quality bar

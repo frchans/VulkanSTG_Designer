@@ -21,38 +21,44 @@ class QPushButton;
 class QScrollArea;
 class QVBoxLayout;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    struct EditorContext;
 
-struct EditorContext;
+    class ResolutionPresetTable final : public QWidget
+    {
+    public:
+        explicit ResolutionPresetTable(EditorContext &context, QWidget *parent = nullptr);
 
-class ResolutionPresetTable final : public QWidget {
-public:
-    explicit ResolutionPresetTable(EditorContext& context, QWidget* parent = nullptr);
+        void retranslate();
 
-    void retranslate();
-    void setPresets(const std::vector<vstg::data::ResolutionPreset>& presets);
-    [[nodiscard]] const std::vector<vstg::data::ResolutionPreset>& presets() const {
-        return presets_;
-    }
+        void setPresets(const std::vector<vstg::data::ResolutionPreset> &presets);
 
-    std::function<void(const std::vector<vstg::data::ResolutionPreset>&)> onChanged;
+        [[nodiscard]] const std::vector<vstg::data::ResolutionPreset> &presets() const { return presets_; }
 
-private:
-    void rebuild();
-    void emitChanged();
-    void addPreset();
-    void removePreset(int index);
-    void movePreset(int index, int delta);
-    void editLabel(int index);
-    [[nodiscard]] QString translateKey(const char* key, const char* fallback) const;
+        std::function<void(const std::vector<vstg::data::ResolutionPreset> &)> onChanged;
 
-    EditorContext& context_;
-    std::vector<vstg::data::ResolutionPreset> presets_;
-    QScrollArea* scroll_{nullptr};
-    QWidget* rowsHost_{nullptr};
-    QVBoxLayout* rows_{nullptr};
-    QPushButton* addButton_{nullptr};
-    bool updating_{false};
-};
+    private:
+        void rebuild();
 
+        void emitChanged();
+
+        void addPreset();
+
+        void removePreset(int index);
+
+        void movePreset(int index, int delta);
+
+        void editLabel(int index);
+
+        [[nodiscard]] QString translateKey(const char *key, const char *fallback) const;
+
+        EditorContext &context_;
+        std::vector<vstg::data::ResolutionPreset> presets_;
+        QScrollArea *scroll_{nullptr};
+        QWidget *rowsHost_{nullptr};
+        QVBoxLayout *rows_{nullptr};
+        QPushButton *addButton_{nullptr};
+        bool updating_{false};
+    };
 } // namespace vstg::designer

@@ -27,56 +27,71 @@ class QRadioButton;
 class QSpinBox;
 class QTableWidget;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class CanvasManager;
+    class EditorSettings;
+    class LanguageManager;
 
-class CanvasManager;
-class EditorSettings;
-class LanguageManager;
+    namespace dialogs
+    {
+        class TranslationBinder;
+    }
 
-namespace dialogs {
-class TranslationBinder;
-}
+    class ResolutionTestDialog final : public QDialog
+    {
+        Q_OBJECT
 
-class ResolutionTestDialog final : public QDialog {
-    Q_OBJECT
+    public:
+        ResolutionTestDialog(CanvasManager &canvas, LanguageManager &i18n, QWidget *parent = nullptr,
+                             EditorSettings *settings = nullptr);
 
-public:
-    ResolutionTestDialog(CanvasManager& canvas, LanguageManager& i18n, QWidget* parent = nullptr,
-                         EditorSettings* settings = nullptr);
-    ~ResolutionTestDialog() override;
+        ~ResolutionTestDialog() override;
 
-private:
-    void buildUi();
-    void retranslateUi();
-    void loadFromSettings();
-    void onSelectionChanged();
-    void onCustomSizeChanged();
-    void onApply();
-    void onCaptureScreenshot();
-    void updateDpiInfo();
-    void updateAvailability();
-    void showFeedback(const QString& message, bool error);
-    void selectPresetForSize(int width, int height);
-    [[nodiscard]] int selectedWidth() const;
-    [[nodiscard]] int selectedHeight() const;
-    [[nodiscard]] QString scalingSetting() const;
+    private:
+        void buildUi();
 
-    CanvasManager& canvas_;
-    LanguageManager& i18n_;
-    EditorSettings* settings_{nullptr};
-    std::unique_ptr<dialogs::TranslationBinder> binder_;
+        void retranslateUi();
 
-    QTableWidget* presetsTable_{nullptr};
-    QSpinBox* customWidthSpin_{nullptr};
-    QSpinBox* customHeightSpin_{nullptr};
-    QRadioButton* letterboxRadio_{nullptr};
-    QRadioButton* stretchRadio_{nullptr};
-    QRadioButton* integerRadio_{nullptr};
-    QLabel* dpiInfoLabel_{nullptr};
-    QLabel* feedbackLabel_{nullptr};
-    QPushButton* applyButton_{nullptr};
-    QPushButton* captureButton_{nullptr};
-    bool loading_{false};
-};
+        void loadFromSettings();
 
+        void onSelectionChanged();
+
+        void onCustomSizeChanged();
+
+        void onApply();
+
+        void onCaptureScreenshot();
+
+        void updateDpiInfo();
+
+        void updateAvailability();
+
+        void showFeedback(const QString &message, bool error);
+
+        void selectPresetForSize(int width, int height);
+
+        [[nodiscard]] int selectedWidth() const;
+
+        [[nodiscard]] int selectedHeight() const;
+
+        [[nodiscard]] QString scalingSetting() const;
+
+        CanvasManager &canvas_;
+        LanguageManager &i18n_;
+        EditorSettings *settings_{nullptr};
+        std::unique_ptr<dialogs::TranslationBinder> binder_;
+
+        QTableWidget *presetsTable_{nullptr};
+        QSpinBox *customWidthSpin_{nullptr};
+        QSpinBox *customHeightSpin_{nullptr};
+        QRadioButton *letterboxRadio_{nullptr};
+        QRadioButton *stretchRadio_{nullptr};
+        QRadioButton *integerRadio_{nullptr};
+        QLabel *dpiInfoLabel_{nullptr};
+        QLabel *feedbackLabel_{nullptr};
+        QPushButton *applyButton_{nullptr};
+        QPushButton *captureButton_{nullptr};
+        bool loading_{false};
+    };
 } // namespace vstg::designer

@@ -8,27 +8,32 @@
 
 class QPlainTextEdit;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class LanguageManager;
 
-class LanguageManager;
+    class LogPanel : public QWidget
+    {
+        Q_OBJECT
 
-class LogPanel : public QWidget {
-    Q_OBJECT
+    public:
+        explicit LogPanel(LanguageManager *i18n, QWidget *parent = nullptr);
 
-public:
-    explicit LogPanel(LanguageManager* i18n, QWidget* parent = nullptr);
+        void append(const QString &text);
 
-    void append(const QString& text);
-    void clear();
-    void retranslate();
-    [[nodiscard]] QString text() const;
+        void clear();
 
-signals:
-    void logCleared();
+        void retranslate();
 
-private:
-    LanguageManager* i18n_{nullptr};
-    QPlainTextEdit* output_{nullptr};
-};
+        [[nodiscard]] QString text() const;
 
+        signals:
+
+
+        void logCleared();
+
+    private:
+        LanguageManager *i18n_{nullptr};
+        QPlainTextEdit *output_{nullptr};
+    };
 } // namespace vstg::designer

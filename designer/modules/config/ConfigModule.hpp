@@ -29,84 +29,110 @@
 
 class QAction;
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    class ConfigInspector;
+    class ConfigPreviewScene;
 
-class ConfigInspector;
-class ConfigPreviewScene;
+    class ConfigModule final : public EditorModule
+    {
+        Q_OBJECT
 
-class ConfigModule final : public EditorModule {
-    Q_OBJECT
+    public:
+        explicit ConfigModule(QObject *parent = nullptr);
 
-public:
-    explicit ConfigModule(QObject* parent = nullptr);
-    ~ConfigModule() override;
+        ~ConfigModule() override;
 
-    // ---- EditorModule ------------------------------------------------------
-    [[nodiscard]] QString id() const override { return QStringLiteral("config"); }
-    [[nodiscard]] QString titleKey() const override { return QStringLiteral("module.config.title"); }
-    [[nodiscard]] QString iconText() const override { return QStringLiteral("CFG"); }
-    [[nodiscard]] int order() const override { return 80; }
+        // ---- EditorModule ------------------------------------------------------
+        [[nodiscard]] QString id() const override { return QStringLiteral("config"); }
+        [[nodiscard]] QString titleKey() const override { return QStringLiteral("module.config.title"); }
+        [[nodiscard]] QString iconText() const override { return QStringLiteral("CFG"); }
+        [[nodiscard]] int order() const override { return 80; }
 
-    void initialize(EditorContext& context) override;
-    void shutdown() override;
-    void retranslate() override;
+        void initialize(EditorContext &context) override;
 
-    [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
-    bool openDocument(vstg::data::DocumentType type, const QString& id) override;
+        void shutdown() override;
 
-    QWidget* inspectorWidget() override;
-    [[nodiscard]] QString inspectorTitleKey() const override {
-        return QStringLiteral("module.config.inspector");
-    }
+        void retranslate() override;
 
-    [[nodiscard]] QList<QAction*> moduleActions() override;
-    PreviewScene* previewScene() override;
+        [[nodiscard]] QList<vstg::data::DocumentType> documentTypes() const override;
 
-    void onActivated() override;
-    void onProjectOpened() override;
-    void onProjectClosed() override;
-    void onProjectSaved() override;
+        bool openDocument(vstg::data::DocumentType type, const QString &id) override;
 
-    [[nodiscard]] bool hasUnsavedChanges() const override;
-    bool saveCurrentDocument(QString* error = nullptr) override;
-    [[nodiscard]] QString currentDocumentName() const override;
+        QWidget *inspectorWidget() override;
 
-private:
-    void createActions();
-    void refreshActionTexts();
-    void updateActionStates();
-    void ensureWidgets();
+        [[nodiscard]] QString inspectorTitleKey() const override { return QStringLiteral("module.config.inspector"); }
 
-    [[nodiscard]] vstg::data::ContentDatabase* mutableContent();
-    [[nodiscard]] const vstg::data::ContentDatabase* content() const;
-    [[nodiscard]] vstg::data::GameConfig* currentConfig();
-    [[nodiscard]] const vstg::data::GameConfig* currentConfig() const;
-    void registerDocument(const QString& id);
-    void selectDefaultDocument();
-    void updatePreview();
-    void onDocumentSelected(const QString& id);
-    void onDocumentEdited(const QString& id);
+        [[nodiscard]] QList<QAction *> moduleActions() override;
 
-    void createConfiguration();
-    void resetKeybindings();
-    void generateRuntimeConfig();
-    // Copies the startup entry points into Content/game.json and points its
-    // gameConfig field at the edited document.
-    bool syncGameManifest(QString* error);
-    bool writeRuntimeSummary(QString* error);
+        PreviewScene *previewScene() override;
 
-    void setStatus(const QString& text);
-    void showError(const QString& title, const QString& message);
-    [[nodiscard]] QString translateKey(const char* key, const char* fallback) const;
+        void onActivated() override;
 
-    ConfigInspector* inspector_{nullptr};
-    std::unique_ptr<ConfigPreviewScene> scene_{};
-    QAction* generateAction_{nullptr};
-    QAction* resetBindingsAction_{nullptr};
-    QString currentId_{};
-    bool currentDirty_{false};
-};
+        void onProjectOpened() override;
 
-std::unique_ptr<EditorModule> createConfigModule();
+        void onProjectClosed() override;
 
+        void onProjectSaved() override;
+
+        [[nodiscard]] bool hasUnsavedChanges() const override;
+
+        bool saveCurrentDocument(QString *error = nullptr) override;
+
+        [[nodiscard]] QString currentDocumentName() const override;
+
+    private:
+        void createActions();
+
+        void refreshActionTexts();
+
+        void updateActionStates();
+
+        void ensureWidgets();
+
+        [[nodiscard]] vstg::data::ContentDatabase *mutableContent();
+
+        [[nodiscard]] const vstg::data::ContentDatabase *content() const;
+
+        [[nodiscard]] vstg::data::GameConfig *currentConfig();
+
+        [[nodiscard]] const vstg::data::GameConfig *currentConfig() const;
+
+        void registerDocument(const QString &id);
+
+        void selectDefaultDocument();
+
+        void updatePreview();
+
+        void onDocumentSelected(const QString &id);
+
+        void onDocumentEdited(const QString &id);
+
+        void createConfiguration();
+
+        void resetKeybindings();
+
+        void generateRuntimeConfig();
+
+        // Copies the startup entry points into Content/game.json and points its
+        // gameConfig field at the edited document.
+        bool syncGameManifest(QString *error);
+
+        bool writeRuntimeSummary(QString *error);
+
+        void setStatus(const QString &text);
+
+        void showError(const QString &title, const QString &message);
+
+        [[nodiscard]] QString translateKey(const char *key, const char *fallback) const;
+
+        ConfigInspector *inspector_{nullptr};
+        std::unique_ptr<ConfigPreviewScene> scene_{};
+        QAction *generateAction_{nullptr};
+        QAction *resetBindingsAction_{nullptr};
+        QString currentId_{};
+        bool currentDirty_{false};
+    };
+
+    std::unique_ptr<EditorModule> createConfigModule();
 } // namespace vstg::designer

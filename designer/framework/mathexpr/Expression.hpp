@@ -27,65 +27,76 @@
 #include <string>
 #include <vector>
 
-namespace vstg::designer::mathexpr {
+namespace vstg::designer::mathexpr
+{
+    // Per-evaluation variable values. Missing variables are compile errors when the
+    // expression is parsed, so the callback is only consulted for known names.
+    struct EvalContext
+    {
+        double t{0.0};
+        double tick{0.0};
+        double speed{0.0};
+        double angle{0.0};
+        double x{0.0};
+        double y{0.0};
+        double playerX{0.0};
+        double playerY{0.0};
+        double size{0.0};
+        double count{0.0};
+    };
 
-// Per-evaluation variable values. Missing variables are compile errors when the
-// expression is parsed, so the callback is only consulted for known names.
-struct EvalContext {
-    double t{0.0};
-    double tick{0.0};
-    double speed{0.0};
-    double angle{0.0};
-    double x{0.0};
-    double y{0.0};
-    double playerX{0.0};
-    double playerY{0.0};
-    double size{0.0};
-    double count{0.0};
-};
+    [[nodiscard]] std::vector<std::string> knownVariables();
 
-[[nodiscard]] std::vector<std::string> knownVariables();
-[[nodiscard]] std::vector<std::string> knownFunctions();
+    [[nodiscard]] std::vector<std::string> knownFunctions();
 
-class Expression {
-public:
-    Expression();
-    ~Expression();
-    Expression(const Expression&);
-    Expression& operator=(const Expression&);
-    Expression(Expression&&) noexcept;
-    Expression& operator=(Expression&&) noexcept;
+    class Expression
+    {
+    public:
+        Expression();
 
-    // Compiles `source`. On failure valid() == false and error() explains why.
-    static Expression compile(const std::string& source, std::string* error = nullptr);
-    // Recognises a LaTeX subset, lowers it to an expression and compiles it.
-    static Expression compileLatex(const std::string& latex, std::string* error = nullptr);
+        ~Expression();
 
-    [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] const std::string& source() const noexcept;
-    [[nodiscard]] const std::string& error() const noexcept;
-    [[nodiscard]] std::vector<std::string> variables() const;
+        Expression(const Expression &);
 
-    // Evaluates the AST. Invalid expressions and non-finite results return 0.
-    [[nodiscard]] double evaluate(const EvalContext& context) const;
+        Expression &operator=(const Expression &);
 
-    // Emits a C++17 expression string using the same variable names.
-    [[nodiscard]] std::string toCpp() const;
+        Expression(Expression &&) noexcept;
 
-    // Convenience: evaluate at t with all other variables zero.
-    [[nodiscard]] double at(double t) const;
+        Expression &operator=(Expression &&) noexcept;
 
-private:
-    struct Impl;
-    std::unique_ptr<Impl> impl_;
-};
+        // Compiles `source`. On failure valid() == false and error() explains why.
+        static Expression compile(const std::string &source, std::string *error = nullptr);
 
-// Converts a supported LaTeX subset to a plain expression. Empty result + error
-// when the construct is unsupported (e.g. matrices, sums, integrals).
-[[nodiscard]] std::string latexToExpression(const std::string& latex, std::string* error = nullptr);
+        // Recognises a LaTeX subset, lowers it to an expression and compiles it.
+        static Expression compileLatex(const std::string &latex, std::string *error = nullptr);
 
-// Self-test used by the Designer's math panel and by tests. Returns a list of
-// human readable failures; empty means every case passed.
-[[nodiscard]] std::vector<std::string> selfTest();
+        [[nodiscard]] bool valid() const noexcept;
 
+        [[nodiscard]] const std::string &source() const noexcept;
+
+        [[nodiscard]] const std::string &error() const noexcept;
+
+        [[nodiscard]] std::vector<std::string> variables() const;
+
+        // Evaluates the AST. Invalid expressions and non-finite results return 0.
+        [[nodiscard]] double evaluate(const EvalContext &context) const;
+
+        // Emits a C++17 expression string using the same variable names.
+        [[nodiscard]] std::string toCpp() const;
+
+        // Convenience: evaluate at t with all other variables zero.
+        [[nodiscard]] double at(double t) const;
+
+    private:
+        struct Impl;
+        std::unique_ptr<Impl> impl_;
+    };
+
+    // Converts a supported LaTeX subset to a plain expression. Empty result + error
+    // when the construct is unsupported (e.g. matrices, sums, integrals).
+    [[nodiscard]] std::string latexToExpression(const std::string &latex, std::string *error = nullptr);
+
+    // Self-test used by the Designer's math panel and by tests. Returns a list of
+    // human readable failures; empty means every case passed.
+    [[nodiscard]] std::vector<std::string> selfTest();
 } // namespace vstg::designer::mathexpr

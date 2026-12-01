@@ -10,116 +10,89 @@
 #include "vstg/data/ContentDatabase.hpp"
 #include "vstg/data/Types.hpp"
 
-namespace vstg::designer {
+namespace vstg::designer
+{
+    using vstg::data::ContentDatabase;
 
-using vstg::data::ContentDatabase;
+    // =============================================================================
+    // Content lists used by the inspector
+    // =============================================================================
 
-// =============================================================================
-// Content lists used by the inspector
-// =============================================================================
+    QStringList DanmakuModule::shapeIds() const
+    {
+        const ContentDatabase *db = content();
+        QStringList ids;
+        if (db != nullptr) { for (const std::string &id: db->shapeIds()) { ids.append(danmakueditor::qs(id)); } }
+        return ids;
+    }
 
-QStringList DanmakuModule::shapeIds() const {
-    const ContentDatabase* db = content();
-    QStringList ids;
-    if (db != nullptr) {
-        for (const std::string& id : db->shapeIds()) {
-            ids.append(danmakueditor::qs(id));
-        }
+    QStringList DanmakuModule::motionIds() const
+    {
+        const ContentDatabase *db = content();
+        QStringList ids;
+        if (db != nullptr) { for (const std::string &id: db->motionIds()) { ids.append(danmakueditor::qs(id)); } }
+        return ids;
     }
-    return ids;
-}
 
-QStringList DanmakuModule::motionIds() const {
-    const ContentDatabase* db = content();
-    QStringList ids;
-    if (db != nullptr) {
-        for (const std::string& id : db->motionIds()) {
-            ids.append(danmakueditor::qs(id));
-        }
+    QStringList DanmakuModule::laserIds() const
+    {
+        const ContentDatabase *db = content();
+        QStringList ids;
+        if (db != nullptr) { for (const std::string &id: db->laserIds()) { ids.append(danmakueditor::qs(id)); } }
+        return ids;
     }
-    return ids;
-}
 
-QStringList DanmakuModule::laserIds() const {
-    const ContentDatabase* db = content();
-    QStringList ids;
-    if (db != nullptr) {
-        for (const std::string& id : db->laserIds()) {
-            ids.append(danmakueditor::qs(id));
-        }
+    QStringList DanmakuModule::advancedIds() const
+    {
+        const ContentDatabase *db = content();
+        QStringList ids;
+        if (db != nullptr) { for (const std::string &id: db->advancedIds()) { ids.append(danmakueditor::qs(id)); } }
+        return ids;
     }
-    return ids;
-}
 
-QStringList DanmakuModule::advancedIds() const {
-    const ContentDatabase* db = content();
-    QStringList ids;
-    if (db != nullptr) {
-        for (const std::string& id : db->advancedIds()) {
-            ids.append(danmakueditor::qs(id));
-        }
+    QStringList DanmakuModule::textureIds() const
+    {
+        if (context().assets == nullptr) { return {}; }
+        return context().assets->textures();
     }
-    return ids;
-}
 
-QStringList DanmakuModule::textureIds() const {
-    if (context().assets == nullptr) {
-        return {};
+    QString DanmakuModule::localizedShapeName(const QString &id) const
+    {
+        const ContentDatabase *db = content();
+        if (db == nullptr || id.isEmpty()) { return id; }
+        const vstg::data::BulletShape *shape = db->findShape(id.toStdString());
+        if (shape == nullptr) { return id; }
+        const QString name = localized(shape->name);
+        return name.isEmpty() ? id : name;
     }
-    return context().assets->textures();
-}
 
-QString DanmakuModule::localizedShapeName(const QString& id) const {
-    const ContentDatabase* db = content();
-    if (db == nullptr || id.isEmpty()) {
-        return id;
+    QString DanmakuModule::localizedMotionName(const QString &id) const
+    {
+        const ContentDatabase *db = content();
+        if (db == nullptr || id.isEmpty()) { return id; }
+        const vstg::data::BulletMotion *motion = db->findMotion(id.toStdString());
+        if (motion == nullptr) { return id; }
+        const QString name = localized(motion->name);
+        return name.isEmpty() ? id : name;
     }
-    const vstg::data::BulletShape* shape = db->findShape(id.toStdString());
-    if (shape == nullptr) {
-        return id;
-    }
-    const QString name = localized(shape->name);
-    return name.isEmpty() ? id : name;
-}
 
-QString DanmakuModule::localizedMotionName(const QString& id) const {
-    const ContentDatabase* db = content();
-    if (db == nullptr || id.isEmpty()) {
-        return id;
+    QString DanmakuModule::localizedLaserName(const QString &id) const
+    {
+        const ContentDatabase *db = content();
+        if (db == nullptr || id.isEmpty()) { return id; }
+        const vstg::data::LaserSpec *laser = db->findLaser(id.toStdString());
+        if (laser == nullptr) { return id; }
+        const QString name = localized(laser->name);
+        return name.isEmpty() ? id : name;
     }
-    const vstg::data::BulletMotion* motion = db->findMotion(id.toStdString());
-    if (motion == nullptr) {
-        return id;
-    }
-    const QString name = localized(motion->name);
-    return name.isEmpty() ? id : name;
-}
 
-QString DanmakuModule::localizedLaserName(const QString& id) const {
-    const ContentDatabase* db = content();
-    if (db == nullptr || id.isEmpty()) {
-        return id;
+    QString DanmakuModule::localizedAdvancedName(const QString &id) const
+    {
+        const ContentDatabase *db = content();
+        if (db == nullptr || id.isEmpty()) { return id; }
+        const vstg::data::AdvancedBulletSpec *advanced = db->findAdvanced(id.toStdString());
+        if (advanced == nullptr) { return id; }
+        const QString name = localized(advanced->name);
+        return name.isEmpty() ? id : name;
     }
-    const vstg::data::LaserSpec* laser = db->findLaser(id.toStdString());
-    if (laser == nullptr) {
-        return id;
-    }
-    const QString name = localized(laser->name);
-    return name.isEmpty() ? id : name;
-}
-
-QString DanmakuModule::localizedAdvancedName(const QString& id) const {
-    const ContentDatabase* db = content();
-    if (db == nullptr || id.isEmpty()) {
-        return id;
-    }
-    const vstg::data::AdvancedBulletSpec* advanced = db->findAdvanced(id.toStdString());
-    if (advanced == nullptr) {
-        return id;
-    }
-    const QString name = localized(advanced->name);
-    return name.isEmpty() ? id : name;
-}
-
-
 } // namespace vstg::designer
