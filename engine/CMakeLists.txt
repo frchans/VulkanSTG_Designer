@@ -52,6 +52,17 @@ endif ()
 if (NOT DEFINED VSTG_FETCH_DEPS)
     option(VSTG_FETCH_DEPS "Allow FetchContent fallbacks when system deps are missing" ON)
 endif ()
+# Shared libraries by default: the Designer, the engine tests, the demo game and any
+# generated game can then share one engine binary instead of each linking a private
+# copy of every object file. Pass -DVSTG_ENGINE_SHARED=OFF for a single-binary build.
+if (NOT DEFINED VSTG_ENGINE_SHARED)
+    option(VSTG_ENGINE_SHARED "Build the engine as shared libraries (dll/so/dylib)" ON)
+endif ()
+if (VSTG_ENGINE_SHARED)
+    set(VSTG_LIBRARY_TYPE SHARED)
+else ()
+    set(VSTG_LIBRARY_TYPE STATIC)
+endif ()
 
 include(GNUInstallDirs)
 set(CMAKE_CXX_STANDARD 17)
@@ -86,7 +97,7 @@ if (VSTG_BUILD_GLFW_BACKEND)
     if (TARGET glfw)
         set(VSTG_GLFW_TARGET glfw)
     elseif (VSTG_FETCH_DEPS)
-        message(STATUS "VulkanSTGEngine: GLFW not found, fetching glfw 3.4.0")
+        message(STATUS "VulkanSTGEngine: GLFW not found, fetching glfw 3.4")
         include(FetchContent)
         set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
         set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -94,7 +105,7 @@ if (VSTG_BUILD_GLFW_BACKEND)
         set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
         FetchContent_Declare(glfw
                 GIT_REPOSITORY https://github.com/glfw/glfw.git
-                GIT_TAG 3.4.0)
+                GIT_TAG 3.4)
         FetchContent_MakeAvailable(glfw)
         set(VSTG_GLFW_TARGET glfw)
     else ()
@@ -151,11 +162,26 @@ function(vstg_common_target target)
     set_target_properties(${target} PROPERTIES
             CXX_EXTENSIONS OFF
             POSITION_INDEPENDENT_CODE ON)
+    if (VSTG_ENGINE_SHARED)
+        # Runtime artifacts (dll/so/dylib) go next to the executables so every tool and
+        # generated game finds them without touching PATH; import libraries stay in lib/.
+        set_target_properties(${target} PROPERTIES
+                RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+                LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
+                ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+        if (WIN32)
+            # Export every public symbol without decorating ~40 headers with
+            # __declspec: the engine is consumed from the same toolchain that built it
+            # (Designer, tests, generated games), so a class-level export macro would
+            # only add noise.
+            set_target_properties(${target} PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+        endif ()
+    endif ()
     vstg_apply_warnings(${target})
 endfunction()
 
 # ---- vstg_core --------------------------------------------------------------
-add_library(vstg_core STATIC ${VSTG_CORE_SOURCES})
+add_library(vstg_core ${VSTG_LIBRARY_TYPE} ${VSTG_CORE_SOURCES})
 add_library(vstg::core ALIAS vstg_core)
 vstg_common_target(vstg_core)
 target_include_directories(vstg_core PRIVATE
@@ -163,9 +189,13 @@ target_include_directories(vstg_core PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 set_target_properties(vstg_core PROPERTIES EXPORT_NAME core)
 target_compile_definitions(vstg_core PUBLIC VSTG_ENGINE_VERSION="${VSTG_VERSION}")
+# Consumers of the shared library must import the symbols on Windows.
+if (VSTG_ENGINE_SHARED AND WIN32)
+    target_compile_definitions(vstg_core INTERFACE VSTG_ENGINE_SHARED=1)
+endif ()
 
 # ---- vstg_engine ------------------------------------------------------------
-add_library(vstg_engine STATIC ${VSTG_ENGINE_SOURCES})
+add_library(vstg_engine ${VSTG_LIBRARY_TYPE} ${VSTG_ENGINE_SOURCES})
 add_library(vstg::engine ALIAS vstg_engine)
 vstg_common_target(vstg_engine)
 target_include_directories(vstg_engine PRIVATE
@@ -173,6 +203,9 @@ target_include_directories(vstg_engine PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 target_link_libraries(vstg_engine PUBLIC vstg_core Vulkan::Vulkan)
 set_target_properties(vstg_engine PROPERTIES EXPORT_NAME engine)
+if (VSTG_ENGINE_SHARED AND WIN32)
+    target_compile_definitions(vstg_engine INTERFACE VSTG_ENGINE_SHARED=1)
+endif ()
 
 if (VSTG_BUILD_GLFW_BACKEND)
     target_link_libraries(vstg_engine PUBLIC ${VSTG_GLFW_TARGET})

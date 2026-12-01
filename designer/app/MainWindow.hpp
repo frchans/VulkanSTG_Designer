@@ -7,20 +7,25 @@
 //   │ Menu bar                                                     │
 //   ├────┬─────────────────────────────────────────┬───────────────┤
 //   │Rail│  Canvas header: editor · document ·      │  Inspector    │
-//   │ 52 │  play/pause · resolution · fullscreen    │  (module)     │
-//   │ px ├─────────────────────────────────────────┤               │
-//   │    │                                         │               │
+//   │ 52 │  resolution · fullscreen                 │  (module)     │
+//   │ px ├─────────────────────────────────────────┤  ── module    │
+//   │    │                                         │  rail on top  │
 //   │    │         CENTRAL VULKAN CANVAS           │               │
 //   │    │    (the only game render surface)       │               │
+//   │    ├─────────────────────────────────────────┤               │
+//   │    │  Canvas footer: restart · play · step    │               │
 //   ├────┴─────────────────────────────────────────┴───────────────┤
 //   │ Timeline (module) │ Log │ Validation                     │
 //   └──────────────────────────────────────────────────────────────┘
 //
-// The horizontal module toolbar is replaced by a compact horizontal editor rail
-// (EditorModule::iconText() glyphs, exclusive checkable buttons, localized
-// tooltips). Fullscreen Preview (F11) hides all chrome and shows the canvas
-// only; the dedicated view.exitFullscreen action (Escape, window-scoped, enabled
-// only in fullscreen) restores the saved shell state.
+// The module switcher (one glyph button per editor) is docked at the top of the
+// right-hand tab column, directly above the inspector docks it belongs with. The
+// canvas header keeps the document identity plus the resolution quick picker and
+// the fullscreen toggle; the playback transport sits in a slim footer directly
+// under the canvas, where a video player would put it. Fullscreen Preview (F11)
+// hides all chrome and shows the canvas only; the dedicated view.exitFullscreen
+// action (Escape, window-scoped, enabled only in fullscreen) restores the saved
+// shell state.
 // =============================================================================
 
 #include <QByteArray>
@@ -71,7 +76,8 @@ namespace vstg::designer
         // Called by DesignerApplication after modules are initialized.
         void finalizeModules();
 
-        // ---- Project lifecycle (used by menus, welcome flow and DesignerApplication)
+        // ---- Project lifecycle (delegated to DesignerApplication, which owns the
+        // launcher / main-window session switch)
         void newProject();
 
         bool openProjectDialog();
@@ -82,7 +88,12 @@ namespace vstg::designer
 
         void openRecentProject(const QString &path);
 
-        bool confirmDiscardChanges();
+        // Asks for unsaved changes; `dialogParent` overrides the message box parent
+        // (the launcher is the parent when the main window is hidden).
+        bool confirmDiscardChanges(QWidget *dialogParent = nullptr);
+
+        // Persists window geometry and dock layout (called before quitting).
+        void saveShellState();
 
         // ---- Document routing
         void openDocument(vstg::data::DocumentType type, const QString &id);
@@ -121,6 +132,8 @@ namespace vstg::designer
 
         void changeEvent(QEvent *event) override;
 
+        void showEvent(QShowEvent *event) override;
+
     private
         slots:
 
@@ -146,6 +159,8 @@ namespace vstg::designer
 
         QWidget *createCanvasHeader(QWidget *parent);
 
+        QWidget *createCanvasFooter(QWidget *parent);
+
         void updateCanvasHeader();
 
         void onResolutionQuickActivated(int index);
@@ -157,6 +172,10 @@ namespace vstg::designer
         void createToolbars();
 
         void createEditorRail();
+
+        // Places the module switcher dock at the top of the right-hand column, above
+        // the inspector tabs (deferred until the restored layout has been applied).
+        void placeModuleDock();
 
         void createDocks();
 
@@ -200,6 +219,19 @@ namespace vstg::designer
 
         void showAbout();
 
+        // Project > Set game icon...: converts the picked image into the two files the
+        // generated game uses (Content/game_icon.png + Source/game_icon.ico).
+        void setGameIcon();
+
+        // Module editors create their dock widgets lazily with the main window as
+        // parent (EditorModule::inspectorWidget()/timelineWidget()/
+        // extraPanelWidget()); only the active module's widgets are reparented into
+        // the dock stacks. When a project is opened while the main window is still
+        // hidden (launcher flow), Qt would show all those not-yet-docked widgets at
+        // the window origin once the window becomes visible. This hides every module
+        // widget that is not currently docked.
+        void hideInactiveModulePanels();
+
         [[nodiscard]] QString projectRootForDialogs() const;
 
         [[nodiscard]] QString sanitizeId(const QString &text) const;
@@ -221,6 +253,7 @@ namespace vstg::designer
         QWidget *centralPlaceholder_{nullptr};
 
         QDockWidget *projectDock_{nullptr};
+        QDockWidget *moduleDock_{nullptr};
         QDockWidget *inspectorDock_{nullptr};
         QDockWidget *timelineDock_{nullptr};
         QDockWidget *extraDock_{nullptr};
@@ -243,12 +276,15 @@ namespace vstg::designer
         QActionGroup *moduleGroup_{nullptr};
         std::map<QString, QAction *> moduleActions_;
 
-        // Central area: slim canvas header above the single Vulkan canvas.
+        // Central area: slim canvas header, the single Vulkan canvas and the playback
+        // transport footer directly below it.
         QWidget *canvasContainer_{nullptr};
         QWidget *canvasHeader_{nullptr};
+        QWidget *canvasFooter_{nullptr};
         QLabel *canvasGlyphLabel_{nullptr};
         QLabel *canvasEditorLabel_{nullptr};
         QLabel *canvasDocumentLabel_{nullptr};
+        QLabel *canvasPreviewLabel_{nullptr};
         QToolButton *playPauseButton_{nullptr};
         QToolButton *stepButton_{nullptr};
         QToolButton *restartButton_{nullptr};
@@ -271,6 +307,5 @@ namespace vstg::designer
         QLabel *moduleStatus_{nullptr};
         QLabel *canvasStatus_{nullptr};
         QLabel *fpsStatus_{nullptr};
-        bool closingAfterPrompt_{false};
     };
 } // namespace vstg::designer

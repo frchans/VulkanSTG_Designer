@@ -123,6 +123,7 @@ namespace vstg::designer
         model_ = model;
         selection_.clear();
         playheadTick_ = 0;
+        playheadFraction_ = 0.0;
         hoverEventId_ = -1;
         clearDragState();
         hasPendingRange_ = false;
@@ -153,11 +154,58 @@ namespace vstg::designer
     // Playhead / selection
     // ---------------------------------------------------------------------------
 
-    void TimelineWidget::setPlayhead(int tick)
+    void TimelineWidget::setPlayhead(int tick, double fraction)
     {
-        playheadTick_ = clampTick(tick);
-        if (followPlayhead_) { ensurePlayheadVisible(); }
-        update();
+        const int length = model_ != nullptr ? model_->lengthTicks() : 0;
+        const int clamped = clampTick(tick);
+        // The sub-tick fraction only exists while the preview clock runs; at the last
+        // tick (or when the caller passes none) the marker sits exactly on the tick.
+        const double nextFraction = clamped == tick && clamped < length
+                                        ? std::clamp(fraction, 0.0, 0.999)
+                                        : 0.0;
+        if (clamped == playheadTick_ && std::fabs(nextFraction - playheadFraction_) < 1e-6) { return; }
+        const double previousPosition = playheadPosition();
+        const bool tickChanged = clamped != playheadTick_;
+        playheadTick_ = clamped;
+        playheadFraction_ = nextFraction;
+        if (followPlayhead_ && ensurePlayheadVisible())
+        {
+            update(); // the view scrolled, so every track and the ruler moved
+            return;
+        }
+        repaintPlayhead(previousPosition, tickChanged);
+    }
+
+    void TimelineWidget::repaintPlayhead(double previousPosition, bool tickChanged)
+    {
+        // Active gestures (drag ghost, rubber band) paint across the whole content, so
+        // they keep the simple full repaint.
+        if (!isVisible() || dragMode_ != DragMode::None)
+        {
+            update();
+            return;
+        }
+        const QRect content = contentRect();
+        if (content.isEmpty() || !(zoom_ > 0.0))
+        {
+            update();
+            return;
+        }
+        const auto strip = [&](double position) -> QRect
+        {
+            const double x = tickToX(position);
+            // The marker is a 2 px line plus a +/-6 px triangle, so a 20 px wide
+            // column covers both the old and the new position.
+            const int left = int(std::floor(x)) - 10;
+            return QRect(left, kHeaderHeight - 14, 20, content.bottom() - kHeaderHeight + 15);
+        };
+        QRect damage = strip(previousPosition).united(strip(playheadPosition()));
+        if (tickChanged)
+        {
+            // The gutter header shows the playhead timecode.
+            damage = damage.united(QRect(0, 0, kGutterWidth, kHeaderHeight));
+        }
+        update(damage);
     }
 
     void TimelineWidget::setFollowPlayhead(bool follow)
@@ -169,9 +217,7 @@ namespace vstg::designer
             update();
         }
     }
-
     void TimelineWidget::setSelection(const QList<int> &eventIds) { setSelectionInternal(eventIds, false); }
-
     void TimelineWidget::setSelectionInternal(const QList<int> &eventIds, bool emitSignal)
     {
         QList<int> filtered;
@@ -392,18 +438,22 @@ namespace vstg::designer
         }
     }
 
-    void TimelineWidget::ensurePlayheadVisible()
+    bool TimelineWidget::ensurePlayheadVisible()
     {
-        if (contentWidth() <= 0 || !(zoom_ > 0.0)) { return; }
+        if (contentWidth() <= 0 || !(zoom_ > 0.0)) { return false; }
         const double visible = double(contentWidth()) / zoom_;
+        const double position = playheadPosition();
         const double start = viewStartTick_;
         const double end = start + visible;
-        if (double(playheadTick_) < start + 1.0 || double(playheadTick_) > end - 1.0)
-        {
-            viewStartTick_ = double(playheadTick_) - visible * 0.5;
-            clampView();
-            updateScrollBars();
-        }
+        if (position >= start + 1.0 && position <= end - 1.0) { return false; }
+        // Page the view instead of re-centering: the marker lands near the edge it
+        // crossed, so following playback only shifts by a small step (a video player
+        // scrolls the same way) rather than jumping a whole screen.
+        constexpr double kFollowMargin = 0.88;
+        viewStartTick_ = position - visible * (position < start + 1.0 ? 0.12 : kFollowMargin);
+        clampView();
+        updateScrollBars();
+        return true;
     }
 
     int TimelineWidget::firstVisibleTick() const
@@ -929,7 +979,7 @@ namespace vstg::designer
     void TimelineWidget::paintPlayhead(QPainter &painter, const QRect &content)
     {
         if (model_ == nullptr || content.isEmpty() || !(zoom_ > 0.0)) { return; }
-        const double x = tickToX(double(playheadTick_));
+        const double x = tickToX(playheadPosition());
         if (x < content.left() - 2 || x > content.right() + 2) { return; }
         painter.save();
         painter.setRenderHint(QPainter::Antialiasing, true);
@@ -1002,9 +1052,10 @@ namespace vstg::designer
         dragMode_ = DragMode::Playhead;
         setCursor(Qt::SizeHorCursor);
         const int clamped = clampTick(tick);
-        if (clamped != playheadTick_)
+        if (clamped != playheadTick_ || playheadFraction_ > 0.0)
         {
             playheadTick_ = clamped;
+            playheadFraction_ = 0.0;
             update();
             emit playheadMoved(playheadTick_);
         }
@@ -1162,9 +1213,10 @@ namespace vstg::designer
                 {
                     const double clampedX = double(qBound(content.left(), pos.x(), content.right()));
                     const int tick = clampTick(int(std::lround(xToTick(clampedX))));
-                    if (tick != playheadTick_)
+                    if (tick != playheadTick_ || playheadFraction_ > 0.0)
                     {
                         playheadTick_ = tick;
+                        playheadFraction_ = 0.0;
                         update();
                         emit playheadMoved(tick);
                     }
@@ -1339,6 +1391,7 @@ namespace vstg::designer
                 if (tick != playheadTick_)
                 {
                     playheadTick_ = tick;
+                    playheadFraction_ = 0.0;
                     if (followPlayhead_) { ensurePlayheadVisible(); }
                     update();
                     emit playheadMoved(tick);
@@ -1353,6 +1406,7 @@ namespace vstg::designer
                 if (tick != playheadTick_)
                 {
                     playheadTick_ = tick;
+                    playheadFraction_ = 0.0;
                     if (followPlayhead_) { ensurePlayheadVisible(); }
                     update();
                     emit playheadMoved(tick);

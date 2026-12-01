@@ -405,7 +405,7 @@ namespace vstg::designer
             if (project_ != nullptr && project_->isOpen()) { preview_->setLayout(activeScreenLayout(*project_)); }
         }
         if (elementPanel_ != nullptr) { elementPanel_->setLogicalSize(size); }
-        if (context().canvas != nullptr) { context().canvas->setLogicalResolution(size.width(), size.height()); }
+        if (context().canvas != nullptr) { context().canvas->setContentResolution(size.width(), size.height()); }
     }
 
     QSize ScreensModule::logicalSize() const

@@ -1,5 +1,6 @@
 // VulkanSTG Designer entry point.
 #include <QApplication>
+#include <QIcon>
 #include <QMessageBox>
 
 #include "app/DesignerApplication.hpp"
@@ -17,6 +18,14 @@ int main(int argc, char **argv)
 #endif
     QApplication::setApplicationDisplayName(QStringLiteral("VulkanSTG Designer"));
     QApplication::setDesktopFileName(QStringLiteral("VulkanSTG_Designer"));
+    // The launcher hides while the main window is shown (and vice versa), so Qt
+    // must not quit just because the last visible window was hidden. Quitting is
+    // explicit: DesignerApplication::requestQuit() / automation --exit-after.
+    app.setQuitOnLastWindowClosed(false);
+    // Window/taskbar icon. The same artwork is compiled into the Windows .exe
+    // (designer/resources/app.rc.in); replace resources/icons/app.png|app.ico to
+    // rebrand, see docs/OPERATION_MANUAL.md "应用程序与游戏图标".
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/app.png")));
 
     vstg::designer::DesignerApplication::prepareVulkanEnvironment();
 

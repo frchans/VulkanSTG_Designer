@@ -11,6 +11,9 @@
 1. [产品简介](#1-产品简介)
 2. [安装与系统需求](#2-安装与系统需求)
 3. [构建与启动](#3-构建与启动)
+    - 3.1 [构建编辑器](#31-构建编辑器)
+    - 3.2 [启动编辑器](#32-启动编辑器)
+    - 3.3 [启动器（Launcher）](#33-启动器launcher)
 4. [界面总览](#4-界面总览)
 5. [中央画布与预览](#5-中央画布与预览)
 6. [项目管理](#6-项目管理)
@@ -21,10 +24,11 @@
     - 8.3 [界面编辑器 Screens（含启动画面 Splash）](#83-界面编辑器-screens含启动画面-splash)
     - 8.4 [剧情编辑器 Story（含结局）](#84-剧情编辑器-story含结局)
     - 8.5 [角色与立绘 Character](#85-角色与立绘-character)
-    - 8.6 [音乐与音效 Audio](#86-音乐与音效-audio)
-    - 8.7 [游戏字体 Fonts](#87-游戏字体-fonts)
-    - 8.8 [游戏配置 Config](#88-游戏配置-config)
-    - 8.9 [子弹设计器 Bullet](#89-子弹设计器-bullet)
+    - 8.6 [背景编辑器 Backgrounds](#86-背景编辑器-backgrounds)
+    - 8.7 [音乐与音效 Audio](#87-音乐与音效-audio)
+    - 8.8 [游戏字体 Fonts](#88-游戏字体-fonts)
+    - 8.9 [游戏配置 Config](#89-游戏配置-config)
+    - 8.10 [子弹设计器 Bullet](#810-子弹设计器-bullet)
 9. [快捷键](#9-快捷键)
 10. [设置](#10-设置)
 11. [多语言与内容本地化](#11-多语言与内容本地化)
@@ -32,6 +36,7 @@
 13. [生成项目结构与二次开发](#13-生成项目结构与二次开发)
 14. [故障排查](#14-故障排查)
 15. [附录](#15-附录)
+16. [构建产物、图标与帮助文档定制](#16-构建产物图标与帮助文档定制)
 
 ---
 
@@ -62,7 +67,10 @@ VulkanSTG Designer 是面向东方 Project 风格弹幕射击游戏（STG）的�
 - 所有 **游戏画面只出现在中央 Canvas**（唯一的 Vulkan 渲染面），侧栏/时间轴/
   属性面板都是普通 Qt 控件，不会另外渲染游戏；
 - 项目内容保存在 `Content/` 下的 JSON（schema v2），引用一律使用稳定 ID；
-- 编辑器预览与最终游戏使用 **同一套引擎与模拟**，所见即所得。
+- 编辑器预览与最终游戏使用 **同一套引擎与模拟**，所见即所得；
+- 外壳分为「启动器」与「主编辑器窗口」：未打开项目时显示启动器（最近项目、
+  设置、帮助中心），打开项目后进入主编辑器窗口（见
+  [3.3 启动器](#33-启动器launcher)）。
 
 ---
 
@@ -72,7 +80,7 @@ VulkanSTG Designer 是面向东方 Project 风格弹幕射击游戏（STG）的�
 |-------------------------|-------------------------------------------------------------------------------------------------------------------------|
 | macOS（arm64 / x86_64） | Xcode Command Line Tools、CMake ≥ 3.24、Ninja、Qt 6.5+、Vulkan Loader + MoltenVK、glslc                                 |
 | Linux                   | GCC ≥ 11 或 Clang ≥ 14、CMake ≥ 3.24、Ninja、Qt 6.5+（Core/Gui/Widgets/Concurrent）、Vulkan SDK（headers/loader/glslc） |
-| Windows                 | MSVC 2022、CMake ≥ 3.24、Ninja、Qt 6.5+、Vulkan SDK                                                                     |
+| Windows                 | MSVC 2022 或 MinGW-w64（GCC ≥ 13）、CMake ≥ 3.24、Ninja、Qt 6.5+（MinGW 版）、Vulkan SDK                                       |
 
 macOS 一键安装（Homebrew）：
 
@@ -96,6 +104,24 @@ cmake -S . -B build/dev -G Ninja \
       -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build/dev -j 8
 ```
+
+Windows 使用 Qt 官方 MinGW 预编译包即可（无需 Qt 账号），CLion 自带的 MinGW
+工具链可以直接编译：
+
+```powershell
+pip install aqtinstall
+aqt install-qt windows desktop 6.8.3 win64_mingw -O E:\Software\Qt
+```
+
+```bat
+cmake -S . -B cmake-build-debug -G Ninja ^
+      -DCMAKE_PREFIX_PATH=E:/Software/Qt/6.8.3/mingw_64 ^
+      -DCMAKE_BUILD_TYPE=Debug
+cmake --build cmake-build-debug --parallel 16
+```
+
+Windows 构建会把 Qt DLL/插件和编译器的 MinGW 运行库复制到 exe 同目录，因此在
+CLion 中直接 Run/Debug、或在构建目录执行 `ctest` 都不需要额外配置 `PATH`。
 
 或使用预设：
 
@@ -122,27 +148,91 @@ Vulkan SDK 在环境变量 `VULKAN_SDK` 中。
 QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 ```
 
-首次启动时若没有历史项目，会自动弹出「新建项目」对话框。
+启动后先显示 **启动器**（Launcher）欢迎页，可以新建/打开项目，或从最近项目列表继续；
+若上一次退出时项目仍处于打开状态（且启动设置为默认的「恢复上次项目」），则直接进入
+主编辑器窗口并恢复该项目。启动规则详见 [3.3 启动器](#33-启动器launcher)。
+
+### 3.3 启动器（Launcher）
+
+启动器是类似 JetBrains IDE 的欢迎窗口（768×640），在没有打开项目时显示。左侧为线稿
+图标导航栏：**项目（Projects）**、**设置（Settings）**、**关于（About）**；侧栏顶部显示
+产品名称与版本号。
+
+![启动器：项目页](images/launcher-projects.png)
+
+**项目页（Projects）**
+
+- 顶部 **新建项目（New Project）** 与 **打开项目（Open Project）** 按钮；
+- 项目搜索框：按项目名称或文件夹路径过滤；
+- 最近项目列表：每一项显示彩色首字母徽标、项目显示名称、项目文件夹路径，以及项目
+  引擎版本与最后修改时间；
+- **双击**项目（或选中后按 `Enter`）直接打开；
+- 每一项右侧的 **三点菜单**（在项目行上右键同样打开）：打开项目（Open Project）、
+  在文件管理器中显示（Show in File Manager）、复制路径（Copy Path）、
+  重命名…（Rename...）、从最近项目中移除（Remove from Recent Projects）；
+    - **重命名…** 修改 `project.vstg.json` 中的项目显示名称（对所有语言生效），
+      项目文件夹名保持不变；
+    - **从最近项目中移除** 只把路径移出最近列表，不会删除磁盘上的项目。
+
+![启动器：设置页](images/launcher-settings.png)
+
+**设置页（Settings）**
+
+- 完整设置面板内嵌在启动器中（不会打开第二个窗口），分页与主窗口
+  `工具 → 设置…` 的模态设置对话框相同；
+- 修改后点击右下角的 **应用** 提交修改，状态提示会显示提交结果；
+- 界面语言（「外观」页）与主题仍然**即时生效**，无需点击「应用」。
+
+![启动器：关于页与帮助中心](images/launcher-help.png)
+
+**关于页（About）**
+
+- 内嵌帮助中心：左侧是带搜索框的导航树，**操作手册** 可展开为手册的标题目录（由
+  `docs/OPERATION_MANUAL.md` 的标题自动生成），其下方是 **关于** 页；
+- 右侧显示渲染后的 Markdown 正文，点击手册标题可跳转到对应章节；
+- 「关于」页来自 `docs/ABOUT.md` / `docs/ABOUT.zh-CN.md`，重新打开 `帮助 → 关于`
+  （或重启应用）即可看到修改；手册可用「重新加载」即时刷新。
+
+**启动规则（会话）**
+
+| 上次退出 / 启动设置            | 下次启动时                                 |
+|--------------------------------|--------------------------------------------|
+| 项目仍处于打开状态             | 直接打开主编辑器窗口并恢复该项目（默认）   |
+| 项目已用「关闭项目」关闭       | 显示启动器                                 |
+| 启动设置为「总是显示启动器」   | 始终显示启动器                             |
+
+- 启动行为可在主窗口的 `工具 → 设置… → 启动` 或启动器的 **Settings → 启动** 中修改：
+  **恢复上次项目**（默认）/ **总是显示启动器**，下次启动时生效；
+- 如果上次的项目已被移动或删除（找不到 `project.vstg.json`），启动器会正常显示，
+  不会弹出错误对话框；
+- 关闭启动器窗口会退出整个程序；关闭主编辑器窗口同样退出程序；在编辑器中执行
+  `文件 → 关闭项目`（`Ctrl+W`）会关闭项目并回到启动器。
 
 ---
 
 ## 4. 界面总览
 
+未打开项目时显示启动器（见 [3.3 启动器](#33-启动器launcher)）；打开项目后进入下面的
+主编辑器窗口。
+
 ```
 ┌ 菜单栏：文件 编辑 视图 播放 项目 工具 帮助 ─────────────────────────────┐
-│ 工具栏：编辑器切换（关卡/弹幕/界面/剧情/角色/音频/字体/配置/子弹）      │
-│         播放控制 · 分辨率模拟 · 网格/安全区 · 截图                      │
 ├──────────────┬─────────────────────────────────┬─────────────────────┤
-│ 项目/资源树   │                                 │ 属性检查器 Inspector │
-│ （左侧停靠）  │       中央 Canvas（Vulkan）      │ （右侧停靠，随编辑器）│
-│              │   唯一的游戏画面渲染区            │                     │
+│ 项目/资源树   │ 画布标题条：编辑器 · 文档 · 分辨率 │ 编辑器切换栏（顶部） │
+│ （左侧停靠）  │                                 │ STG BUL DAN UI TXT  │
+│              │       中央 Canvas（Vulkan）      │ CHR BG AUD FNT CFG  │
+│              │   唯一的游戏画面渲染区            │ 属性检查器 Inspector │
+│              │                                 │ （右侧停靠，随编辑器）│
+│              ├─────────────────────────────────┤                     │
+│              │ 播放条：重开 · 播放/暂停 · 步进   │                     │
 ├──────────────┴─────────────────────────────────┴─────────────────────┤
 │ 时间轴 Timeline（随编辑器） │ 构建日志 Log │ 校验 Validation            │
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
-- **编辑器切换栏（顶部横向图标栏）**：一键切换九大编辑器，右侧属性栏与底部时间轴随之切换；
-- **画布标题条**：显示当前编辑器与正在编辑的文档名，并提供播放/步进与分辨率模拟快捷控件；
+- **编辑器切换栏（画布右侧选项卡列顶部）**：一键切换十大编辑器，右侧属性栏与底部时间轴随之切换；
+- **画布标题条**：显示当前编辑器与正在编辑的文档名，并提供分辨率模拟与全屏快捷控件；
+- **画布播放条（画布正下方）**：重开、播放/暂停、单帧步进，以及当前预览名称——和视频播放器一样贴在画面下方；
 - **属性检查器**：编辑当前选中对象的全部参数；无选中时显示提示；
 - **时间轴**：关卡/弹幕的时间轴，支持播放头拖动、缩放、事件框选与拖动；
 - **构建日志**：构建/运行时的完整输出；
@@ -150,13 +240,21 @@ QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 
 > 只有中央 Canvas 会渲染游戏画面。所有缩略图、时间轴、曲线图均由 Qt 绘制。
 
+![界面总览（中文）](images/ui-overview.png)
+
+> 帮助文档可直接编辑：`docs/OPERATION_MANUAL.md` 是本手册，`docs/ABOUT.md` /
+> `docs/ABOUT.zh-CN.md` 是「关于」页；图片放在 `docs/images/` 下，用
+> `![说明](images/文件名.png)` 插入。手册在「帮助 → 手册」或启动器「关于」页的
+> 帮助中心里点「重新加载」即可看到修改；「关于」页在重新打开 `帮助 → 关于` 时
+> 刷新。无需重新编译。目录与正文中的 `#锚点` 链接都可以点击跳转。
+
 ---
 
 ## 5. 中央画布与预览
 
 ### 5.1 播放控制
 
-中央工具栏提供：
+画布正下方的播放条提供：
 
 | 命令          | 默认快捷键          | 说明                                |
 |---------------|---------------------|-------------------------------------|
@@ -165,6 +263,9 @@ QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 | 单帧步进      | `Ctrl+→`            | 暂停状态下前进 1 tick               |
 | 跳到开头/结尾 | `Home` / `End`      | 时间轴首尾                          |
 | 倍速 +/−      | `Ctrl+]` / `Ctrl+[` | 0.1×–8× 预览速度                    |
+
+时间轴播放头按画布帧节奏（约 60 Hz，含 tick 内插值）连续移动，播放与拖动
+都不会出现整秒跳格。
 
 画布左下角显示：`PLAYING/PAUSED · 逻辑分辨率 · 缩放模式 · tick · fps`。
 
@@ -197,7 +298,10 @@ QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 - 布局保存在游戏配置（GameConfig）中，在「游戏配置」编辑器的 **Screen Layout** 区域编辑；
 - 侧栏可设置背景颜色/纹理、标题（5 种语言）、是否显示内置 HUD、可选叠加
   HUD 界面（Screen 文档的 UI 元素），以及装饰边框；
-- 画布逻辑尺寸随布局变化，分辨率模拟、截图与生成游戏都会使用该尺寸；
+- 默认情况下画布逻辑尺寸随布局变化，分辨率模拟、截图与生成游戏都会使用该尺寸；
+- 一旦在画布标题条里显式选择了分辨率（如 1920×1080），该分辨率会被固定下来：
+  切换编辑器、修改布局都不会把它改回去，预览内容会按所选分辨率缩放填充画布
+  （保持宽高比，按「缩放模式」letterbox/stretch/integer 处理）；
 - 生成的游戏同样读取该布局：游戏画面绘制在游戏区，侧栏/底栏绘制在外围；
   未设置布局的旧项目按「全画布」兼容运行。
 
@@ -232,26 +336,43 @@ QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 
 ### 6.1 新建项目
 
-`文件 → 新建项目…`（`Ctrl+Shift+N`）
+`文件 → 新建项目…`（`Ctrl+Shift+N`），或在启动器项目页点 **新建项目（New Project）**。
 
-| 字段                      | 说明                                                                             |
-|---------------------------|----------------------------------------------------------------------------------|
-| 项目名称                  | 支持五种语言的名称（en / zh-CN / zh-TW / ja / ko）                               |
-| 父目录                    | 项目文件夹的上级目录                                                             |
-| 项目 ID                   | `[a-z0-9_-]`，自动生成，可修改；决定项目文件夹名                                 |
-| 打包引擎（Vendor engine） | 默认开启。把内嵌引擎复制进 `vendor/VulkanSTG_Engine`，项目即可脱离编辑器自行构建 |
-| 逻辑分辨率                | 游戏逻辑分辨率                                                                   |
+| 字段             | 说明                                                                             |
+|------------------|----------------------------------------------------------------------------------|
+| 项目名称         | 单一名称：用于所有界面语言，并作为生成的游戏标题（不再按语言分别填写）           |
+| 项目 ID          | `[a-z0-9_-]`，自动生成，可修改；决定项目文件夹名                                 |
+| 项目模板         | **示例项目（Example project）** / **空白项目（Blank project）**                  |
+| 父文件夹         | 项目文件夹的上级目录（界面英文为 Parent folder）                                 |
+| 打包引擎源代码   | **Bundle engine sources**：默认开启；复制引擎源码到 `vendor/VulkanSTG_Engine`    |
+| 逻辑分辨率       | 游戏逻辑分辨率                                                                   |
+
+![新建项目对话框（空白项目模板）](images/new-project-dialog.png)
+
+**示例项目** 生成可玩的 STG 竖切示例（启动/标题/主菜单/序章/关卡/Boss/符卡/结局）。
+**空白项目** 只包含 `project.vstg.json`、`Content/game.json`、
+`Content/config/default.json`、一个 `bg_default` 背景、启动/标题两个画面和
+`main_font` 字体；游戏启动后会停留在标题画面，直到在「游戏配置」中设置
+`startupStage`、`story`、`endingScreen` 等入口。勾选 **打包引擎源代码**
+（Bundle engine sources）会把内嵌引擎源码复制进 `vendor/VulkanSTG_Engine`，
+项目即可脱离编辑器自行构建。两种模板都会生成可直接打开的 `project.vstg.json`
+与可自行构建的 `Source/`、`CMakeLists.txt`、`scripts/`。
 
 创建后目录结构见[第 13 章](#13-生成项目结构与二次开发)。
 
 ### 6.2 打开 / 最近项目
 
+- **启动器的项目页**（见 [3.3 启动器](#33-启动器launcher)）：最近项目列表支持搜索，
+  双击项目（或按 `Enter`）打开；三点菜单提供打开项目、在文件管理器中显示、复制路径、
+  重命名…、从最近项目中移除。
 - `文件 → 打开项目…`（`Ctrl+Shift+O`）：选择包含 `project.vstg.json` 的项目
   文件夹即可直接打开；项目树、预览与配置全部就绪。
 - `文件 → 打开最近`：最近 12 个项目，自动清理不存在的路径。
-- 启动时若开启了「打开上次项目」会自动恢复上次项目。
+- 启动规则：上一次退出时项目仍打开、且启动设置为「恢复上次项目」（默认）时，下次启动
+  直接恢复该项目；否则显示启动器。若上次的项目已被移动或删除，启动器会正常显示，
+  不会弹出错误对话框。
 - 状态栏中的项目路径旁边提供 **打开文件夹**按钮，可直接在系统文件管理器中定位项目；
-  设置中的引擎目录、新建项目对话框的父目录同样提供「打开文件夹」。
+  设置中的引擎目录、新建项目对话框的父文件夹同样提供「打开文件夹」。
 
 ### 6.3 保存
 
@@ -259,10 +380,13 @@ QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 |----------|--------------|----------------------------------|
 | 保存     | `Ctrl+S`     | 保存当前文档                     |
 | 全部保存 | `Ctrl+Alt+S` | 保存所有修改过的文档 + 工程清单  |
-| 关闭项目 | `Ctrl+W`     | 有未保存修改时提示保存/放弃/取消 |
+| 关闭项目 | `Ctrl+W`     | 关闭项目并返回启动器             |
 
 内容文档保存在项目的 `Content/` 内；`project.vstg.json` 保存工程清单。
 标题栏出现 `*` 表示存在未保存修改。
+
+> 关闭启动器窗口或主编辑器窗口都会退出整个程序；只有「关闭项目」会关闭项目并回到
+> 启动器。两者在有未保存修改时都会先提示保存/放弃/取消。
 
 ### 6.4 构建与运行（内置）
 
@@ -450,7 +574,26 @@ Game Over、结局画面、自定义画面。
     - 预览：画布居中显示当前表情/帧动画，支持播放/暂停；
     - 「导入立绘纹理」：选择图片 → 复制进项目 → 自动刷新下拉列表。
 
-### 8.6 音乐与音效 Audio
+### 8.6 背景编辑器 Backgrounds
+
+编辑一个 `Background` 文档（`Content/backgrounds/*.json`）。双击项目树中的
+背景文档即可打开，不再出现「没有模块可编辑此文件类型」。
+
+- **背景库**：列表、搜索、新建 / 删除（删除时显示被哪些关卡、画面、剧情、
+  结局引用）；
+- **名称**：5 语言；
+- **天空与星空**：顶部/底部渐变颜色、星星数量、星星速度、星星颜色；
+- **滚动图层**：可新增/删除图层并逐层编辑贴图（项目纹理下拉）、滚动速度
+  X/Y、平铺重复、透明度、着色、缩放、偏移；
+- **使用位置**：列出引用该背景的 Stage / Screen / Story / Ending；
+- **预览**：画布按游戏运行时的同一套渲染（渐变 + 星星 + 滚动图层，
+  贴图来自项目资源）实时预览；播放/暂停可观察滚动速度，`Home` / `End` 跳到
+  时间轴首尾、`Ctrl+→` 单帧步进可逐帧查看。侧栏 HUD 不参与背景预览。
+
+其他编辑器的背景下拉、画面背景与剧情场景背景都引用这里的文档；修改后
+保存（`Ctrl+S`）即写入 JSON。
+
+### 8.7 音乐与音效 Audio
 
 音频库（`AudioAsset`）：
 
@@ -463,7 +606,7 @@ Game Over、结局画面、自定义画面。
 
 > BGM 风格切换规则在「游戏配置」模块中编辑。
 
-### 8.7 游戏字体 Fonts
+### 8.8 游戏字体 Fonts
 
 游戏内字体（`FontSpec`）：
 
@@ -478,7 +621,7 @@ Game Over、结局画面、自定义画面。
 - 「设为默认 UI 字体」会写入当前游戏配置的 `defaultFont`；
 - 显示该字体被哪些画面/剧情节点引用。
 
-### 8.8 游戏配置 Config
+### 8.9 游戏配置 Config
 
 编辑 `GameConfig`（默认 `default`）：
 
@@ -495,7 +638,7 @@ Game Over、结局画面、自定义画面。
   便于确认游戏实际读取的配置；
 - 启动流程字段会与项目清单（`project.vstg.json`）保持同步。
 
-### 8.9 子弹设计器 Bullet
+### 8.10 子弹设计器 Bullet
 
 弹幕/子弹的进阶设计工作区。
 
@@ -579,7 +722,9 @@ Game Over、结局画面、自定义画面。
 
 ## 10. 设置
 
-`工具 → 设置…`（`Ctrl+,`）分页：
+主窗口通过 `工具 → 设置…`（`Ctrl+,`）打开模态设置对话框；启动器把同一个设置面板
+内嵌为 **Settings（设置）** 页（分页内容相同，修改后点「应用」提交，语言与主题即时
+生效）。分页如下：
 
 | 分页   | 内容                                                                                                             |
 |--------|------------------------------------------------------------------------------------------------------------------|
@@ -587,7 +732,7 @@ Game Over、结局画面、自定义画面。
 | 画布   | 网格、安全区、FPS 显示、垂直同步、逻辑分辨率、缩放模式、截图                                                     |
 | 构建   | 构建类型（Debug/Release/RelWithDebInfo/MinSizeRel）、并行任务数、构建前校验、引擎源码目录                        |
 | 快捷键 | 打开快捷键编辑器、恢复默认快捷键                                                                                 |
-| 启动   | 打开上次项目、显示欢迎页                                                                                         |
+| 启动   | 启动行为：恢复上次项目（默认）/ 总是显示启动器；下次启动时生效                                                   |
 
 设置保存在用户配置目录（`designer.json`），与项目无关。
 
@@ -601,7 +746,7 @@ Game Over、结局画面、自定义画面。
 
 编辑器界面支持五种语言，切换路径：
 
-- `设置 → 外观 → 界面语言`，或
+- `设置 → 外观 → 界面语言`（主窗口设置对话框，或启动器的 Settings 页），或
 - `工具` 菜单/启动参数。
 
 切换即时生效（无需重启），菜单、工具栏、面板、对话框同步刷新。
@@ -674,7 +819,7 @@ MyGame/
 ├── cmake/ProjectDefaults.cmake
 ├── scripts/build.sh|.bat      自构建脚本
 ├── scripts/run.sh|.bat        自运行脚本
-├── vendor/VulkanSTG_Engine/   可选的引擎副本（Vendor engine 开启时）
+├── vendor/VulkanSTG_Engine/   可选的引擎副本（打包引擎源代码开启时）
 ├── Builds/                    构建输出
 └── Cache/                     可删除缓存
 ```
@@ -709,7 +854,7 @@ MyGame/
 | 启动时画布显示 Vulkan 不可用 | 未安装 Vulkan loader / MoltenVK；macOS 执行 `brew install vulkan-loader molten-vk`，并确认 `QT_VULKAN_LIB` 指向 `libvulkan.1.dylib` |
 | 窗口空白但面板正常           | Swapchain 尚未暴露（窗口最小化/隐藏）；恢复窗口或调整大小                                                                           |
 | 构建失败：找不到 cmake/ninja | 编辑器会在 `/opt/homebrew/bin`、`/usr/local/bin` 等位置查找；也可从 Finder 启动时确保 PATH 包含它们                                 |
-| 构建失败：找不到引擎         | 项目未 vendor 引擎且未设置 `VSTG_ENGINE_DIR`；重新创建项目时勾选 Vendor engine，或设置环境变量                                      |
+| 构建失败：找不到引擎         | 项目未打包引擎且未设置 `VSTG_ENGINE_DIR`；重新创建项目时勾选 **打包引擎源代码（Bundle engine sources）**，或设置环境变量            |
 | 字体缺字（方块）             | 字体未覆盖该语言；在「字体」模块勾选对应语言覆盖并配置 CJK 字体                                                                     |
 | 没有声音                     | 系统无音频设备或构建时关闭了音频；音频模块会在无设备时提示                                                                          |
 | 表达式报“unknown variable”   | 使用参考面板中的变量名（区分大小写）                                                                                                |
@@ -745,13 +890,19 @@ QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 
 **Workflow**
 
-1. *File → New Project…* (Ctrl+Shift+N), keep **Vendor engine** checked.
-2. Switch editors with the toolbar (Stage, Danmaku, Screens, Story, Character,
-   Audio, Fonts, Config, Bullet).
+1. On first launch the **launcher** opens. Use **New Project** there (or
+   *File → New Project…*, Ctrl+Shift+N): enter one project name, choose
+   **Example project** or **Blank project**, and keep **Bundle engine sources**
+   checked. If a project was open when you last quit, it reopens directly in the
+   editor window; *Settings → Startup* switches between *Restore the last
+   project* and *Always show the launcher*.
+2. Switch editors with the rail (Stage, Danmaku, Screens, Story, Character,
+   Background, Audio, Fonts, Config, Bullet).
 3. Press **Space** to preview on the central Vulkan canvas; `Ctrl+B` builds and
    `Ctrl+Shift+R` runs the generated game.
 4. The project folder also builds standalone via `scripts/build.sh`.
-5. **Help → Operation Manual** (F1) reopens this manual; **Help → Shortcut
+5. **Help → Operation Manual** (F1) reopens this manual; the launcher's **About**
+   page embeds the same manual tree plus the About page; **Help → Shortcut
    Cheat Sheet** lists every command.
 
 **Layout:** project/assets tree (left) · canvas (center, the only game render
@@ -771,6 +922,7 @@ surface) · inspector (right) · timeline / build log / validation (bottom).
 | 判定点     | Hitbox             | 玩家/子弹的碰撞判定范围      |
 | 擦弹       | Graze              | 近距离擦过子弹的奖励判定     |
 | 逻辑分辨率 | Logical resolution | 游戏坐标空间（默认 960×720） |
+| 启动器     | Launcher           | 未打开项目时的欢迎窗口       |
 
 ### 附录 D：已知限制（2.0）
 
@@ -782,3 +934,87 @@ surface) · inspector (right) · timeline / build log / validation (bottom).
 ---
 
 *手册版本 2.0 · 与 VulkanSTG Designer 2.0 同步更新*
+
+## 16. 构建产物、图标与帮助文档定制
+
+### 16.1 构建产物（动态链接库 + 多个可执行文件）
+
+默认构建（`-DVSTG_ENGINE_SHARED=ON`）把引擎编译成动态库，多个可执行文件共享同一份：
+
+```
+cmake-build-debug/
+  bin/
+    vstg_designer.exe        编辑器
+    vstg_designer_tests.exe  编辑器测试
+    vstg.exe                 命令行工具链（init/validate/pack/replay/shader…）
+    vstg_engine_demo.exe     引擎示例游戏
+    vstg_tests.exe           引擎测试
+    libvstg_core.dll         引擎核心（数据/模拟/回放）
+    libvstg_engine.dll       Vulkan 渲染/预览/音频/窗口
+  lib/                       .dll.a 导入库（静态构建时为 .a）
+```
+
+- 想回到单文件静态链接：`cmake -DVSTG_ENGINE_SHARED=OFF -DVSTG_ENGINE_BUILD_EXAMPLES=OFF -DVSTG_BUILD_VSTG_CLI=OFF ...`；
+- macOS/Linux 对应为 `libvstg_core.so|.dylib`、`libvstg_engine.so|.dylib`；
+- 生成游戏默认同样链接共享引擎，构建后会自动把引擎库与 C++ 运行时（MinGW 的
+  `libstdc++-6.dll` 等）复制到可执行文件旁。
+
+### 16.2 发布游戏（不暴露源码与 .o）
+
+在生成的项目里：
+
+```
+cmake --build Builds/release --target package
+```
+
+产物位于 `Builds/release/dist/<可执行文件名>/`，只有：可执行文件、运行所需的
+DLL/so、`Content/`。源码、CMake 文件、`.o/.obj` 一律不会复制进去。
+
+### 16.3 设置编辑器（本程序）图标
+
+1. 准备 256×256 的 PNG 与多尺寸 ICO（可用 `python scripts/make_app_icon.py` 生成示例图标）；
+2. 覆盖 `designer/resources/icons/app.png`（窗口/任务栏）与 `app.ico`（Windows 可执行文件图标）；
+3. 重新构建即可，无需修改 CMake：`designer/resources/app.rc.in` 会被配置成
+   `.rc` 并编入 exe；`main.cpp` 里 `QApplication::setWindowIcon(":/icons/app.png")`
+   负责运行时图标；
+4. macOS 若切换为 `MACOSX_BUNDLE`，把同样的图标导出为 `app.icns` 并设置
+   `MACOSX_BUNDLE_ICON_FILE` 即可。
+
+### 16.4 设置游戏图标（本软件构建的游戏）
+
+`项目 → 设置游戏图标…`，选择 PNG/ICO/SVG/JPG：
+
+- 写入 `<项目>/Content/game_icon.png`：游戏运行时的窗口/任务栏图标（引擎通过
+  `AppConfig::iconPath` 加载，随 `Content/` 一起发布）；
+- 写入 `<项目>/Source/game_icon.ico`：重新构建后嵌入 `.exe`（Windows 资源管理器
+  中的图标）；生成的 CMake 在检测到该文件时自动编译，没有则跳过。
+
+### 16.5 编辑帮助手册与「关于」页面
+
+| 内容                                   | 文件                         | 图片目录       |
+|----------------------------------------|------------------------------|----------------|
+| 帮助 → 手册（独立窗口）                | `docs/OPERATION_MANUAL.md`   | `docs/images/` |
+| 启动器 → 关于（内嵌帮助中心）          | `docs/OPERATION_MANUAL.md`   | `docs/images/` |
+| 关于（默认语言）                       | `docs/ABOUT.md`              | `docs/images/` |
+| 关于（简体中文）                       | `docs/ABOUT.zh-CN.md`        | `docs/images/` |
+
+- 手册对话框左侧是由标题自动生成的目录，右侧是正文；标题会生成 GitHub 风格锚点，
+  所以正文里的 `[1. 产品简介](#1-产品简介)` 这类链接可以直接点击跳转；
+- 插入图片：`![说明](images/你的图片.png)`（路径相对 `docs/`）；
+- 编辑手册后在手册窗口或启动器帮助中心点「重新加载」立刻生效，无需重新编译；
+- 「关于」页支持占位符：`%DESIGNER_VERSION%`、`%ENGINE_VERSION%`、
+  `%TOOLCHAIN_VERSION%`、`%QT_VERSION%`、`%PLATFORM%`、`%VULKAN%`；
+- 「关于」页同时用于 `帮助 → 关于` 和启动器的关于页，重新打开该页时刷新；
+- 删除 `ABOUT*.md` 会回退到内置文本。
+
+> 文档内容直接来自 `docs/`；需要编辑时用系统文件管理器打开该目录，应用内可通过
+> 启动器「关于」页的帮助中心或帮助菜单查看渲染后的效果。
+
+### 16.6 界面微调位置
+
+- 画布下方播放条图标（重开/播放/暂停/步进）：`designer/app/CanvasGlyphs.hpp`，
+  四个常量 `kRewindGlyph`、`kPlayGlyph`、`kPauseGlyph`、`kStepGlyph`，注释里列出了
+  备选字形；
+- 模块切换栏的短标签：`designer/resources/i18n/<语言>.json` 中的
+  `module.short.stage|bullet|danmaku|screens|story|character|background|audio|fonts|config`
+  （中文/日文为汉字/假名，其它语言回退为 STG/BUL/…）。

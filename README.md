@@ -12,6 +12,22 @@ the same project folder.
   generation)
 - **Output:** self-building game projects that open directly in the Designer
 
+![Launcher — Projects page](docs/images/launcher-projects.png)
+
+*The launcher (Projects page): recent projects with monogram badges, folder path,
+engine version and last-modified metadata, plus a three-dot menu (open, show in
+file manager, copy path, rename, remove), project search and New/Open Project.*
+
+![Launcher — Settings page](docs/images/launcher-settings.png)
+
+*The full settings UI embedded in the launcher as its own page: staged values are
+committed with Apply, while language and theme apply immediately.*
+
+![Launcher — About page and help center](docs/images/launcher-help.png)
+
+*The About page embeds the help center: a navigation sidebar with the operation
+manual's heading tree and search above the editable About page.*
+
 ![VulkanSTG Designer main window](docs/images/designer-main-window.png)
 
 *The Designer with the Stage Editor active: project tree, the single Vulkan Canvas in
@@ -66,6 +82,7 @@ editor exactly.*
 | **Story line**             | Scenes, dialogue nodes, choices, branches, flags, jumps, per-locale story text, in-game font per node, portrait expression per line, typewriter preview                                                                                             |
 | **Endings**                | Endings are part of the story: title/description, condition flags, ending scene, ending screen, music/art, true-ending flag                                                                                                                         |
 | **Characters & portraits** | Character stats/roles, localized names, portrait expressions, frame animations (blink/idle), scale/offset/anchor, portrait preview                                                                                                                  |
+| **Backgrounds**            | Scrolling background editor: sky gradient, deterministic star field, ordered texture layers (scroll, repeat, alpha, tint, scale, offset), usage list, runtime-accurate canvas preview                                                               |
 | **Bullet design**          | User-defined math motion functions with a safe expression language **and LaTeX math recognition**, live curve plot, C++ code generation, texture import for bullets, custom shapes                                                                  |
 | **Advanced bullets**       | Lasers (straight/rotating/sweeping/homing/bent), aimed-at-player shots with spread/lead, custom-shape bullets, split bullets                                                                                                                        |
 | **Spell cards**            | Spell card definitions plus screen effects: flash, shake, tint, slowdown, overlay, declare voice, BGM style switch                                                                                                                                  |
@@ -76,9 +93,10 @@ editor exactly.*
 | **Game screen layouts**    | Full canvas · Touhou classic (960 playfield + 320 sidebar) · Touhou wide (480 sidebar) · PC-98 (bottom info bar) · fully custom playfield/sidebar geometry with colours, textures, titles and HUD overlays; generated games honour the same layout  |
 | **Resolution simulation**  | Test the game at authored resolutions and aspect modes (letterbox/stretch/pixel-perfect integer), DPI-aware framebuffer readout, PNG capture                                                                                                        |
 | **Fullscreen preview**     | One-key canvas-only fullscreen (F11), Escape restores the exact window, docks and chrome                                                                                                                                                            |
-| **Modern shell**           | Neutral dark-gray theme with soft low-contrast borders, horizontal editor rail at the top, canvas header with document + playback controls, SVG checkmark indicators, "open folder" next to paths, sidebar Edit/Rename with reference-safe renaming |
+| **Modern shell**           | JetBrains-style launcher + editor window with session restore; neutral dark-gray theme with soft low-contrast borders, top editor rail, canvas header with playback controls, SVG checkmarks, "open folder" next to paths, sidebar Edit/Rename      |
+| **Launcher**               | Launcher (768×640): Projects/Settings/About sidebar; recent projects with search, badge, path, engine version, last modified and a three-dot menu (open, reveal, copy path, rename, remove); embedded settings + help center; Close Project returns here |
 | **Shortcuts**              | Modern defaults for every command, fully customizable bindings with conflict detection, shortcut display in menus/tooltips, cheat sheet, restore defaults per action/category/all                                                                   |
-| **Settings**               | Language, theme, canvas, build and startup preferences, shortcut restore, persisted per user                                                                                                                                                        |
+| **Settings**               | Language, theme, canvas, build and startup preferences (Restore the last project / Always show the launcher), shortcut restore, persisted per user; the same panel is embedded as a page inside the launcher                                        |
 | **Validation**             | Toolchain-backed content validation (schema, ranges, duplicate ids, cross-file references) in a dock with severity filter                                                                                                                           |
 | **Build & run**            | Build/Run the project's game from the editor (CMake + Ninja), streamed build log; the project can also build itself without the editor                                                                                                              |
 
@@ -88,12 +106,19 @@ editor exactly.*
 |----------------------|-------------------------------------------------------------------------------------------------------------------------|
 | macOS (arm64/x86_64) | Xcode command line tools, CMake ≥ 3.24, Ninja, Qt 6.5+, Vulkan loader + MoltenVK, glslc (shaderc)                       |
 | Linux                | GCC ≥ 11 or Clang ≥ 14, CMake ≥ 3.24, Ninja, Qt 6.5+ (Core/Gui/Widgets/Concurrent), Vulkan SDK (headers, loader, glslc) |
-| Windows              | MSVC 2022, CMake ≥ 3.24, Ninja, Qt 6.5+, Vulkan SDK                                                                     |
+| Windows              | MSVC 2022 or MinGW-w64 (GCC ≥ 13), CMake ≥ 3.24, Ninja, Qt 6.5+ (MinGW build), Vulkan SDK                              |
 
 macOS quick install:
 
 ```sh
 brew install qt ninja cmake vulkan-loader vulkan-headers molten-vk shaderc
+```
+
+Windows quick install (Qt's official MinGW build, no Qt account needed):
+
+```powershell
+pip install aqtinstall
+aqt install-qt windows desktop 6.8.3 win64_mingw -O E:\Software\Qt
 ```
 
 ## Build
@@ -106,6 +131,19 @@ cmake -S . -B build/dev -G Ninja \
 cmake --build build/dev -j 8
 ```
 
+On Windows point `CMAKE_PREFIX_PATH` at the Qt MinGW kit and build with the
+MinGW toolchain (CLion's bundled one works):
+
+```bat
+cmake -S . -B cmake-build-debug -G Ninja ^
+      -DCMAKE_PREFIX_PATH=E:/Software/Qt/6.8.3/mingw_64 ^
+      -DCMAKE_BUILD_TYPE=Debug
+cmake --build cmake-build-debug --parallel 16
+```
+
+The Windows build copies the Qt DLLs, plugins and the MinGW runtime next to the
+executables, so Run/Debug from the IDE (and `ctest`) need no Qt entry in `PATH`.
+
 Or with presets:
 
 ```sh
@@ -116,8 +154,19 @@ cmake --build --preset release-homebrew-qt
 Outputs:
 
 - `build/dev/bin/vstg_designer` — the editor
+- `build/dev/bin/vstg` — the `vstg` command line toolchain
 - `build/dev/bin/vstg_engine_demo` — engine demo game (GLFW backend)
-- `build/dev/vstg_tests` — engine test suite (`ctest --test-dir build/dev`)
+- `build/dev/bin/vstg_tests`, `build/dev/bin/vstg_designer_tests` — test suites
+  (`ctest --test-dir build/dev`)
+- `build/dev/bin/libvstg_core.*`, `build/dev/bin/libvstg_engine.*` — the engine as a
+  shared library, used by every executable above (import libraries in `lib/`)
+
+The engine is built as a shared library by default (`-DVSTG_ENGINE_SHARED=OFF` for a
+single-binary build). Games generated by the Designer link the same libraries and
+ship through `cmake --build <build-dir> --target package`, which assembles a
+`dist/` folder with only the executable, the runtime libraries and `Content/` —
+no sources and no object files. See `docs/OPERATION_MANUAL.md` §16 for the app/game
+icon and help-page customization.
 
 ## Run
 
@@ -129,23 +178,54 @@ QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 The Designer detects the Homebrew loader automatically when it exists; the
 environment variable remains available as an override.
 
+The first window is the launcher unless the previous session ended with a project
+open (see [First project](#first-project)). Automation and diagnostic runs can
+drive that choice explicitly: `--launcher` starts in the launcher instead of
+restoring the last project, and `--launcher-page projects|settings|about` selects
+the initial launcher page (use it together with `--launcher`). Other switches used
+by CI and the documentation captures include `--project <folder>`,
+`--new-project <dir>`, `--new-project-template starter|empty`,
+`--rename-project <dir> --rename-to <name>` (renames a project's display name, as
+the launcher's *Rename…* does), `--open-project <dir>` (opens a project through
+the launcher, exercising the launcher → editor session switch),
+`--ui-screenshot <png>` and `--exit-after <ms>`.
+
 ## First project
 
-1. **File → New Project…** choose a parent folder and a name. Keep *Vendor engine* enabled for a fully self-contained
-   project (recommended).
-2. The toolchain generates `project.vstg.json`, starter `Content/`, the game
-   `Source/`, `CMakeLists.txt` and `scripts/build.sh|.bat`.
-3. The project opens automatically. Use the editor switcher in the toolbar.
+On startup the Designer shows the launcher (Projects page) unless the previous
+session ended with a project open — in that case the same project is reopened
+directly in the main editor window. **Tools → Settings… → Startup** controls this:
+*Restore the last project* (default) or *Always show the launcher*.
+
+1. **New Project** in the launcher (or **File → New Project…**): enter one project
+   name (used for every UI locale and as the generated game title), the project ID
+   (the folder name), the parent folder and a logical resolution, then pick the
+   template: *Example project* (a playable starter slice) or *Blank project* (a
+   blank content tree). Keep *Bundle engine sources* enabled for a fully
+   self-contained project (recommended).
+
+   ![New Project dialog](docs/images/new-project-dialog.png)
+
+   *The New Project dialog: a single project name, the project ID, the template,
+   parent folder, logical resolution and the Bundle engine sources option.*
+
+2. The toolchain generates `project.vstg.json`, the selected `Content/` template,
+   the game `Source/`, `CMakeLists.txt` and `scripts/build.sh|.bat`.
+3. The project opens in the main editor window. Use the editor switcher in the
+   toolbar.
 4. **Project → Build** (`Ctrl+B`) and **Project → Run** (`Ctrl+Shift+R`), or close
    the Designer and run `scripts/build.sh` inside the project folder — the folder
    builds itself because it carries (or points at) the embedded engine.
-5. **File → Open Project…** re-opens any project folder that contains
-   `project.vstg.json`.
+5. **Close Project** (`Ctrl+W`) returns to the launcher. Reopen a recent project
+   with a double-click (or `Enter`), use its three-dot menu (*Rename...*, *Show in
+   File Manager*, *Remove from Recent Projects*, …), or **File → Open Project…**
+   for any project folder that contains `project.vstg.json`.
 
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — layering, Vulkan canvas
-  ownership, content model, module framework, project system, invariants.
+  ownership, launcher/session shell, content model, module framework, project
+  system, shutdown invariants.
 - [docs/OPERATION_MANUAL.md](docs/OPERATION_MANUAL.md) — the complete creator's
   manual (installation, every editor, shortcuts, project format, troubleshooting).
 - [designer/MODULE_GUIDE.md](designer/MODULE_GUIDE.md) — how to write a new feature
@@ -154,7 +234,7 @@ environment variable remains available as an override.
   reference.
 
 The manual is also available inside the application: **Help → Operation Manual**
-(`F1`).
+(`F1`), and from the launcher's **About** page (embedded help center).
 
 ## Repository layout
 

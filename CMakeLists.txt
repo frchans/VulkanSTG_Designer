@@ -43,6 +43,10 @@ option(VSTG_DESIGNER_BUILD_TESTS "Build the test suites" ON)
 option(VSTG_DESIGNER_INSTALL "Generate install rules" OFF)
 option(VSTG_ENGINE_BUILD_AUDIO "Build the miniaudio playback backend" ON)
 option(VSTG_ENGINE_BUILD_GLFW "Build the GLFW host used by standalone games" ON)
+option(VSTG_ENGINE_BUILD_EXAMPLES "Build the engine demo game (a second executable)" ON)
+option(VSTG_BUILD_VSTG_CLI "Build the standalone `vstg` command line tool" ON)
+option(VSTG_ENGINE_SHARED
+        "Build engine/core as shared libraries so several executables share them" ON)
 
 # Versions of the embedded components (also surfaced in Help > About).
 set(VSTG_ENGINE_VERSION "2.0.0")
@@ -54,9 +58,10 @@ endif ()
 
 # ---- Embedded engine --------------------------------------------------------
 set(VSTG_BUILD_TESTS ${VSTG_DESIGNER_BUILD_TESTS} CACHE BOOL "" FORCE)
-set(VSTG_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(VSTG_BUILD_EXAMPLES ${VSTG_ENGINE_BUILD_EXAMPLES} CACHE BOOL "" FORCE)
 set(VSTG_BUILD_AUDIO ${VSTG_ENGINE_BUILD_AUDIO} CACHE BOOL "" FORCE)
 set(VSTG_BUILD_GLFW_BACKEND ${VSTG_ENGINE_BUILD_GLFW} CACHE BOOL "" FORCE)
+set(VSTG_ENGINE_SHARED ${VSTG_ENGINE_SHARED} CACHE BOOL "" FORCE)
 set(VSTG_INSTALL OFF CACHE BOOL "" FORCE)
 add_subdirectory(engine EXCLUDE_FROM_ALL)
 if (VSTG_DESIGNER_BUILD_TESTS AND TARGET vstg_tests)
@@ -64,12 +69,23 @@ if (VSTG_DESIGNER_BUILD_TESTS AND TARGET vstg_tests)
     # default build so `ctest` in the superproject has its binaries.
     add_custom_target(vstg_engine_test_binaries ALL DEPENDS vstg_tests)
 endif ()
+if (VSTG_ENGINE_BUILD_EXAMPLES AND TARGET vstg_engine_demo)
+    # The demo is the second standalone executable in bin/ (see the README): it shows
+    # what a generated game links against.
+    add_custom_target(vstg_engine_demo_binaries ALL DEPENDS vstg_engine_demo)
+endif ()
 
 # ---- Embedded build toolchain ----------------------------------------------
-set(VSTG_TOOLCHAINS_BUILD_CLI OFF CACHE BOOL "" FORCE)
+# The toolchain is a plain library; the `vstg` CLI is optional and shares the same
+# shared/static library as the Designer.
+set(VSTG_TOOLCHAINS_BUILD_CLI ${VSTG_BUILD_VSTG_CLI} CACHE BOOL "" FORCE)
+set(VSTG_TOOLCHAINS_SUBPROJECT_CLI ${VSTG_BUILD_VSTG_CLI} CACHE BOOL "" FORCE)
 set(VSTG_TOOLCHAINS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(VSTG_TOOLCHAINS_INSTALL OFF CACHE BOOL "" FORCE)
 add_subdirectory(toolchain EXCLUDE_FROM_ALL)
+if (VSTG_BUILD_VSTG_CLI AND TARGET vstg)
+    add_custom_target(vstg_cli_binaries ALL DEPENDS vstg)
+endif ()
 
 # ---- Qt Designer ------------------------------------------------------------
 if (VSTG_DESIGNER_BUILD_APP)

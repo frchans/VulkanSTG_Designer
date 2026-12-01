@@ -172,7 +172,10 @@ namespace vstg::designer
         updateCommandEnabled();
     }
 
-    void EmitterTimelinePanel::setPlayhead(int tick) { if (view_ != nullptr) { view_->setPlayhead(tick); } }
+    void EmitterTimelinePanel::setPlayhead(int tick, double fraction)
+    {
+        if (view_ != nullptr) { view_->setPlayhead(tick, fraction); }
+    }
 
     void EmitterTimelinePanel::updateCommandEnabled()
     {

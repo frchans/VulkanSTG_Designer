@@ -45,10 +45,23 @@ namespace vstg::designer
 
     CanvasWindow::~CanvasWindow()
     {
+        shuttingDown_ = true;
         frameTimer_.stop();
+        scene_ = nullptr;
         if (renderer_.externalInitialized()) { renderer_.shutdownExternal(); }
         fonts_.reset();
         assets_.reset();
+    }
+
+    void CanvasWindow::shutdownRendering()
+    {
+        if (shuttingDown_) { return; }
+        shuttingDown_ = true;
+        frameTimer_.stop();
+        // The scene itself belongs to the editor modules; CanvasManager detaches it
+        // before the modules are destroyed. Dropping the raw pointer here keeps this
+        // window safe if it is repainted/closed while the shell is torn down.
+        scene_ = nullptr;
     }
 
     QSize CanvasWindow::surfacePixelSize() const
@@ -60,6 +73,7 @@ namespace vstg::designer
 
     bool CanvasWindow::ensureRenderer()
     {
+        if (shuttingDown_) { return false; }
         if (rendererReady_) { return true; }
         if (instance_ == nullptr || instance_->vkInstance() == VK_NULL_HANDLE)
         {
@@ -145,6 +159,10 @@ namespace vstg::designer
 
     void CanvasWindow::renderFrame()
     {
+        // Never render while (or after) the shell shuts down: the preview scene and
+        // the project content are destroyed before this window, and a frame drawn
+        // from a QWindow event handler during teardown used to crash on exit.
+        if (shuttingDown_) { return; }
         if (!rendererReady_) { if (!ensureRenderer()) { return; } }
         updateSurfaceState();
 
@@ -172,9 +190,25 @@ namespace vstg::designer
 
         const vstg::Color clear{0.043f, 0.047f, 0.070f, 1.0f};
         renderer_.beginFrame(clear);
-        if (scene_ != nullptr) { scene_->draw(renderer_, previewServices_, accumulator_ * 60.0); }
+        if (scene_ != nullptr)
+        {
+            // Present the scene's authored coordinates inside the simulated frame:
+            // identity while the frame follows the scene size, a fit otherwise (e.g.
+            // a 1280x720 layout shown at the user's 1920x1080 resolution).
+            applyContentTransform();
+            scene_->draw(renderer_, previewServices_, accumulator_ * 60.0);
+            renderer_.resetContentTransform();
+        }
+        // Overlays are editor chrome: always drawn in frame coordinates.
         drawOverlays(renderer_);
+        // Leave the scene transform installed between frames so pointer mapping
+        // (mapWindowToLogical) keeps reporting scene coordinates.
+        applyContentTransform();
         renderer_.endFrame();
+
+        // Per-frame playhead clock: the fractional part keeps the timeline marker
+        // moving continuously between tick boundaries.
+        emit playbackTick(tick_, paused_ ? 0.0 : std::clamp(accumulator_ / kTickSeconds, 0.0, 1.0));
 
         fpsAccumulator_ += delta;
         ++fpsFrames_;
@@ -261,6 +295,7 @@ namespace vstg::designer
     void CanvasWindow::exposeEvent(QExposeEvent *event)
     {
         QWindow::exposeEvent(event);
+        if (shuttingDown_) { return; }
         if (isExposed())
         {
             exposeSeen_ = true;
@@ -276,6 +311,7 @@ namespace vstg::designer
     void CanvasWindow::resizeEvent(QResizeEvent *event)
     {
         QWindow::resizeEvent(event);
+        if (shuttingDown_) { return; }
         if (rendererReady_)
         {
             updateSurfaceState();
@@ -286,6 +322,7 @@ namespace vstg::designer
     void CanvasWindow::showEvent(QShowEvent *event)
     {
         QWindow::showEvent(event);
+        if (shuttingDown_) { return; }
         ensureRenderer();
     }
 
@@ -320,12 +357,16 @@ namespace vstg::designer
         tick_ = std::max(0, tick);
         accumulator_ = 0.0;
         if (scene_ != nullptr) { scene_->seek(tick_); }
+        // The frame timer renders within 16 ms, so the seek never has to present a
+        // frame synchronously from inside a mouse/keyboard handler (which would wait
+        // on the swapchain and make scrubbing stutter).
+        if (frameTimer_.isActive()) { return; }
         requestFrame();
     }
 
     bool CanvasWindow::captureScreenshot(const QString &path)
     {
-        if (!rendererReady_ || path.isEmpty()) { return false; }
+        if (!rendererReady_ || shuttingDown_ || path.isEmpty()) { return false; }
         renderer_.requestScreenshot(path.toStdString());
         requestFrame();
         return true;
@@ -344,7 +385,7 @@ namespace vstg::designer
 
     void CanvasWindow::applyDisplaySettings()
     {
-        if (!rendererReady_ || manager_ == nullptr) { return; }
+        if (!rendererReady_ || shuttingDown_ || manager_ == nullptr) { return; }
         const CanvasDisplaySettings &settings = manager_->displaySettings();
         renderer_.setLogicalSize(settings.logicalWidth, settings.logicalHeight);
         renderer_.setContentScaling(settings.scaling);
@@ -466,20 +507,26 @@ namespace vstg::designer
         if (scene_ != nullptr)
         {
             scene_->onAttached(previewServices_);
-            if (manager_ != nullptr)
-            {
-                const QSize logical = scene_->logicalSize();
-                if (logical.isValid())
-                {
-                    CanvasDisplaySettings settings = manager_->displaySettings();
-                    settings.logicalWidth = logical.width();
-                    settings.logicalHeight = logical.height();
-                    manager_->setDisplaySettings(settings);
-                }
-            }
+            // The resolution model (content size vs simulated frame) belongs to
+            // CanvasManager::attachScene(); touching it here used to undo the user's
+            // explicit resolution on every editor switch.
             scene_->seek(tick_);
         }
         requestFrame();
+    }
+
+    void CanvasWindow::applyContentTransform()
+    {
+        if (manager_ == nullptr)
+        {
+            renderer_.resetContentTransform();
+            return;
+        }
+        const CanvasContentTransform transform = manager_->contentTransform();
+        if (transform.identity()) { renderer_.resetContentTransform(); } else
+        {
+            renderer_.setContentTransform(transform.scale, transform.offset);
+        }
     }
 
     void CanvasWindow::setPreviewServices(const PreviewServices &services) { previewServices_ = services; }

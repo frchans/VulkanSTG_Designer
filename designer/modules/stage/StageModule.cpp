@@ -79,8 +79,13 @@ namespace vstg::designer
         }
         if (ctx.canvas != nullptr)
         {
-            QObject::connect(ctx.canvas, &CanvasManager::statsUpdated, this,
-                             [this](double, int tick) { if (timeline_ != nullptr) { timeline_->setPlayhead(tick); } });
+            // Per-frame tick (not the 0.5 s stats tick) so the playhead follows the
+            // preview clock smoothly, video-player style.
+            QObject::connect(ctx.canvas, &CanvasManager::playbackTick, this,
+                             [this](int tick, double fraction)
+                             {
+                                 if (timeline_ != nullptr) { timeline_->setPlayhead(tick, fraction); }
+                             });
         }
     }
 
@@ -602,14 +607,16 @@ namespace vstg::designer
         scene_->setSelectedEvent(selectedEvent_);
         scene_->refresh();
         if (context().canvas == nullptr) { return; }
-        // A layout edit (screen layout preset / custom geometry) changes the canvas
-        // logical size. Re-attach so the renderer projection and the canvas toolbar
-        // resolution follow; otherwise just keep the playhead where it was.
+        // A layout edit (screen layout preset / custom geometry) changes the scene's
+        // authored size. Re-attach so the renderer projection and the canvas
+        // resolution follow; otherwise just keep the playhead where it was. This
+        // compares against the *content* size: an explicitly simulated resolution
+        // must not force a re-attach on every edit.
         const QSize logical = scene_->logicalSize();
-        const CanvasDisplaySettings &display = context().canvas->displaySettings();
-        if (logical.isValid() && (display.logicalWidth != logical.width() ||
-                                  display.logicalHeight != logical.
-                                  height())) { context().canvas->refreshProject(); } else
+        if (logical.isValid() && context().canvas->contentSize() != logical)
+        {
+            context().canvas->refreshProject();
+        } else
         {
             context().canvas->seekToTick(tick);
         }

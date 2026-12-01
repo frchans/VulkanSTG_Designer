@@ -335,12 +335,15 @@ namespace vstg::designer
         const int width = selectedWidth();
         const int height = selectedHeight();
         const QString scaling = scalingSetting();
-        canvas_.setLogicalResolution(width, height);
+        // Pinning the resolution keeps it applied when the user switches editors; the
+        // canvas scales the scene into this frame instead of snapping back.
+        canvas_.setSimulatedResolution(width, height);
         canvas_.setScaling(scalingFromString(scaling));
         if (settings_ != nullptr)
         {
             settings_->setCanvasLogicalSize(width, height);
             settings_->setCanvasScaling(scaling);
+            settings_->setCanvasResolutionOverride(true);
             settings_->save();
         }
         QString scalingName = letterboxRadio_->text();

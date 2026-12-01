@@ -3,6 +3,7 @@
 #include "framework/module/ModuleRegistry.hpp"
 
 #include "modules/audio/AudioModule.hpp"
+#include "modules/background/BackgroundModule.hpp"
 #include "modules/bullet/BulletModule.hpp"
 #include "modules/danmaku/DanmakuModule.hpp"
 #include "modules/screens/ScreensModule.hpp"
@@ -26,6 +27,7 @@ namespace vstg::designer
         if (auto module = createScreensModule()) registry.addModule(std::move(module));
         if (auto module = createStoryModule()) registry.addModule(std::move(module));
         if (auto module = createCharacterModule()) registry.addModule(std::move(module));
+        if (auto module = createBackgroundModule()) registry.addModule(std::move(module));
         if (auto module = createAudioModule()) registry.addModule(std::move(module));
         if (auto module = createFontsModule()) registry.addModule(std::move(module));
         if (auto module = createConfigModule()) registry.addModule(std::move(module));

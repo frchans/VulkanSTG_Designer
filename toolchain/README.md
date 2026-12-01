@@ -383,6 +383,17 @@ project references this repository at build time.
 └── vendor/VulkanSTG_Engine/     optional engine copy (vendorEngine = true)
 ```
 
+Two content templates are available (`--template <name>`):
+
+* `starter` (default) — the playable vertical slice shown above: gameplay
+  documents plus starter PNG/WAV assets.
+* `empty` — a blank content tree: `project.vstg.json`, `Content/game.json`,
+  `Content/config/default.json`, one gradient background
+  (`backgrounds/bg_default.json`), the splash/title boot screens and
+  `fonts/main_font.json`. No stage, character, story, dialogue, danmaku, screen
+  (beyond the boot pair), audio or binary asset is generated; creators add their
+  own content in the Designer and then fill in the config entry points.
+
 The generated game is a real, runnable C++17 program using only public engine
 headers: `vstg::Application`, `vstg::Game`, `vstg::stg::GameSession`,
 `vstg::data::ContentDatabase`, `vstg::render::drawSession` and
@@ -393,6 +404,9 @@ headers: `vstg::Application`, `vstg::Game`, `vstg::stg::GameSession`,
 splash -> title -> main menu -> story prologue -> stage (waves + boss + spell cards)
        -> stage clear -> story ending -> ending screen -> title
 ```
+
+(`empty` projects start at the splash/title screens and stay there until the
+entry points exist.)
 
 and everything it shows or plays is resolved from the content:
 
@@ -505,7 +519,7 @@ vstg init <directory> --name <Name> [options]
 | `--tick-rate <n>`         | Simulation rate in Hz (default 60).                                                                                 |
 | `--locales <list>`        | Comma separated locales (default `en,zh-CN,zh-TW,ja,ko`).                                                           |
 | `--default-locale <code>` | Default locale (default `en`).                                                                                      |
-| `--template <name>`       | Template; only `starter` is implemented.                                                                            |
+| `--template <name>`       | Content template: `starter` (playable example, default) or `empty` (blank content tree).                            |
 | `--layout <preset>`       | Game screen layout preset: `touhou_classic` (default), `touhou_wide`, `pc98_classic`, `full_canvas` or `custom`.    |
 | `--force`                 | Write into a non-empty directory.                                                                                   |
 | `--json`                  | Print a machine-readable JSON summary.                                                                              |

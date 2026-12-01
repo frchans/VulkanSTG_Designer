@@ -1,13 +1,13 @@
 #pragma once
 
 // =============================================================================
-// AboutDialog — product, version and credits information.
+// AboutDialog — product, version and credits information (Help > About).
 //
-// Shows the Designer/engine/toolchain versions (CMake compile definitions
-// VSTG_DESIGNER_VERSION / VSTG_ENGINE_VERSION_STRING / optional
-// VSTG_TOOLCHAIN_VERSION), the Qt runtime and build versions, platform
-// information and the Vulkan canvas status. CanvasManager does not expose a
-// renderer device query yet, so the device row honestly reports "n/a".
+// The page body is assembled by AboutContent: it is rendered from docs/ABOUT.md
+// when that file exists (Markdown, images relative to docs/, e.g.
+// `![](images/logo.png)`), and falls back to a built-in page assembled from the
+// translated strings otherwise. The same AboutContent page is embedded in the
+// launcher's HelpCenter, so both surfaces always show the same information.
 //
 // The dialog is modal (call exec()) and null-safe: `canvas` may be nullptr when
 // Vulkan could not be initialised. `i18n` and `settings` are optional; without
@@ -20,17 +20,13 @@
 #include <memory>
 
 class QLabel;
+class QTextBrowser;
 
 namespace vstg::designer
 {
     class CanvasManager;
     class EditorSettings;
     class LanguageManager;
-
-    namespace dialogs
-    {
-        class TranslationBinder;
-    }
 
     class AboutDialog final : public QDialog
     {
@@ -47,38 +43,16 @@ namespace vstg::designer
 
         void retranslateUi();
 
+        // Rebuilds the page: docs/ABOUT.md when present, the built-in page otherwise.
         void refreshValues();
-
-        [[nodiscard]] QString designerVersionText() const;
-
-        [[nodiscard]] QString engineVersionText() const;
-
-        [[nodiscard]] QString toolchainVersionText() const;
-
-        [[nodiscard]] QString qtVersionText() const;
-
-        [[nodiscard]] QString platformText() const;
-
-        [[nodiscard]] QString vulkanStatusText() const;
-
-        [[nodiscard]] QString rendererDeviceText() const;
 
         CanvasManager *canvas_{nullptr};
         LanguageManager *i18n_{nullptr};
         std::unique_ptr<LanguageManager> ownedI18n_;
         EditorSettings *settings_{nullptr};
-        std::unique_ptr<dialogs::TranslationBinder> binder_;
 
         QLabel *titleLabel_{nullptr};
         QLabel *subtitleLabel_{nullptr};
-        QLabel *designerVersionValue_{nullptr};
-        QLabel *engineVersionValue_{nullptr};
-        QLabel *toolchainVersionValue_{nullptr};
-        QLabel *qtVersionValue_{nullptr};
-        QLabel *platformValue_{nullptr};
-        QLabel *vulkanValue_{nullptr};
-        QLabel *rendererValue_{nullptr};
-        QLabel *licenseLabel_{nullptr};
-        QLabel *creditsLabel_{nullptr};
+        QTextBrowser *browser_{nullptr};
     };
 } // namespace vstg::designer

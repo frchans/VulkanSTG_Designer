@@ -65,22 +65,33 @@ namespace vstg::render
         {
             const gfx::TextureHandle texture = assets.load(layer.texture);
             const TextureInfo description = assets.info(texture);
-            const int textureWidth = std::max(1, description.width);
-            const int textureHeight = std::max(1, description.height);
+            // BgLayer::scale and BgLayer::offset are authored in the Background
+            // editor; apply them here so the running game matches the live preview.
+            const float layerScale = std::max(0.01f, layer.scale);
+            const float layerWidth =
+                    std::max(4.0f, static_cast<float>(description.width) * layerScale);
+            const float layerHeight =
+                    std::max(4.0f, static_cast<float>(description.height) * layerScale);
             const Color tint = withAlpha(layer.tint, layer.alpha);
-            const float offsetX = std::fmod(scrollTicks * layer.scroll.x, static_cast<float>(textureWidth));
-            const float offsetY = std::fmod(scrollTicks * layer.scroll.y, static_cast<float>(textureHeight));
+            const auto wrap = [](float value, float span)
+            {
+                float result = std::fmod(value, span);
+                if (result < 0.0f) { result += span; }
+                return result;
+            };
+            const float offsetX = wrap(scrollTicks * layer.scroll.x + layer.offset.x, layerWidth);
+            const float offsetY = wrap(scrollTicks * layer.scroll.y + layer.offset.y, layerHeight);
             if (layer.repeat)
             {
-                for (int y = -1; y * textureHeight < static_cast<int>(playfield.h) + textureHeight; ++y)
+                for (float y = -layerHeight; y < playfield.h + layerHeight; y += layerHeight)
                 {
-                    for (int x = -1; x * textureWidth < static_cast<int>(playfield.w) + textureWidth; ++x)
+                    for (float x = -layerWidth; x < playfield.w + layerWidth; x += layerWidth)
                     {
                         const Rect destination{
-                            playfield.x + static_cast<float>(x) * textureWidth - offsetX,
-                            playfield.y + static_cast<float>(y) * textureHeight - offsetY,
-                            static_cast<float>(textureWidth),
-                            static_cast<float>(textureHeight)
+                            playfield.x + x - offsetX,
+                            playfield.y + y - offsetY,
+                            layerWidth,
+                            layerHeight
                         };
                         renderer.drawSprite(texture, destination, Rect{}, tint);
                     }
@@ -89,10 +100,7 @@ namespace vstg::render
             {
                 const Rect destination{
                     playfield.x - offsetX, playfield.y - offsetY,
-                    static_cast<float>(textureWidth) *
-                    (playfield.w / static_cast<float>(textureWidth)),
-                    static_cast<float>(textureHeight) *
-                    (playfield.h / static_cast<float>(textureHeight))
+                    playfield.w * layerScale, playfield.h * layerScale
                 };
                 renderer.drawSprite(texture, destination, Rect{}, tint);
                 renderer.drawSprite(texture,

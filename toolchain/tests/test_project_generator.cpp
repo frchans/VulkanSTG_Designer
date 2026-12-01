@@ -359,6 +359,81 @@ VSTG_TEST (generatorContentValidatesStrictly)
     CHECK_TRUE(PackFile::verifyFile(packPath).ok(false));
 }
 
+VSTG_TEST (generatorCreatesEmptyProjectTree)
+{
+    TempDir temp;
+    const std::filesystem::path project = temp.file("empty_game");
+    ProjectSpec spec = makeSpec(project);
+    spec.templateName = "empty";
+    const ProjectOutput output = ProjectGenerator::generate(spec);
+
+    // The blank template keeps the self-building project but drops example content.
+    const std::vector<std::string> required = {
+        ".gitignore",
+        "CMakeLists.txt",
+        "CMakePresets.json",
+        "README.md",
+        "Source/GameApp.cpp",
+        "Source/GameApp.hpp",
+        "Source/GameInfo.hpp",
+        "Source/HudStrings.hpp",
+        "Source/main.cpp",
+        "cmake/ProjectDefaults.cmake",
+        "project.vstg.json",
+        "scripts/build.bat",
+        "scripts/build.sh",
+        "scripts/run.bat",
+        "scripts/run.sh",
+        "Content/game.json",
+        "Content/config/default.json",
+        "Content/backgrounds/bg_default.json",
+        "Content/screens/splash.json",
+        "Content/screens/title.json",
+        "Content/fonts/main_font.json",
+    };
+    for (const std::string &relative: required)
+    {
+        CHECK_TRUE(fileExists(project / relative));
+    }
+    CHECK_TRUE(output.fileCount() >= required.size());
+
+    // No example gameplay documents or binary starter assets.
+    const std::vector<std::string> absent = {
+        "Content/stages/stage_01.json",
+        "Content/characters/player.json",
+        "Content/characters/boss.json",
+        "Content/dialogue/intro.json",
+        "Content/danmaku/pattern_intro.json",
+        "Content/spellcards/boss_spell.json",
+        "Content/stories/main_story.json",
+        "Content/screens/main_menu.json",
+        "Content/audio/bgm_night.json",
+        "Content/textures/player_ship.png",
+        "Content/audio/bgm/night_theme.wav",
+    };
+    for (const std::string &relative: absent)
+    {
+        CHECK_FALSE(fileExists(project / relative));
+    }
+
+    const std::string gameJson = readTextFile(project / "Content/game.json");
+    CHECK_TRUE(gameJson.find("\"splashScreen\": \"splash\"") != std::string::npos);
+    CHECK_TRUE(gameJson.find("\"titleScreen\": \"title\"") != std::string::npos);
+    CHECK_TRUE(gameJson.find("\"startupStage\": \"\"") != std::string::npos);
+    CHECK_TRUE(gameJson.find("\"story\": \"\"") != std::string::npos);
+    CHECK_TRUE(gameJson.find("\"characters\"") == std::string::npos);
+
+    // The blank tree is still schema-valid with zero warnings.
+    ContentValidationOptions options;
+    options.strictWarnings = true;
+    const ContentValidator validator(options);
+    const ValidationReport report = validator.validate(project);
+    if (!report.valid()) { std::cout << report.toText(); }
+    CHECK_TRUE(report.valid());
+    CHECK_EQ(report.errorCount(), std::size_t(0));
+    CHECK_EQ(report.warningCount(), std::size_t(0));
+}
+
 VSTG_TEST (generatorIsDeterministic)
 {
     TempDir temp;
@@ -537,6 +612,12 @@ VSTG_TEST (generatorIdentityHelpers)
 
     ProjectTemplate parsed = ProjectTemplate::Starter;
     CHECK_TRUE(parseProjectTemplate("starter", parsed));
+    CHECK_EQ(std::string(projectTemplateName(parsed)), std::string("starter"));
+    CHECK_TRUE(parseProjectTemplate("empty", parsed));
+    CHECK_TRUE(parsed == ProjectTemplate::Empty);
+    CHECK_TRUE(parseProjectTemplate("minimal", parsed));
+    CHECK_TRUE(parsed == ProjectTemplate::Empty);
+    CHECK_EQ(std::string(projectTemplateName(ProjectTemplate::Empty)), std::string("empty"));
     CHECK_TRUE(!parseProjectTemplate("unknown", parsed));
     CHECK_EQ(std::string(projectTemplateName(ProjectTemplate::Starter)), std::string("starter"));
 }

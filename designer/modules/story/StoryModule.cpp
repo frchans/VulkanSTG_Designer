@@ -519,7 +519,7 @@ namespace vstg::designer
         if (context().canvas != nullptr)
         {
             const QSize size = logicalSize();
-            context().canvas->setLogicalResolution(size.width(), size.height());
+            context().canvas->setContentResolution(size.width(), size.height());
         }
     }
 

@@ -320,6 +320,10 @@ int main(int argc, char** argv) {
     vstg::AppConfig config;
     config.title = game_info::kWindowTitle;
     config.contentRoot = contentRoot;
+    // Window/taskbar icon. The Designer's "Project > Set game icon..." command writes
+    // Content/game_icon.png (and Source/game_icon.ico for the executable icon); a
+    // missing file leaves the platform default in place.
+    config.iconPath = "game_icon.png";
     config.logicalWidth = canvasWidth;
     config.logicalHeight = canvasHeight;
     config.windowWidth = canvasWidth;

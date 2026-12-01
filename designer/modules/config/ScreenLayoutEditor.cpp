@@ -383,15 +383,18 @@ namespace vstg::designer
         {
             if (editor != nullptr && sidebarEditorCount_ < 8) { sidebarEditors_[sidebarEditorCount_++] = editor; }
         };
-        track(geometryGrid_->addCheckBox(translateKey("config.layout.sidebarVisible", "Show sidebar"),
-                                         layout_.sidebarVisible, [this](bool checked)
-                                         {
-                                             mutate([checked](GameScreenLayout &layout)
-                                             {
-                                                 layout.sidebarVisible = checked;
-                                             });
-                                             refreshSidebarEnables();
-                                         }));
+        // The visibility switch itself must never be disabled by refreshSidebarEnables():
+        // otherwise unchecking the sidebar would also grey out the only control that can
+        // turn it back on.
+        geometryGrid_->addCheckBox(translateKey("config.layout.sidebarVisible", "Show sidebar"),
+                                   layout_.sidebarVisible, [this](bool checked)
+                                   {
+                                       mutate([checked](GameScreenLayout &layout)
+                                       {
+                                           layout.sidebarVisible = checked;
+                                       });
+                                       refreshSidebarEnables();
+                                   });
         track(geometryGrid_->addSpinBox(
             translateKey("config.layout.sidebarX", "Sidebar X"), layout_.sidebar.x, -2048, 4096,
             [this](int value) { mutate([value](GameScreenLayout &layout) { layout.sidebar.x = value; }); },

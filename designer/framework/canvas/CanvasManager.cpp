@@ -15,6 +15,9 @@
 #include "platform/vulkan/CanvasWindow.hpp"
 #include "vstg/core/Log.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 namespace vstg::designer
 {
     namespace
@@ -36,7 +39,36 @@ namespace vstg::designer
 
     CanvasManager::CanvasManager(QObject *parent) : QObject(parent) {}
 
-    CanvasManager::~CanvasManager() = default;
+    CanvasManager::~CanvasManager() { finalizeShutdown(); }
+
+    void CanvasManager::prepareShutdown()
+    {
+        // Detach the module-owned preview scene first, then freeze the render clock.
+        if (window_ != nullptr && scene_ != nullptr)
+        {
+            window_->setScene(nullptr, PreviewServices{});
+        }
+        scene_ = nullptr;
+        if (window_ != nullptr) { window_->shutdownRendering(); }
+        content_ = nullptr;
+        contentRoot_.clear();
+    }
+
+    void CanvasManager::finalizeShutdown()
+    {
+        // Called (or re-entered by the destructor) after the main window destroyed
+        // the canvas container: the QWindow is gone by then, so only drop the raw
+        // pointers and release the Vulkan instance that Qt still owns.
+        window_ = nullptr;
+        widget_ = nullptr;
+        resolutionCombo_ = nullptr;
+        scene_ = nullptr;
+        if (instance_ != nullptr)
+        {
+            delete instance_;
+            instance_ = nullptr;
+        }
+    }
 
     bool CanvasManager::initialize(QWidget *parent)
     {
@@ -82,6 +114,8 @@ namespace vstg::designer
                          [this](const QString &status) { emit statusMessage(status); });
         QObject::connect(window_, &CanvasWindow::frameStats, this,
                          &CanvasManager::onFrameStats);
+        QObject::connect(window_, &CanvasWindow::playbackTick, this,
+                         &CanvasManager::onPlaybackTick);
         return true;
     }
 
@@ -134,14 +168,11 @@ namespace vstg::designer
         if (scene_ != nullptr)
         {
             window_->setScene(scene_, previewServices());
+            // The scene defines the authored (content) size. An explicit simulated
+            // resolution survives the switch; otherwise the frame follows the scene.
             const QSize logical = scene_->logicalSize();
-            if (logical.isValid())
-            {
-                display_.logicalWidth = logical.width();
-                display_.logicalHeight = logical.height();
-                syncResolutionCombo();
-                window_->applyDisplaySettings();
-            }
+            if (logical.isValid() && logical != contentSize_) { contentSize_ = logical; }
+            if (resolutionLocked_) { applyFrameResolution(); } else { followContentResolution(); }
         }
         window_->requestFrame();
     }
@@ -160,6 +191,53 @@ namespace vstg::designer
         if (window_ != nullptr) { window_->applyDisplaySettings(); }
         syncResolutionCombo();
         emit settingsChanged();
+    }
+
+    void CanvasManager::setContentResolution(int width, int height)
+    {
+        if (width <= 0 || height <= 0) { return; }
+        const QSize size(width, height);
+        if (size == contentSize_ && (resolutionLocked_ || size == simulatedResolution())) { return; }
+        contentSize_ = size;
+        if (resolutionLocked_) { applyFrameResolution(); } else { followContentResolution(); }
+    }
+
+    void CanvasManager::setSimulatedResolution(int width, int height)
+    {
+        if (width <= 0 || height <= 0) { return; }
+        resolutionLocked_ = true;
+        display_.logicalWidth = width;
+        display_.logicalHeight = height;
+        applyFrameResolution();
+    }
+
+    void CanvasManager::clearSimulatedResolution()
+    {
+        if (!resolutionLocked_ && simulatedResolution() == contentSize_) { return; }
+        resolutionLocked_ = false;
+        followContentResolution();
+    }
+
+    void CanvasManager::applyFrameResolution()
+    {
+        if (window_ != nullptr) { window_->applyDisplaySettings(); }
+        syncResolutionCombo();
+        emit settingsChanged();
+    }
+
+    void CanvasManager::followContentResolution()
+    {
+        if (contentSize_.isValid())
+        {
+            display_.logicalWidth = contentSize_.width();
+            display_.logicalHeight = contentSize_.height();
+        }
+        applyFrameResolution();
+    }
+
+    CanvasContentTransform CanvasManager::contentTransform() const
+    {
+        return computeContentTransform(contentSize_, simulatedResolution(), display_.scaling);
     }
 
     void CanvasManager::setPaused(bool paused)
@@ -192,12 +270,7 @@ namespace vstg::designer
 
     void CanvasManager::setLogicalResolution(int width, int height)
     {
-        if (width <= 0 || height <= 0) { return; }
-        display_.logicalWidth = width;
-        display_.logicalHeight = height;
-        if (window_ != nullptr) { window_->applyDisplaySettings(); }
-        syncResolutionCombo();
-        emit settingsChanged();
+        setSimulatedResolution(width, height);
     }
 
     void CanvasManager::setScaling(vstg::gfx::ContentScaling scaling)
@@ -319,5 +392,10 @@ namespace vstg::designer
     {
         Q_UNUSED(drawCalls);
         emit statsUpdated(fps, tick);
+    }
+
+    void CanvasManager::onPlaybackTick(int tick, double fraction)
+    {
+        emit playbackTick(tick, fraction);
     }
 } // namespace vstg::designer

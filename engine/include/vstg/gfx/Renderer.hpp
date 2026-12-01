@@ -224,6 +224,24 @@ namespace vstg
 
             [[nodiscard]] Vec2f drawOffset() const noexcept;
 
+            // Presentation transform applied to every subsequent draw call on top of
+            // the logical projection and the per-draw offset:
+            //     vertex = (position + drawOffset) * contentScale + contentOffset
+            // Identity by default, so the game and existing previews are unaffected.
+            // A host uses it to present a scene authored at one logical size inside a
+            // differently sized simulated frame (e.g. a 1280x720 game frame shown at
+            // 1920x1080) without touching any scene coordinate. The transform scales
+            // geometry only: measureText() still reports authored sizes, so scenes
+            // keep laying out in their own units, and mapWindowToLogical() inverts the
+            // transform so hit testing stays in authored coordinates too.
+            void setContentTransform(Vec2f scale, Vec2f offset);
+
+            void resetContentTransform();
+
+            [[nodiscard]] Vec2f contentScale() const noexcept;
+
+            [[nodiscard]] Vec2f contentOffset() const noexcept;
+
             // Embedded 5x7 pixel font. `scale` 2 => ~14 px tall glyphs.
             void drawText(std::string_view text, Vec2f position, float scale, Color color,
                           bool shadow = true);

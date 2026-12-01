@@ -3,25 +3,28 @@
 // =============================================================================
 // NewProjectDialog — collects everything needed to create a fresh project.
 //
-// Fields: the project display name for each shipped locale (en, zh-CN, zh-TW,
-// ja, ko), a parent directory with a browse button, an editable project id that
-// is auto-derived from the English name until the user edits it, the
-// "vendor engine" option (self-building project; default on), the initial
-// logical resolution and a note about the generated template.
+// Fields: a single project display name (one name for every UI locale; it is the
+// generated game title), a parent folder with a browse button, an editable
+// project id that is auto-derived from the name until the user edits it, the
+// project template choice (playable example vs. blank project), the "bundle
+// engine sources" option (self-building project; default on), the initial
+// logical resolution and a short note about what will be generated.
 //
 // IMPORTANT: this dialog does not create anything. MainWindow calls
-// Project::create(projectPath(), projectName(), vendorEngine()) after
-// exec() == QDialog::Accepted. projectDirectory() is the chosen PARENT
-// directory; projectPath() is projectDirectory()/projectId().
+// Project::create(ProjectCreationOptions) after exec() == QDialog::Accepted,
+// passing templateId(), vendorEngine(), logicalWidth() and logicalHeight().
+// projectDirectory() is the chosen PARENT directory; projectPath() is
+// projectDirectory()/projectId().
 //
 // The OK button stays disabled while the input is invalid (missing name, invalid
-// id, missing parent directory, or an existing target folder). Geometry and the
-// last parent directory are remembered in EditorSettings module state
-// "newProject" when `settings` is supplied.
+// id, missing parent folder, or an existing target folder). Geometry, the last
+// parent folder and the last template are remembered in EditorSettings module
+// state "newProject" when `settings` is supplied. Restored geometry is clamped
+// up to the layout's own minimum, so a stale persisted size can never squeeze
+// the form rows again.
 // =============================================================================
 
 #include <QDialog>
-#include <QMap>
 #include <QString>
 
 #include <memory>
@@ -31,6 +34,7 @@ class QComboBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QRadioButton;
 
 namespace vstg::designer
 {
@@ -63,8 +67,6 @@ namespace vstg::designer
 
         [[nodiscard]] QString projectId() const;
 
-        [[nodiscard]] QMap<QString, QString> localizedNames() const;
-
         [[nodiscard]] bool vendorEngine() const;
 
         [[nodiscard]] int logicalWidth() const;
@@ -91,26 +93,30 @@ namespace vstg::designer
 
         void updatePreview();
 
-        void onEnglishNameEdited(const QString &text);
+        void updateTemplateNotes();
+
+        void onTemplateChanged();
+
+        void onNameEdited(const QString &text);
 
         void onProjectIdEdited(const QString &text);
 
         void onBrowseParentDirectory();
 
-        [[nodiscard]] QString derivedProjectId(const QString &englishName) const;
-
-        [[nodiscard]] QString localizedName(const QString &locale) const;
+        [[nodiscard]] QString derivedProjectId(const QString &name) const;
 
         LanguageManager &i18n_;
         EditorSettings *settings_{nullptr};
         std::unique_ptr<dialogs::TranslationBinder> binder_;
 
-        QLineEdit *englishNameEdit_{nullptr};
-        QMap<QString, QLineEdit *> localizedNameEdits_;
+        QLineEdit *nameEdit_{nullptr};
         QLineEdit *projectIdEdit_{nullptr};
         QLineEdit *parentDirectoryEdit_{nullptr};
         QPushButton *browseButton_{nullptr};
         OpenFolderButton *parentDirectoryOpenButton_{nullptr};
+        QRadioButton *starterTemplateRadio_{nullptr};
+        QRadioButton *emptyTemplateRadio_{nullptr};
+        QLabel *templateHintLabel_{nullptr};
         QCheckBox *vendorEngineCheck_{nullptr};
         QComboBox *resolutionCombo_{nullptr};
         QLabel *previewLabel_{nullptr};

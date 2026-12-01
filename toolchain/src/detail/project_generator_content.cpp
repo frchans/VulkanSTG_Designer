@@ -206,6 +206,27 @@ namespace vstg::toolchains::detail
             return game;
         }
 
+        // Empty template: the same manifest shape without example entry points.
+        // The splash/title screens and the game config are the only references.
+        json makeEmptyGameManifest(const ProjectSpec &spec, const std::string &gameId)
+        {
+            json game = json::object();
+            game["formatVersion"] = kFormatVersion;
+            game["id"] = gameId;
+            game["title"] = localizedName(spec);
+            game["logicalWidth"] = spec.logicalWidth;
+            game["logicalHeight"] = spec.logicalHeight;
+            game["tickRate"] = spec.tickRate;
+            game["defaultLocale"] = spec.defaultLocale;
+            game["locales"] = spec.locales;
+            game["splashScreen"] = "splash";
+            game["titleScreen"] = "title";
+            game["story"] = "";
+            game["startupStage"] = "";
+            game["gameConfig"] = "default";
+            return game;
+        }
+
         // ---------------------------------------------------------------------------
         // Content/config/default.json
         // ---------------------------------------------------------------------------
@@ -213,7 +234,7 @@ namespace vstg::toolchains::detail
         // Game screen layout block (UPGRADE_SPEC §2).  The preset geometry is mirrored
         // from the engine's layoutMetrics()/applyScreenLayoutPreset() contract so the
         // generated project is complete and self-describing.
-        json makeScreenLayout(const ProjectSpec &spec)
+        json makeScreenLayout(const ProjectSpec &spec, bool empty)
         {
             const ProjectGenerator::LayoutPresetGeometry geometry =
                     ProjectGenerator::layoutPresetGeometry(spec.layoutPreset);
@@ -227,14 +248,17 @@ namespace vstg::toolchains::detail
                                            geometry.sidebarHeight);
             layout["sidebarColor"] = color(0.06f, 0.05f, 0.08f, 1.0f);
             layout["sidebarTexture"] = "";
-            layout["sidebarTitle"] = localized(spec, "Nightfall", "夜幕", "夜幕", "夜の訪れ", "밤의 도래");
+            layout["sidebarTitle"] = empty
+                                         ? localized(spec, spec.name.c_str())
+                                         : localized(spec, "Nightfall", "夜幕", "夜幕", "夜の訪れ",
+                                                     "밤의 도래");
             layout["hudOverlayScreen"] = "";
             layout["drawSidebarHud"] = true;
             layout["showFrameBorder"] = false;
             return layout;
         }
 
-        json makeGameConfig(const ProjectSpec &spec)
+        json makeGameConfig(const ProjectSpec &spec, bool empty = false)
         {
             json config = json::object();
             config["formatVersion"] = kFormatVersion;
@@ -268,7 +292,7 @@ namespace vstg::toolchains::detail
             config["vsync"] = true;
             config["frameRateLimit"] = 0;
             config["integerScaling"] = false;
-            config["layout"] = makeScreenLayout(spec);
+            config["layout"] = makeScreenLayout(spec, empty);
 
             // Audio
             config["masterVolume"] = 0.9f;
@@ -290,10 +314,13 @@ namespace vstg::toolchains::detail
                 rule["requireFlag"] = "";
                 bgmStyles.push_back(std::move(rule));
             };
-            addStyle("calm", "bgm_night", 60, 0);
-            addStyle("battle", "bgm_battle", 45, 10);
-            addStyle("boss", "bgm_boss", 30, 20);
-            addStyle("spell", "bgm_boss", 20, 30);
+            if (!empty)
+            {
+                addStyle("calm", "bgm_night", 60, 0);
+                addStyle("battle", "bgm_battle", 45, 10);
+                addStyle("boss", "bgm_boss", 30, 20);
+                addStyle("spell", "bgm_boss", 20, 30);
+            }
             config["bgmStyles"] = std::move(bgmStyles);
 
             // Input.  Key codes are platform independent values owned by the host; the
@@ -323,12 +350,13 @@ namespace vstg::toolchains::detail
             config["hitboxVisualScale"] = 1.0f;
             config["continueCount"] = 3;
 
-            // Startup flow
+            // Startup flow.  The empty template has no example stage, story or
+            // ending yet; the Designer's Game Config editor fills those in.
             config["splashScreen"] = "splash";
             config["titleScreen"] = "title";
-            config["story"] = "main_story";
-            config["startupStage"] = "stage_01";
-            config["endingScreen"] = "ending";
+            config["story"] = empty ? "" : "main_story";
+            config["startupStage"] = empty ? "" : "stage_01";
+            config["endingScreen"] = empty ? "" : "ending";
             config["defaultFont"] = "main_font";
             return config;
         }
@@ -557,6 +585,85 @@ namespace vstg::toolchains::detail
         }
 
         // ---------------------------------------------------------------------------
+        // Empty template: boot screens
+        // ---------------------------------------------------------------------------
+
+        json makeEmptySplashScreen(const ProjectSpec &spec)
+        {
+            json screen = json::object();
+            screen["formatVersion"] = kFormatVersion;
+            screen["id"] = "splash";
+            screen["title"] = localized(spec, "Splash", "启动画面", "啟動畫面", "スプラッシュ", "시작 화면");
+            screen["kind"] = "splash";
+            screen["background"] = "bg_default";
+            screen["music"] = "";
+            screen["ambience"] = "";
+            json elements = json::array();
+            elements.push_back(uiElement(
+                "splash_title", "label", localizedName(spec), rect(180.0f, 220.0f, 600.0f, 90.0f),
+                "none", "", 1, 42.0f));
+            elements.push_back(uiElement(
+                "splash_subtitle", "label",
+                localized(spec, "An empty Vulkan STG project", "一个空的 Vulkan STG 项目",
+                          "一個空的 Vulkan STG 專案", "空の Vulkan STG プロジェクト",
+                          "빈 Vulkan STG 프로젝트"),
+                rect(180.0f, 320.0f, 600.0f, 40.0f), "none", "", 2, 16.0f));
+            elements.push_back(uiElement(
+                "splash_hint", "label",
+                localized(spec, "Press Z / Enter", "按 Z / 回车键开始", "按 Z / Enter 鍵開始",
+                          "Z / Enter キーで開始", "Z / Enter 키로 시작"),
+                rect(280.0f, 600.0f, 400.0f, 40.0f), "none", "", 3, 16.0f));
+            screen["elements"] = std::move(elements);
+            screen["autoAdvanceTicks"] = 0;
+            screen["nextScreen"] = "title";
+            screen["skipAction"] = "confirm";
+            screen["fadeInTicks"] = 20.0f;
+            screen["fadeOutTicks"] = 15.0f;
+            screen["drawGameWorld"] = false;
+            return screen;
+        }
+
+        json makeEmptyTitleScreen(const ProjectSpec &spec)
+        {
+            json screen = json::object();
+            screen["formatVersion"] = kFormatVersion;
+            screen["id"] = "title";
+            screen["title"] = localizedName(spec);
+            screen["kind"] = "title";
+            screen["background"] = "bg_default";
+            screen["music"] = "";
+            screen["ambience"] = "";
+            json elements = json::array();
+            elements.push_back(uiElement(
+                "title_game_name", "label", localizedName(spec), rect(120.0f, 150.0f, 720.0f, 110.0f),
+                "none", "", 1, 52.0f));
+            elements.push_back(uiElement(
+                "title_subtitle", "label",
+                localized(spec, "Empty project", "空项目", "空專案", "空のプロジェクト", "빈 프로젝트"),
+                rect(120.0f, 280.0f, 720.0f, 50.0f), "none", "", 2, 20.0f));
+            elements.push_back(uiElement(
+                "title_hint", "label",
+                localized(spec,
+                          "Create stages, characters and screens in the Designer, then "
+                          "set the entry points in the Game Config.",
+                          "在编辑器中创建关卡、角色和界面，然后在游戏配置中设置入口。",
+                          "在編輯器中建立關卡、角色和介面，然後在遊戲設定中設定入口。",
+                          "エディターでステージ・キャラクター・画面を作成し、ゲーム設定で"
+                          "エントリーポイントを指定してください。",
+                          "에디터에서 스테이지, 캐릭터, 화면을 만든 뒤 게임 설정에서 진입점을 "
+                          "지정하세요."),
+                rect(120.0f, 560.0f, 720.0f, 60.0f), "none", "", 3, 13.0f));
+            screen["elements"] = std::move(elements);
+            screen["autoAdvanceTicks"] = 0;
+            screen["nextScreen"] = "";
+            screen["skipAction"] = "confirm";
+            screen["fadeInTicks"] = 15.0f;
+            screen["fadeOutTicks"] = 10.0f;
+            screen["drawGameWorld"] = false;
+            return screen;
+        }
+
+        // ---------------------------------------------------------------------------
         // Content/backgrounds/bg_night.json
         // ---------------------------------------------------------------------------
 
@@ -583,6 +690,24 @@ namespace vstg::toolchains::detail
             layer["offset"] = vec2(0.0f, 0.0f);
             layers.push_back(std::move(layer));
             background["layers"] = std::move(layers);
+            return background;
+        }
+
+        // Empty template: a calm gradient sky with a star field and no layers, so
+        // creators can build their own backdrop from scratch.
+        json makeEmptyBackground(const ProjectSpec &spec)
+        {
+            json background = json::object();
+            background["formatVersion"] = kFormatVersion;
+            background["id"] = "bg_default";
+            background["name"] = localized(spec, "Default Background", "默认背景", "預設背景",
+                                           "既定の背景", "기본 배경");
+            background["topColor"] = color(0.04f, 0.03f, 0.10f, 1.0f);
+            background["bottomColor"] = color(0.12f, 0.05f, 0.20f, 1.0f);
+            background["starCount"] = 90;
+            background["starSpeed"] = 12.0f;
+            background["starColor"] = color(1.0f, 0.92f, 0.8f, 0.6f);
+            background["layers"] = json::array();
             return background;
         }
 
@@ -1251,6 +1376,22 @@ namespace vstg::toolchains::detail
                                std::vector<GeneratedFile> &out)
     {
         addJson(out, "project.vstg.json", makeProjectManifest(spec, projectId, enginePathForManifest));
+
+        ProjectTemplate templateKind = ProjectTemplate::Starter;
+        (void) parseProjectTemplate(spec.templateName, templateKind);
+        if (templateKind == ProjectTemplate::Empty)
+        {
+            // A blank, valid content tree: the boot documents a project needs to
+            // open in the Designer and start to its title screen.  No example
+            // stage, character, story, danmaku, screen or audio documents.
+            addJson(out, "Content/game.json", makeEmptyGameManifest(spec, gameId));
+            addJson(out, "Content/config/default.json", makeGameConfig(spec, true));
+            addJson(out, "Content/backgrounds/bg_default.json", makeEmptyBackground(spec));
+            addJson(out, "Content/screens/splash.json", makeEmptySplashScreen(spec));
+            addJson(out, "Content/screens/title.json", makeEmptyTitleScreen(spec));
+            addJson(out, "Content/fonts/main_font.json", makeFont(spec));
+            return;
+        }
 
         addJson(out, "Content/game.json", makeGameManifest(spec, gameId));
         addJson(out, "Content/config/default.json", makeGameConfig(spec));

@@ -24,6 +24,9 @@ namespace vstg::preview
         constexpr float kGameWidth = 960.0f; // authored gameplay logical size
         constexpr float kGameHeight = 720.0f;
         constexpr float kPickTolerance = 8.0f; // px around event markers / tick line
+        // Forward seeks up to this many ticks continue from the current state instead
+        // of replaying the stage from tick 0 (see StagePreview::Impl::seekTo).
+        constexpr int kMaxIncrementalSeek = 240;
 
         // ---------------------------------------------------------------------------
         // Sidebar HUD labels. The engine ships no translation table, so the preview
@@ -499,6 +502,15 @@ namespace vstg::preview
         {
             if (!session) { return; }
             const int clamped = clamp(target, 0, timelineLength());
+            const int current = session->tickCount();
+            // Scrubbing forward is exact on this deterministic simulation, and stepping
+            // the remaining ticks is O(delta) instead of replaying the whole stage from
+            // tick 0 — that keeps a playhead drag responsive on long documents.
+            if (!scriptedInput() && clamped >= current && (clamped - current) <= kMaxIncrementalSeek)
+            {
+                while (session->tickCount() < clamped) { session->tick(InputFrame{}); }
+                return;
+            }
             session->reset();
             if (!scriptedInput())
             {

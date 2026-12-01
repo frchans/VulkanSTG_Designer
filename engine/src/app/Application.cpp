@@ -21,6 +21,7 @@
 #include "app/Window.hpp"
 #include "vstg/core/Log.hpp"
 #include "vstg/replay/Replay.hpp"
+#include "stb/stb_image.h"
 
 namespace vstg
 {
@@ -28,6 +29,29 @@ namespace vstg
     {
         constexpr int kMaxCatchUpTicks = 6;
         constexpr double kMaxFrameDelta = 0.25;
+
+        // Applies AppConfig::iconPath to the GLFW window. The PNG is decoded with the
+        // vendored stb_image (already compiled into AssetManager.cpp); a missing or
+        // undecodable file simply keeps the platform default icon.
+        void applyWindowIcon(detail::Window &window, const std::filesystem::path &path)
+        {
+            if (path.empty() || !std::filesystem::exists(path)) { return; }
+            int width = 0;
+            int height = 0;
+            int channels = 0;
+            unsigned char *pixels = stbi_load(path.string().c_str(), &width, &height, &channels, 4);
+            if (pixels == nullptr || width <= 0 || height <= 0)
+            {
+                stbi_image_free(pixels);
+                return;
+            }
+            GLFWimage image{};
+            image.width = width;
+            image.height = height;
+            image.pixels = pixels;
+            glfwSetWindowIcon(window.handle(), 1, &image);
+            stbi_image_free(pixels);
+        }
 
         std::filesystem::path executableDirectory()
         {
@@ -183,6 +207,14 @@ namespace vstg
             VSTG_LOG_ERROR("%s", impl_->lastError.c_str());
             impl_->window.destroy();
             return 1;
+        }
+        // Game icon: relative paths live in the content folder, so "game_icon.png"
+        // (written by the Designer's "Set game icon..." command) is packaged with the
+        // game and applied to the window/taskbar here.
+        {
+            std::filesystem::path iconPath = impl_->config.iconPath;
+            if (!iconPath.empty() && iconPath.is_relative()) { iconPath = contentRoot / iconPath; }
+            applyWindowIcon(impl_->window, iconPath);
         }
         if (!impl_->renderer.initializeInternal(impl_->window.handle(), impl_->config.logicalWidth,
                                                 impl_->config.logicalHeight, impl_->config.vsync,

@@ -36,7 +36,8 @@ namespace vstg::designer
 
         void retranslate();
 
-        void setPlayhead(int tick);
+        // `fraction` is the sub-tick progress of the preview clock (0..1).
+        void setPlayhead(int tick, double fraction = 0.0);
 
     private:
         void createUi();

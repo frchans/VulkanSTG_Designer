@@ -143,8 +143,11 @@ namespace vstg::designer
                                  double interpolation)
     {
         (void) interpolation;
-        const int width = renderer.logicalWidth() > 0 ? renderer.logicalWidth() : 960;
-        const int height = renderer.logicalHeight() > 0 ? renderer.logicalHeight() : 720;
+        // Draw in the scene's own logical size; the canvas scales it into the
+        // simulated frame, so reading the frame size here would scale twice.
+        const QSize logical = logicalSize();
+        const int width = logical.width();
+        const int height = logical.height();
         drawBackground(renderer, services);
 
         if (!hasAsset_)
@@ -170,8 +173,9 @@ namespace vstg::designer
     void AudioPreviewScene::drawBackground(vstg::gfx::Renderer2D &renderer,
                                            const PreviewServices &services)
     {
-        const int width = renderer.logicalWidth() > 0 ? renderer.logicalWidth() : 960;
-        const int height = renderer.logicalHeight() > 0 ? renderer.logicalHeight() : 720;
+        const QSize logical = logicalSize();
+        const int width = logical.width();
+        const int height = logical.height();
         const Rect screen{0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height)};
 
         Color top{0.03f, 0.02f, 0.08f, 1.0f};

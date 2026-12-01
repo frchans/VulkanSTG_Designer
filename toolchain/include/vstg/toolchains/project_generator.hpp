@@ -65,7 +65,9 @@ namespace vstg::toolchains
         // Optional extras (same defaults as ProjectSpec).
         std::string defaultLocale{"en"};
         int tickRate{60};
-        std::string templateName{"starter"}; ///< "starter" or "minimal".
+        /// Content template: "starter" (playable example slice) or "empty"
+        /// (blank content: only the boot/manifest documents).
+        std::string templateName{"starter"};
         /// Game screen layout preset written to the GameConfig "layout" block:
     /// "touhou_classic" (default), "touhou_wide", "pc98_classic",
     /// "full_canvas" or "custom" (custom keeps the spec's default geometry).
@@ -91,20 +93,23 @@ namespace vstg::toolchains
     // ---------------------------------------------------------------------------
 
     /// Built-in project templates.  `Starter` is a playable vertical slice
-/// (splash -> title menu -> story prologue -> stage -> clear -> ending) with a
-/// full schema-v2 content tree.  Additional templates are reserved for future
-/// engines; `parseProjectTemplate` reports unknown names so callers can fail
-/// with a helpful message.
+    /// (splash -> title menu -> story prologue -> stage -> clear -> ending) with a
+    /// full schema-v2 content tree; `Empty` writes only the project manifest,
+    /// game manifest, game configuration, a default background, a splash/title
+    /// screen pair and the main font so the project opens in the Designer and
+    /// starts (to the title) without any example gameplay documents.
     enum class ProjectTemplate
     {
         Starter = 0,
+        Empty = 1,
     };
 
-    /// Parse a template name ("starter"); returns false for unknown names.
+    /// Parse a template name ("starter"/"default" or "empty"/"minimal");
+    /// returns false for unknown names.
     [[nodiscard]] VSTG_TOOLCHAINS_API bool parseProjectTemplate(std::string_view name,
                                                                 ProjectTemplate &out) noexcept;
 
-    /// Name of a template ("starter").
+    /// Name of a template ("starter" or "empty").
     [[nodiscard]] VSTG_TOOLCHAINS_API std::string_view projectTemplateName(ProjectTemplate value) noexcept;
 
     // ---------------------------------------------------------------------------
@@ -153,7 +158,7 @@ namespace vstg::toolchains
     /// engineSourceDir.
         bool vendorEngine{false};
 
-        /// Template name ("starter" or "minimal"); defaults to the starter slice.
+        /// Template name ("starter" or "empty"); defaults to the starter slice.
         std::string templateName{"starter"};
 
         /// Game screen layout preset for the generated GameConfig "layout" block.

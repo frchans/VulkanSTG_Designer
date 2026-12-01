@@ -405,7 +405,7 @@ namespace vstg::designer
     {
         const QSize size = logicalSize();
         if (preview_ != nullptr) { preview_->setLogicalSize(size); }
-        if (context().canvas != nullptr) { context().canvas->setLogicalResolution(size.width(), size.height()); }
+        if (context().canvas != nullptr) { context().canvas->setContentResolution(size.width(), size.height()); }
     }
 
     QSize CharacterModule::logicalSize() const

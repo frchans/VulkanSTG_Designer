@@ -66,18 +66,18 @@ namespace vstg::designer
 
     QString Project::buildPath() const { return QDir(rootPath_).filePath(QString::fromStdString(manifest_.buildRoot)); }
 
-    bool Project::create(const QString &directory, const QString &name, bool vendorEngine,
-                         QString *error)
+    bool Project::create(const ProjectCreationOptions &request, QString *error)
     {
 #if defined(VSTG_HAVE_PROJECT_GENERATOR)
         vstg::toolchains::ProjectGenerationOptions options;
-        options.directory = fsPath(directory);
-        options.name = name.toStdString();
+        options.directory = fsPath(request.directory);
+        options.name = request.name.toStdString();
+        options.templateName = request.templateId.toStdString();
         options.engineSourceDir = fsPath(engineSourcePath());
-        options.vendorEngine = vendorEngine;
+        options.vendorEngine = request.vendorEngine;
         options.locales = {"en", "zh-CN", "zh-TW", "ja", "ko"};
-        options.logicalWidth = 960;
-        options.logicalHeight = 720;
+        options.logicalWidth = request.logicalWidth;
+        options.logicalHeight = request.logicalHeight;
         options.overwrite = false;
         const vstg::toolchains::ProjectGenerationResult result =
                 vstg::toolchains::generateProject(options);
@@ -86,11 +86,9 @@ namespace vstg::designer
             if (error != nullptr) *error = QString::fromStdString(result.error);
             return false;
         }
-        return open(directory, error);
+        return open(request.directory, error);
 #else
-        (void) directory;
-        (void) name;
-        (void) vendorEngine;
+        (void) request;
         if (error != nullptr)
         {
             *error = QStringLiteral(
@@ -183,6 +181,117 @@ namespace vstg::designer
     }
 
     QString Project::name() const { return name_; }
+
+    ProjectSummary Project::summarize(const QString &directory, const QString &locale)
+    {
+        ProjectSummary summary;
+        if (directory.trimmed().isEmpty())
+        {
+            summary.error = QStringLiteral("No project folder given.");
+            return summary;
+        }
+        // Accept both the folder and the project.vstg.json path, like open().
+        QString root = directory;
+        const QFileInfo info(directory);
+        if (info.isFile() && info.fileName() == QStringLiteral("project.vstg.json"))
+        {
+            root = info.absolutePath();
+        }
+        const QString manifestFile = QDir(root).filePath(QStringLiteral("project.vstg.json"));
+        const QFileInfo manifestInfo(manifestFile);
+        summary.rootPath = QFileInfo(root).absoluteFilePath();
+        if (!manifestInfo.exists() || !manifestInfo.isFile())
+        {
+            summary.error = QStringLiteral("project.vstg.json not found in %1").arg(summary.rootPath);
+            return summary;
+        }
+        vstg::data::ProjectManifest manifest;
+        std::string manifestError;
+        if (!vstg::data::ContentDatabase::loadProjectManifest(fsPath(manifestFile), manifest,
+                                                              &manifestError))
+        {
+            summary.error = QStringLiteral("Could not read the project manifest: %1")
+                    .arg(QString::fromStdString(manifestError));
+            return summary;
+        }
+        summary.lastModified = manifestInfo.lastModified();
+        summary.projectId = QString::fromStdString(manifest.projectId);
+        summary.engineVersion = QString::fromStdString(manifest.engineVersion);
+        summary.defaultLocale = QString::fromStdString(manifest.defaultLocale);
+        const QString effectiveLocale =
+                locale.isEmpty() ? summary.defaultLocale : locale;
+        summary.name = QString::fromStdString(
+            manifest.name.resolve(effectiveLocale.toStdString()));
+        if (summary.name.trimmed().isEmpty())
+        {
+            summary.name = QFileInfo(summary.rootPath).fileName();
+        }
+        summary.valid = true;
+        return summary;
+    }
+
+    bool Project::renameProjectFolder(const QString &directory, const QString &newName,
+                                      QString *error)
+    {
+        if (error != nullptr) { error->clear(); }
+        const QString trimmed = newName.trimmed();
+        if (trimmed.isEmpty())
+        {
+            if (error != nullptr) { *error = QStringLiteral("The project name must not be empty."); }
+            return false;
+        }
+        if (trimmed.size() > 200)
+        {
+            if (error != nullptr) { *error = QStringLiteral("The project name is too long."); }
+            return false;
+        }
+        QString root = directory;
+        const QFileInfo info(directory);
+        if (info.isFile() && info.fileName() == QStringLiteral("project.vstg.json"))
+        {
+            root = info.absolutePath();
+        }
+        const QString manifestFile = QDir(root).filePath(QStringLiteral("project.vstg.json"));
+        if (!QFileInfo::exists(manifestFile))
+        {
+            if (error != nullptr)
+            {
+                *error = QStringLiteral("project.vstg.json not found in %1")
+                        .arg(QFileInfo(root).absoluteFilePath());
+            }
+            return false;
+        }
+        vstg::data::ProjectManifest manifest;
+        std::string manifestError;
+        if (!vstg::data::ContentDatabase::loadProjectManifest(fsPath(manifestFile), manifest,
+                                                              &manifestError))
+        {
+            if (error != nullptr)
+            {
+                *error = QStringLiteral("Could not read the project manifest: %1")
+                        .arg(QString::fromStdString(manifestError));
+            }
+            return false;
+        }
+        // A project name is authored once: write it to every locale the manifest
+        // already carries (plus English/default so the manifest stays resolvable).
+        const std::string value = trimmed.toStdString();
+        for (const std::string &locale: manifest.name.locales()) { manifest.name.set(locale, value); }
+        if (!manifest.defaultLocale.empty()) { manifest.name.set(manifest.defaultLocale, value); }
+        manifest.name.set(std::string("en"), value);
+        std::string saveError;
+        if (!vstg::data::ContentDatabase::saveProjectManifest(fsPath(manifestFile), manifest,
+                                                              &saveError))
+        {
+            if (error != nullptr)
+            {
+                *error = QStringLiteral("Could not write the project manifest: %1")
+                        .arg(QString::fromStdString(saveError));
+            }
+            return false;
+        }
+        return true;
+    }
 
     QString Project::engineSourcePath() const
     {

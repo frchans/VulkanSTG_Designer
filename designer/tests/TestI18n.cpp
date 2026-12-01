@@ -473,6 +473,7 @@ TEST (i18n_module_titles_resolve)
         {"screens", "Screens & Splash"},
         {"story", "Story & Endings"},
         {"character", "Characters & Portraits"},
+        {"background", "Backgrounds"},
         {"audio", "Audio Library"},
         {"fonts", "Game Fonts"},
         {"config", "Game Config"},

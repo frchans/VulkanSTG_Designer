@@ -34,12 +34,13 @@ VulkanSTG_Designer/
 │   ├── include/vstg/toolchains/
 │   └── src/                    validate · pack · replay · shader · generate
 ├── designer/                   Qt 6 application
-│   ├── app/                    application, main window, dialogs, panels
+│   ├── app/                    application/session, launcher, main window, panels
+│   │   └── dialogs/            settings panel, help center, About page, dialogs
 │   ├── framework/              documents, assets, project, canvas hosting,
 │   │                           i18n, settings, shortcuts, theme, mathexpr
 │   ├── platform/vulkan/        Qt ↔ Vulkan canvas (QWindow + QVulkanInstance)
 │   ├── modules/                feature editors (stage, danmaku, screens, story,
-│   │                           character, audio, fonts, config, bullet)
+│   │                           character, background, audio, fonts, config, bullet)
 │   ├── resources/              i18n catalogs, themes (compiled in via Qt RCC)
 │   └── MODULE_GUIDE.md         contract for writing a feature module
 ├── scripts/                    build helpers, i18n extraction/validation
@@ -146,19 +147,68 @@ layout). `vstg::data::GameScreenLayout` (inside `GameConfig`) describes:
 `data::layoutMetrics()` derives the canvas size (bounding box of playfield and
 sidebar). Engine previews draw the game inside `playfield` using
 `Renderer2D::setDrawOffset()` and then paint the sidebar/bottom bar after it (so
-game content cannot leak into the panel). The Designer Canvas uses the derived
-canvas size as its logical resolution; the generated game uses the same values
-for its window/screen, HUD and sidebar rendering. Projects without a `layout`
-field load as `full_canvas` for backwards compatibility.
+game content cannot leak into the panel). The Designer Canvas follows that
+derived canvas size by default; the generated game uses the same values for its
+window/screen, HUD and sidebar rendering. Projects without a `layout` field load
+as `full_canvas` for backwards compatibility.
 
 ### Resolution simulation
 
-`Renderer2D::setLogicalSize()` + `ContentScaling{Letterbox, Stretch, IntegerScale}`
-let the Canvas show the game at authored resolutions (960×720, 1280×720,
-1920×1080, custom) with correct aspect handling on any window size, without
-recreating the swapchain. The Canvas toolbar and the Resolution Test dialog drive
-these, expose the real framebuffer size/DPI and capture PNG screenshots for
+The Canvas tracks two sizes independently (`CanvasManager`):
+
+* **content size** — the active `PreviewScene::logicalSize()`, i.e. the size the
+  editor authors its pixels in (the layout canvas size above),
+* **simulated frame** — `CanvasDisplaySettings::logicalWidth/Height`, the window
+  resolution the user picked in the canvas header (960×720, 1280×720,
+  1920×1080, custom).
+
+While no resolution is pinned the frame follows the content, so nothing is ever
+rescaled. Picking one pins it: `CanvasManager::setSimulatedResolution()` keeps it
+across editor switches and layout edits, and
+`computeContentTransform()` (`framework/canvas/CanvasGeometry.hpp`) fits the
+content into the frame — `Renderer2D::setContentTransform()` applies that scale
+and offset to every scene vertex, while `mapWindowToLogical()` inverts it so
+canvas hit testing keeps working in content coordinates. Fitting honours
+`ContentScaling{Letterbox, Stretch, IntegerScale}`; a second, outer letterbox
+then maps the frame onto the actual widget surface.
+
+`Renderer2D::setLogicalSize()` + the same scaling modes let the Canvas show that
+frame on any window size without recreating the swapchain. The canvas header, the
+Settings dialog and the Resolution Test dialog drive it; the test dialog also
+exposes the real framebuffer size/DPI and captures PNG screenshots for
 comparison. Screenshots go through the swapchain readback path.
+
+### Ordered teardown (canvas shutdown contract)
+
+Closing the application used to crash with `0xC0000005` (access violation). Root
+cause: the canvas render clock could still present a frame while the shell was
+being torn down, **after** the editor modules that own the preview scenes had
+already been destroyed — the frame then dereferenced a destroyed `PreviewScene`.
+Teardown is therefore explicitly ordered by `DesignerApplication::shutdown()`:
+
+1. save the main-window shell state, persist the session (`lastProjectWasOpen`) and
+   save the settings;
+2. `CanvasManager::prepareShutdown()` — detach the active preview scene
+   (`CanvasWindow::setScene(nullptr, {})`) and stop the canvas render clock
+   (`CanvasWindow::shutdownRendering()`);
+3. `ModuleRegistry::shutdownAll()` — destroy every module, i.e. the owners of the
+   preview scenes and their preview resources;
+4. close the project, delete the launcher and the main window (the canvas
+   container/QWindow is destroyed with it);
+5. `CanvasManager::finalizeShutdown()` — drop the widget/window/scene pointers and
+   release the `QVulkanInstance`.
+
+Invariants for future code:
+
+* after `prepareShutdown()` no frame may be presented and no `PreviewScene` pointer
+  may be dereferenced;
+* preview scenes and their resources belong to the modules, so module destruction
+  must happen **after** the canvas is detached and **before** the window is
+  deleted;
+* the `QVulkanInstance` is released last (`finalizeShutdown()` / `~CanvasManager()`),
+  never before the canvas container `QWindow` that was created from it;
+* a new teardown step that touches the canvas, a scene or a module belongs in this
+  sequence, not in a window destructor or a `QTimer` callback.
 
 ## 4. Engine 2.0
 
@@ -227,20 +277,90 @@ Rules:
 | `EditorModule`                   | contract for a feature editor: identity, document types, inspector/timeline widgets, actions, preview scene, dirty/save   |
 | `ModuleRegistry`                 | static module registration, activation, document routing                                                                  |
 | `CanvasManager` / `PreviewScene` | single Canvas ownership, scene switching, playback, display settings                                                      |
+| `DesignerApplication`            | launcher/main-window session: restore-vs-launcher decision, project open/close, ordered shutdown                          |
+| `LauncherWindow`                 | launcher: Projects/Settings/About pages, recent-project list, search, context menu, embedded settings + help center       |
 | `Project`                        | project folder lifecycle (`project.vstg.json`), content database, imports, save                                           |
 | `AssetDatabase`                  | categorized asset index, localized display names, reference/usage queries, binary asset scan                              |
 | `DocumentManager`                | open documents, active document, dirty tracking, Save / Save All                                                          |
 | `ShortcutManager`                | commands registry: modern defaults, user overrides, conflict detection, reset per action/category/all, shortcut display   |
 | `LanguageManager`                | 5-locale JSON catalogs, runtime switch, source-text `QTranslator` bridge so every `tr("English")` localizes               |
-| `EditorSettings`                 | persisted preferences (language, theme, canvas, build, shortcuts, module state)                                           |
+| `EditorSettings`                 | persisted preferences (language, theme, canvas, build, shortcuts, module state) + `lastProjectWasOpen` session flag       |
 | `ThemeManager`                   | neutral dark-gray / light themes with low-contrast borders + palette for custom painted widgets; SVG checkmark indicators |
 | `PathActions`                    | reusable path label + "open folder" button used by the status bar and dialogs                                             |
+| `SettingsPanel`                  | settings content shared by the modal `SettingsDialog` and the launcher's embedded Settings page (per-page Apply)          |
+| `HelpCenter`                     | embedded launcher help browser: searchable manual heading tree and the editable About page                                |
+| `AboutContent`                   | About page assembly for `AboutDialog` + `HelpCenter` (`docs/ABOUT*.md`, built-in fallback, placeholders)                  |
 | `ValidationService`              | wrapper over the toolchain ContentValidator for the Validation panel                                                      |
 | `BuildRunner`                    | CMake configure/build/run of the project's game through QProcess, streaming into the log dock                             |
 | `mathexpr`                       | safe expression language + LaTeX lowering used by the Bullet Designer (parsed, validated, evaluated, C++ emitted)         |
 
 Undo/redo uses Qt `QUndoStack` with snapshot commands per document; continuous
 interactions (timeline drags) coalesce into a single command on release.
+
+### Launcher and main-window session (JetBrains-style shell)
+
+The application is a two-window shell, like a modern IDE: a **launcher** (welcome
+screen) and the **main editor window**. `DesignerApplication` owns the session and
+decides which window a run starts with:
+
+```
+ startup
+    │ shouldRestoreLastProject()?   (openLastProject && lastProjectWasOpen
+    │                                && project.vstg.json readable)
+    ├─ yes ──► open last project ──► MainWindow
+    └─ no  ──► LauncherWindow ── New / Open Project ──► MainWindow
+                    ▲                                      │
+                    └───────────── Close Project ──────────┘
+```
+
+* **Session rule** — `EditorSettings` persists two values: the startup preference
+  `general.openLastProject` (*Restore the last project* = true, *Always show the
+  launcher* = false, default restore) and the session flag
+  `files.lastProjectWasOpen`. The last project is reopened directly only when both
+  are set **and** `<project>/project.vstg.json` still exists; otherwise the
+  launcher appears. Every open/new-project path sets the flag; *Close Project*
+  (`file.closeProject`) clears it before returning to the launcher; quitting
+  persists it before the project is destroyed, so a project left open is restored
+  on the next launch. A moved/deleted project silently falls back to the launcher
+  (no startup error dialog).
+* **Launcher pages** — `LauncherWindow` (768×640) is a sidebar of line-art icons
+  (*Projects*, *Settings*, *About*) plus one `QStackedWidget`. The Projects page
+  lists the recent-project settings with a search field, a monogram badge and
+  folder/engine-version/last-modified metadata; each row's three-dot menu opens
+  it, reveals the folder in the file manager, copies the path, renames the project
+  or removes it from the recents. Rename writes the display name into
+  `project.vstg.json` for every authored locale and keeps the folder name
+  unchanged. Project work is delegated to `DesignerApplication` (unsaved-changes
+  prompts, switching to the main window); closing either window quits the
+  application, while *Close Project* returns to the launcher.
+* **Shared settings** — `SettingsPanel` is the settings content extracted from
+  `SettingsDialog`. The main window still opens the modal dialog
+  (*Tools → Settings*), while the launcher embeds the same panel as its Settings
+  page and commits staged values with a per-page **Apply** button; language and
+  theme apply immediately on both surfaces.
+* **Shared help** — `AboutContent` assembles the About page once
+  (`docs/ABOUT.<locale>.md` → `docs/ABOUT.md` → built-in fallback, version
+  placeholders substituted), and both `AboutDialog` (*Help → About*) and the
+  launcher's `HelpCenter` render it. `HelpCenter` additionally renders
+  `docs/OPERATION_MANUAL.md` as a searchable heading tree (above the *About*
+  entry) next to the page; *Help → Operation Manual* (`F1`) still opens the manual
+  in its own window.
+* **Automation** — `--launcher` skips the restore decision and starts in the
+  launcher; `--launcher-page projects|settings|about` selects its initial page and
+  `--open-project <dir>` opens a project through the launcher (both used by the
+  documentation captures and the session-switch smoke test). `--project` /
+  `--new-project` runs open the main window directly.
+* **Hidden-window rule for module panels** — editor modules create their inspector
+  / timeline / extra-panel widgets lazily with the main window as parent
+  (`EditorModule::inspectorWidget()`); only the active module's widgets are
+  reparented into the dock stacks. Qt shows such never-explicitly-hidden children
+  when the window becomes visible, so opening a project *while the main window is
+  hidden* (launcher or session restore) used to leave every inactive module panel
+  painted at the window origin — a stray widget cluster over the menu bar.
+  `MainWindow::hideInactiveModulePanels()` hides every module widget that is not
+  currently docked, and is called after a project opens and when the window is
+  shown. Any new module or dock panel must follow the same rule: its widget stays
+  hidden until it is added to a dock stack.
 
 ## 7. Project system and self-building projects
 
@@ -264,9 +384,10 @@ MyGame/
 ```
 
 * **Create Project** (Designer) calls the embedded toolchain generator, which
-  writes the manifest, starter content, the game source, build scripts and
-  optionally vendors the engine — so the folder builds itself without the
-  Designer (`scripts/build.sh`).
+  writes the manifest, the selected content template (`starter` example slice or
+  `empty` blank tree), the game source, build scripts and optionally vendors the
+  engine — so the folder builds itself without the Designer
+  (`scripts/build.sh`).
 * **Open Project** = selecting the folder with `project.vstg.json`; the Designer
   loads the manifest + full content tree and the project is immediately editable.
 * **Build / Run** reproduce the same steps from inside the Designer and stream the
@@ -335,3 +456,15 @@ MyGame/
    drag gestures commit exactly one undo step on release.
 10. Layout-dependent code always reads `data::layoutMetrics()`; no hardcoded
     960×720 canvas assumptions outside the authored playfield itself.
+11. Startup follows the launcher/session rule: the launcher appears unless
+    `openLastProject` and `lastProjectWasOpen` are set and the project manifest is
+    readable; every open/close path persists the session flag before the project
+    is destroyed.
+12. Shutdown is ordered: `CanvasManager::prepareShutdown()` (detach the preview
+    scene + stop the render clock) → destroy modules → destroy windows →
+    `CanvasManager::finalizeShutdown()` (release the `QVulkanInstance`); nothing
+    may render or dereference a preview scene during teardown.
+13. Module dock widgets stay hidden until the main window reparents them into a
+    dock stack (`MainWindow::hideInactiveModulePanels()` enforces it after project
+    load and on every show), so a project opened while the window is hidden never
+    leaks panels into the window origin.

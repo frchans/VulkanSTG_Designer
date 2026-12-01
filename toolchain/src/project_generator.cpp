@@ -117,7 +117,7 @@ namespace vstg::toolchains
             if (!parseProjectTemplate(spec.templateName, ignored))
             {
                 fail(ErrorKind::Usage, "unknown template \"" + spec.templateName +
-                                       "\" (supported: starter)");
+                                       "\" (supported: starter, empty)");
             }
             if (!ProjectGenerator::isKnownLayoutPreset(spec.layoutPreset))
             {
@@ -365,6 +365,11 @@ namespace vstg::toolchains
             out = ProjectTemplate::Starter;
             return true;
         }
+        if (lower == "empty" || lower == "minimal" || lower == "blank")
+        {
+            out = ProjectTemplate::Empty;
+            return true;
+        }
         return false;
     }
 
@@ -372,6 +377,8 @@ namespace vstg::toolchains
     {
         switch (value)
         {
+            case ProjectTemplate::Empty:
+                return "empty";
             case ProjectTemplate::Starter:
                 break;
         }

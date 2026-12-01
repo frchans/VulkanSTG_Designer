@@ -123,31 +123,37 @@ QToolButton::menu-indicator {
     image: none;
 }
 
-/* ---- Vertical editor rail (left of the central area) ---------------------- */
+/* ---- Module switcher (top of the right-hand tab column) ------------------- */
+
+/* The switcher is the header of the dock column, so the dock itself stays flat. */
+QDockWidget#moduleDock {
+    background: #2f3033;
+    border: none;
+}
 
 #editorRail {
-    background: #26272a;
+    background: #2f3033;
     border: none;
-    border-bottom: 1px solid #35363a;
-    padding: 2px 6px;
+    border-bottom: 1px solid #3a3b40;
+    padding: 3px 4px;
     spacing: 2px;
 }
 
+/* Same text style as the rest of the shell: the rail only uses the UI font, with
+   no size/weight override, so the editor glyphs read like every other label. */
 #editorRail QToolButton {
-    min-width: 34px;
-    max-width: 70px;
-    min-height: 26px;
-    max-height: 26px;
-    padding: 0 8px;
+    min-width: 26px;
+    max-width: 64px;
+    min-height: 24px;
+    max-height: 24px;
+    padding: 0 5px;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: 5px;
     color: #9a9ca3;
-    font-size: 10px;
-    font-weight: 700;
 }
 
 #editorRail QToolButton:hover {
-    background: #303134;
+    background: #3a3d42;
     color: #d9dadd;
 }
 
@@ -225,6 +231,43 @@ QToolButton::menu-indicator {
     border-radius: 4px;
     padding: 2px 6px;
     min-width: 120px;
+}
+
+/* ---- Canvas footer (playback transport under the canvas) ----------------- */
+
+#canvasFooter {
+    background: #2f3033;
+    border-top: 1px solid #3a3b40;
+}
+
+#canvasFooter QLabel {
+    padding: 0;
+}
+
+#canvasFooter QToolButton {
+    padding: 2px 8px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+}
+
+#canvasFooter QToolButton:hover {
+    background: #3a3d42;
+    border-color: #45474d;
+}
+
+#canvasFooter QToolButton:checked {
+    background: #3d4d5f;
+    border-color: #46505d;
+}
+
+#canvasFooterSeparator {
+    background: #3f4146;
+    min-width: 1px;
+    max-width: 1px;
+}
+
+#canvasPreviewName {
+    color: #9a9ca3;
 }
 
 /* ---- Docks (flat, low contrast) ------------------------------------------ */
@@ -658,4 +701,108 @@ QFrame[frameShape="5"] {
 
 QDialogButtonBox QPushButton {
     min-width: 78px;
+}
+
+/* ---- Launcher (welcome screen) ------------------------------------------ */
+
+#launcherWindow {
+    background: #2b2c2f;
+}
+
+#launcherSidebar {
+    background: #26272a;
+    border-right: 1px solid #3a3b40;
+}
+
+#launcherBrandName {
+    color: #e4e6ea;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#launcherBrandVersion {
+    color: #8b8e95;
+    font-size: 11px;
+}
+
+#launcherNav QToolButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 6px 10px;
+    text-align: left;
+    color: #c2c5cb;
+}
+
+#launcherNav QToolButton:hover {
+    background: #34363a;
+    color: #e4e6ea;
+}
+
+#launcherNav QToolButton:checked {
+    background: #343b45;
+    border-color: #3f4854;
+    color: #e9edf2;
+}
+
+#launcherPages {
+    background: #2b2c2f;
+}
+
+#launcherProjectScroll,
+#launcherProjectList {
+    background: transparent;
+    border: none;
+}
+
+#launcherProjectRow {
+    background: transparent;
+    border-radius: 6px;
+}
+
+#launcherProjectRow[hovered="true"] {
+    background: #303338;
+}
+
+#launcherProjectRow[selected="true"] {
+    background: #343b45;
+}
+
+#launcherProjectName {
+    color: #e4e6ea;
+    font-weight: 600;
+}
+
+#launcherProjectPath {
+    color: #9a9ca3;
+}
+
+#launcherProjectMeta {
+    color: #7f828a;
+    font-size: 11px;
+}
+
+#launcherProjectEmpty {
+    color: #8b8e95;
+}
+
+#launcherMoreButton {
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    padding: 2px;
+}
+
+#launcherMoreButton:hover {
+    background: #3a3f47;
+}
+
+#launcherSettingsScroll,
+#launcherSettingsPanel {
+    background: transparent;
+    border: none;
+}
+
+#launcherSettingsStatus {
+    color: #7fb98a;
 }

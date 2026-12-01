@@ -84,8 +84,13 @@ namespace vstg::designer
         }
         if (ctx.canvas != nullptr)
         {
-            QObject::connect(ctx.canvas, &CanvasManager::statsUpdated, this,
-                             [this](double, int tick) { if (timeline_ != nullptr) { timeline_->setPlayhead(tick); } });
+            // Per-frame tick (not the 0.5 s stats tick) so the playhead follows the
+            // preview clock smoothly, video-player style.
+            QObject::connect(ctx.canvas, &CanvasManager::playbackTick, this,
+                             [this](int tick, double fraction)
+                             {
+                                 if (timeline_ != nullptr) { timeline_->setPlayhead(tick, fraction); }
+                             });
         }
     }
 

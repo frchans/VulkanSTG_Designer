@@ -12,6 +12,7 @@
 // Project::save* persists to disk.
 // =============================================================================
 
+#include <QDateTime>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -26,6 +27,32 @@ namespace vstg::designer
 {
     class ValidationService;
 
+    // Everything the embedded project generator needs for File > New Project.
+    // `templateId` selects the shipped content template ("starter": playable
+    // example slice, "empty": blank content tree); the generator validates the id.
+    struct ProjectCreationOptions
+    {
+        QString directory{};
+        QString name{};
+        bool vendorEngine{true};
+        QString templateId{QStringLiteral("starter")};
+        int logicalWidth{960};
+        int logicalHeight{720};
+    };
+
+    // A project folder as shown by the launcher, read without opening the project.
+    struct ProjectSummary
+    {
+        QString rootPath{};
+        QString name{}; // display name resolved for the requested locale
+        QString projectId{};
+        QString engineVersion{};
+        QString defaultLocale{};
+        QDateTime lastModified{};
+        bool valid{false}; // folder contains a readable project.vstg.json
+        QString error{};
+    };
+
     class Project : public QObject
     {
         Q_OBJECT
@@ -36,11 +63,24 @@ namespace vstg::designer
         ~Project() override;
 
         // Creates a fresh project through the embedded toolchain generator.
-        bool create(const QString &directory, const QString &name, bool vendorEngine,
-                    QString *error = nullptr);
+        bool create(const ProjectCreationOptions &options, QString *error = nullptr);
 
         // Opens an existing project folder (the folder containing project.vstg.json).
         bool open(const QString &directory, QString *error = nullptr);
+
+        // ---- Launcher helpers -------------------------------------------------
+        // Reads a project folder (folder or project.vstg.json path) without
+        // opening it: display name, id and last-modified time of the manifest.
+        // `valid` is false when the folder does not contain a readable manifest
+        // (the reason is in `error`).
+        [[nodiscard]] static ProjectSummary summarize(const QString &directory,
+                                                      const QString &locale);
+
+        // Renames the project display name in project.vstg.json (the folder on
+        // disk and the project id are unchanged). Works for closed projects and
+        // for the open one. Empty names are rejected.
+        static bool renameProjectFolder(const QString &directory, const QString &newName,
+                                        QString *error = nullptr);
 
         void close();
 

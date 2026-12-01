@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Project entry context menu button (three dots). Tinted at runtime. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+    <circle cx="6" cy="12" r="1.35" fill="#b9bdc6" stroke="none"/>
+    <circle cx="12" cy="12" r="1.35" fill="#b9bdc6" stroke="none"/>
+    <circle cx="18" cy="12" r="1.35" fill="#b9bdc6" stroke="none"/>
+</svg>

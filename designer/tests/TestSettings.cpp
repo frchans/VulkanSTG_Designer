@@ -85,8 +85,9 @@ TEST (settings_defaults_without_file)
     // Constructor defaults do not depend on a file existing.
     EXPECT_EQ(settings.language(), QStringLiteral("en"));
     EXPECT_EQ(settings.theme(), QStringLiteral("dark"));
-    EXPECT_TRUE(settings.showWelcomeOnStartup());
     EXPECT_TRUE(settings.openLastProject());
+    // A fresh install has no session to restore: the launcher is shown.
+    EXPECT_FALSE(settings.lastProjectWasOpen());
 
     EXPECT_FALSE(settings.canvasGrid());
     EXPECT_FALSE(settings.canvasSafeArea());
@@ -125,8 +126,10 @@ TEST (settings_setters_and_getters)
 
     settings.setOpenLastProject(false);
     EXPECT_FALSE(settings.openLastProject());
-    settings.setShowWelcomeOnStartup(false);
-    EXPECT_FALSE(settings.showWelcomeOnStartup());
+    settings.setLastProjectWasOpen(true);
+    EXPECT_TRUE(settings.lastProjectWasOpen());
+    settings.setLastProjectWasOpen(false);
+    EXPECT_FALSE(settings.lastProjectWasOpen());
 
     settings.setCanvasGrid(true);
     EXPECT_TRUE(settings.canvasGrid());
@@ -250,7 +253,7 @@ TEST (settings_save_and_load_round_trip)
     EditorSettings settings;
     settings.setLanguage(QStringLiteral("zh-TW"));
     settings.setTheme(QStringLiteral("light"));
-    settings.setShowWelcomeOnStartup(false);
+    settings.setLastProjectWasOpen(true);
     settings.setOpenLastProject(false);
     settings.addRecentProject(QStringLiteral("/projects/one.vstg.json"));
     settings.addRecentProject(QStringLiteral("/projects/two.vstg.json"));
@@ -292,7 +295,7 @@ TEST (settings_save_and_load_round_trip)
     loaded.load();
     EXPECT_EQ(loaded.language(), QStringLiteral("zh-TW"));
     EXPECT_EQ(loaded.theme(), QStringLiteral("light"));
-    EXPECT_FALSE(loaded.showWelcomeOnStartup());
+    EXPECT_TRUE(loaded.lastProjectWasOpen());
     EXPECT_FALSE(loaded.openLastProject());
     EXPECT_EQ(loaded.recentProjects(),
               (QStringList{
@@ -451,7 +454,7 @@ TEST (settings_restore_defaults)
     EXPECT_TRUE(settings.shortcutOverrides().isEmpty());
     EXPECT_TRUE(settings.moduleState(QStringLiteral("stage")).isEmpty());
     EXPECT_TRUE(settings.lastProject().isEmpty());
-    EXPECT_TRUE(settings.showWelcomeOnStartup());
+    EXPECT_FALSE(settings.lastProjectWasOpen());
     EXPECT_TRUE(settings.openLastProject());
 
     // restoreDefaults persists the reset state.

@@ -61,11 +61,16 @@ namespace vstg::designer
         void refresh();
 
         // ---- Playhead ----------------------------------------------------------
-        // Silent (no playheadMoved); clamped to [0, lengthTicks]. When follow is
-        // enabled the view scrolls so the playhead stays visible.
-        void setPlayhead(int tick);
+        // Silent (no playheadMoved); clamped to [0, lengthTicks]. `fraction` is the
+        // sub-tick progress (0..1) reported by the preview clock, so a playing
+        // preview moves the marker continuously instead of once per tick. When
+        // follow is enabled the view scrolls so the playhead stays visible.
+        void setPlayhead(int tick, double fraction = 0.0);
 
         [[nodiscard]] int playhead() const { return playheadTick_; }
+
+        // Exact playhead position in ticks (integer part + sub-tick fraction).
+        [[nodiscard]] double playheadPosition() const { return double(playheadTick_) + playheadFraction_; }
 
         void setFollowPlayhead(bool follow);
 
@@ -213,7 +218,9 @@ namespace vstg::designer
 
         void applyPendingView();
 
-        void ensurePlayheadVisible();
+        // Scrolls the view when the playhead left the visible range.
+        // @return true when the view scrolled (callers repaint everything then).
+        bool ensurePlayheadVisible();
 
         [[nodiscard]] int firstVisibleTick() const;
 
@@ -256,6 +263,11 @@ namespace vstg::designer
 
         void paintOverlays(QPainter &painter, const QRect &content);
 
+        // Repaints only the strips the playhead marker covered before/after, plus the
+        // gutter timecode when the whole tick changed. Keeps playback and scrubbing
+        // cheap enough to stay smooth.
+        void repaintPlayhead(double previousPosition, bool tickChanged);
+
         // ---- Colours -----------------------------------------------------------
         [[nodiscard]] QColor role(ThemeColorRole colorRole) const;
 
@@ -270,6 +282,7 @@ namespace vstg::designer
 
         QList<int> selection_;
         int playheadTick_{0};
+        double playheadFraction_{0.0};
         double zoom_{0.0};
         double viewStartTick_{0.0};
         int snapTicks_{1};

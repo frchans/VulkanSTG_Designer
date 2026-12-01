@@ -458,8 +458,13 @@ reference them.
     void buildAssetFiles(const ProjectSpec &spec, const std::string &gameId,
                          std::vector<GeneratedFile> &out)
     {
-        (void) spec;
         (void) gameId;
+
+        // The empty template references no starter art: its content tree only has
+        // the boot screens (backgrounds/bg_default.json has no texture layers).
+        ProjectTemplate templateKind = ProjectTemplate::Starter;
+        (void) parseProjectTemplate(spec.templateName, templateKind);
+        if (templateKind == ProjectTemplate::Empty) { return; }
 
         out.push_back(GeneratedFile{
             std::filesystem::path("Content/textures/README.md"),

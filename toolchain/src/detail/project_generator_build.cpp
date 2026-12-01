@@ -153,9 +153,113 @@ set_target_properties(@PROJECT_NAME@ PROPERTIES
     OUTPUT_NAME "@EXECUTABLE_NAME@"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
+# ---- Shared engine runtime --------------------------------------------------
+# The engine is normally a shared library. Copy its runtime libraries next to the
+# executable so the game runs straight from the build folder (the engine's own
+# CMake already drops them into <build>/bin, so this only fills the gaps).
+if(WIN32)
+    add_custom_command(TARGET @PROJECT_NAME@ POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                $<TARGET_RUNTIME_DLLS:@PROJECT_NAME@> "$<TARGET_FILE_DIR:@PROJECT_NAME@>"
+        COMMAND_EXPAND_LISTS
+        VERBATIM)
+    # The C++ runtime itself: MinGW links libstdc++/libgcc dynamically, and a player
+    # machine has neither. Copy them next to the executable (and into the package).
+    get_filename_component(VSTG_TOOLCHAIN_BIN "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    foreach(VSTG_RUNTIME_DLL libstdc++-6.dll libgcc_s_seh-1.dll libgcc_s_dw2-1.dll libwinpthread-1.dll)
+        if(EXISTS "${VSTG_TOOLCHAIN_BIN}/${VSTG_RUNTIME_DLL}")
+            add_custom_command(TARGET @PROJECT_NAME@ POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "${VSTG_TOOLCHAIN_BIN}/${VSTG_RUNTIME_DLL}"
+                        "$<TARGET_FILE_DIR:@PROJECT_NAME@>"
+                VERBATIM)
+        endif()
+    endforeach()
+endif()
+
+# ---- Windows executable icon ------------------------------------------------
+# Source/game_icon.ico is written by the Designer's "Set game icon..." command.
+# When it exists it is embedded in the .exe so Explorer and the taskbar show it
+# (the window icon itself comes from Content/game_icon.png at runtime).
+set(VSTG_GAME_ICON "${CMAKE_CURRENT_SOURCE_DIR}/Source/game_icon.ico")
+if(WIN32 AND EXISTS "${VSTG_GAME_ICON}")
+    enable_language(RC)
+    # Resolve the resource compiler to an absolute path next to the C++ compiler:
+    # a bare "windres" is not on PATH on every machine.
+    set(VSTG_RC_COMPILER "${CMAKE_RC_COMPILER}")
+    if(NOT IS_ABSOLUTE "${VSTG_RC_COMPILER}")
+        get_filename_component(VSTG_TOOLCHAIN_BIN "${CMAKE_CXX_COMPILER}" DIRECTORY)
+        if(EXISTS "${VSTG_TOOLCHAIN_BIN}/windres.exe")
+            set(VSTG_RC_COMPILER "${VSTG_TOOLCHAIN_BIN}/windres.exe")
+        else()
+            set(VSTG_RC_COMPILER "")
+        endif()
+    endif()
+    if(NOT VSTG_RC_COMPILER OR NOT EXISTS "${VSTG_RC_COMPILER}")
+        message(WARNING "@PROJECT_NAME@: no resource compiler found; Source/game_icon.ico is skipped")
+    elseif(MINGW)
+        file(TO_CMAKE_PATH "${VSTG_GAME_ICON}" VSTG_GAME_ICON_CMAKE)
+        file(WRITE "${CMAKE_BINARY_DIR}/game_icon.rc"
+             "IDI_GAMEICON ICON \"${VSTG_GAME_ICON_CMAKE}\"\n")
+        # windres mangles unquoted toolchain paths with spaces, so compile the
+        # resource on its own (same workaround as the Designer's own icon).
+        set(VSTG_GAME_ICON_OBJ "${CMAKE_BINARY_DIR}/game_icon.obj")
+        add_custom_command(OUTPUT "${VSTG_GAME_ICON_OBJ}"
+            COMMAND "${VSTG_RC_COMPILER}" -O coff --use-temp-file
+                    -i "${CMAKE_BINARY_DIR}/game_icon.rc" -o "${VSTG_GAME_ICON_OBJ}"
+            DEPENDS "${CMAKE_BINARY_DIR}/game_icon.rc" "${VSTG_GAME_ICON}"
+            COMMENT "Compiling the game icon"
+            VERBATIM)
+        set_source_files_properties("${VSTG_GAME_ICON_OBJ}" PROPERTIES
+                EXTERNAL_OBJECT TRUE GENERATED TRUE)
+        target_sources(@PROJECT_NAME@ PRIVATE "${VSTG_GAME_ICON_OBJ}")
+    else()
+        file(TO_CMAKE_PATH "${VSTG_GAME_ICON}" VSTG_GAME_ICON_CMAKE)
+        file(WRITE "${CMAKE_BINARY_DIR}/game_icon.rc"
+             "IDI_GAMEICON ICON \"${VSTG_GAME_ICON_CMAKE}\"\n")
+        target_sources(@PROJECT_NAME@ PRIVATE "${CMAKE_BINARY_DIR}/game_icon.rc")
+    endif()
+    message(STATUS "@PROJECT_NAME@: game icon ${VSTG_GAME_ICON}")
+endif()
+
+# ---- Distributable package --------------------------------------------------
+#   cmake --build <build-dir> --target package
+# assembles only what a player needs: the executable, the shared engine libraries
+# and Content/. Sources, CMake files and object files are never copied, so the
+# shipped folder exposes no .cpp/.o artifacts.
+set(VSTG_PACKAGE_DIR "${CMAKE_BINARY_DIR}/dist/@EXECUTABLE_NAME@")
+set(VSTG_PACKAGE_COMMANDS
+    COMMAND ${CMAKE_COMMAND} -E rm -rf "${VSTG_PACKAGE_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${VSTG_PACKAGE_DIR}"
+    # <build>/bin holds the executable plus every runtime library it needs (engine
+    # DLLs, C++ runtime); copying it keeps the package self-contained.
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "$<TARGET_FILE_DIR:@PROJECT_NAME@>" "${VSTG_PACKAGE_DIR}")
+# Copy the engine libraries too when they live outside bin/ (ELF/Mach-O builds).
+if(VSTG_ENGINE_SHARED AND NOT WIN32)
+    list(APPEND VSTG_PACKAGE_COMMANDS
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "$<TARGET_FILE:vstg_engine>" "${VSTG_PACKAGE_DIR}/")
+    if(TARGET vstg_core)
+        list(APPEND VSTG_PACKAGE_COMMANDS
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "$<TARGET_FILE:vstg_core>" "${VSTG_PACKAGE_DIR}/")
+    endif()
+endif()
+list(APPEND VSTG_PACKAGE_COMMANDS
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/Content" "${VSTG_PACKAGE_DIR}/Content")
+add_custom_target(package
+    ${VSTG_PACKAGE_COMMANDS}
+    DEPENDS @PROJECT_NAME@
+    COMMAND_EXPAND_LISTS
+    COMMENT "Packaging @PROJECT_NAME@ into ${VSTG_PACKAGE_DIR}"
+    VERBATIM)
+
 message(STATUS "@PROJECT_NAME@: content root ${CMAKE_CURRENT_SOURCE_DIR}/Content")
 message(STATUS "@PROJECT_NAME@: engine ${VSTG_ENGINE_DIR}")
 message(STATUS "@PROJECT_NAME@: executable ${CMAKE_BINARY_DIR}/bin/@EXECUTABLE_NAME@")
+message(STATUS "@PROJECT_NAME@: package -> ${VSTG_PACKAGE_DIR}")
 )VSTGCMAKE";
 
         // ---------------------------------------------------------------------------
@@ -387,10 +491,24 @@ message(STATUS "@PROJECT_NAME@: executable ${CMAKE_BINARY_DIR}/bin/@EXECUTABLE_N
                                 const std::string &gameId, const std::string &executableName,
                                 const std::string &enginePathForManifest)
         {
+            ProjectTemplate templateKind = ProjectTemplate::Starter;
+            (void) parseProjectTemplate(spec.templateName, templateKind);
+            const bool empty = templateKind == ProjectTemplate::Empty;
+
             std::string text;
             text += "# " + spec.name + "\n\n";
-            text += "A complete, standalone Vulkan STG game project generated by the\n";
-            text += "VulkanSTG_Designer toolchain (`vstg` project generator).\n\n";
+            if (empty)
+            {
+                text += "An empty, standalone Vulkan STG game project generated by the\n";
+                text += "VulkanSTG_Designer toolchain (`vstg` project generator). It ships\n";
+                text += "with no example gameplay documents: add stages, characters, screens,\n";
+                text += "dialogue and audio in the Designer, then set the entry points in the\n";
+                text += "game configuration (`Content/config/default.json`).\n\n";
+            } else
+            {
+                text += "A complete, standalone Vulkan STG game project generated by the\n";
+                text += "VulkanSTG_Designer toolchain (`vstg` project generator).\n\n";
+            }
             text += "* Project id: `" + projectId + "`\n";
             text += "* Game id: `" + gameId + "`\n";
             text += "* Engine version: 2.0.0 (content schema v2)\n";
@@ -451,28 +569,48 @@ message(STATUS "@PROJECT_NAME@: executable ${CMAKE_BINARY_DIR}/bin/@EXECUTABLE_N
             text += "project.vstg.json          project manifest (formatVersion 1)\n";
             text += "Content/game.json          game manifest + entry points\n";
             text += "Content/config/default.json  key bindings, BGM style rules, resolution\n";
-            text += "Content/stages/stage_01.json\n";
-            text += "Content/characters/{player,boss}.json\n";
-            text += "Content/backgrounds/bg_night.json\n";
-            text += "Content/danmaku/{pattern_intro,pattern_boss}.json\n";
-            text += "Content/dialogue/{intro,boss_intro}.json\n";
-            text += "Content/bullets/{shapes,motions,lasers,advanced}/\n";
-            text += "Content/spellcards/boss_spell.json\n";
-            text += "Content/screens/{splash,title,main_menu,hud,game_over,ending}.json\n";
-            text += "Content/stories/main_story.json\n";
-            text += "Content/fonts/main_font.json\n";
-            text += "Content/audio/*.json       audio library documents\n";
-            text += "Content/audio/bgm|sfx/*.wav  starter music and sound effects\n";
-            text += "Content/textures/*.png     starter art\n";
-            text += "```\n\n";
+            if (empty)
+            {
+                text += "Content/backgrounds/bg_default.json  blank gradient/star backdrop\n";
+                text += "Content/screens/{splash,title}.json  boot screens only\n";
+                text += "Content/fonts/main_font.json\n";
+                text += "```\n\n";
+                text += "The empty template starts with no stage, character, dialogue, story,\n";
+                text += "danmaku or audio documents: create them in the Designer's editors. The\n";
+                text += "game starts at the splash/title screens and stays there until the Game\n";
+                text += "Config entry points (`startupStage`, `story`, `endingScreen`) reference\n";
+                text += "documents that exist.\n\n";
+            } else
+            {
+                text += "Content/stages/stage_01.json\n";
+                text += "Content/characters/{player,boss}.json\n";
+                text += "Content/backgrounds/bg_night.json\n";
+                text += "Content/danmaku/{pattern_intro,pattern_boss}.json\n";
+                text += "Content/dialogue/{intro,boss_intro}.json\n";
+                text += "Content/bullets/{shapes,motions,lasers,advanced}/\n";
+                text += "Content/spellcards/boss_spell.json\n";
+                text += "Content/screens/{splash,title,main_menu,hud,game_over,ending}.json\n";
+                text += "Content/stories/main_story.json\n";
+                text += "Content/fonts/main_font.json\n";
+                text += "Content/audio/*.json       audio library documents\n";
+                text += "Content/audio/bgm|sfx/*.wav  starter music and sound effects\n";
+                text += "Content/textures/*.png     starter art\n";
+                text += "```\n\n";
+            }
             text += "All content documents use the version 2 schema from the engine\n";
             text += "(`engine/include/vstg/data/Types.hpp`); user visible strings are localized\n";
             text += "objects keyed by locale (`en`, `zh-CN`, `zh-TW`, `ja`, `ko`).\n\n";
             text += "## Game flow\n\n";
             text += "`Source/GameApp.cpp` drives a data-driven flow:\n\n";
-            text += "splash screen -> title screen -> main menu -> story prologue ->\n";
-            text += "stage (waves + boss + spell card) -> stage clear -> story ending ->\n";
-            text += "ending screen -> title.\n\n";
+            if (empty)
+            {
+                text += "splash screen -> title screen -> (add your own screens, story and stage)\n\n";
+            } else
+            {
+                text += "splash screen -> title screen -> main menu -> story prologue ->\n";
+                text += "stage (waves + boss + spell card) -> stage clear -> story ending ->\n";
+                text += "ending screen -> title.\n\n";
+            }
             text += "It uses the engine public API only: `vstg::Application`, `vstg::Game`,\n";
             text += "`vstg::stg::GameSession`, `vstg::data::ContentDatabase`,\n";
             text += "`vstg::render::drawSession` and `vstg::audio::AudioEngine` (audio is\n";
@@ -535,7 +673,8 @@ message(STATUS "@PROJECT_NAME@: executable ${CMAKE_BINARY_DIR}/bin/@EXECUTABLE_N
             text += "Source/GameApp.hpp|.cpp    game flow, screens, story, stage, audio\n";
             text += "Source/HudStrings.hpp      localized sidebar HUD labels\n";
             text += "Source/GameInfo.hpp        generated project metadata\n";
-            text += "Content/                   schema-v2 content + starter assets\n";
+            text += empty ? "Content/                   schema-v2 content (empty template)\n"
+                          : "Content/                   schema-v2 content + starter assets\n";
             text += "vendor/VulkanSTG_Engine/   optional vendored engine copy\n";
             text += "```\n\n";
             text += "## Verified build\n\n";

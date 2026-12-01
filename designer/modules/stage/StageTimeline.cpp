@@ -272,7 +272,10 @@ namespace vstg::designer
         updateCommandEnabled();
     }
 
-    void StageTimelinePanel::setPlayhead(int tick) { if (view_ != nullptr) { view_->setPlayhead(tick); } }
+    void StageTimelinePanel::setPlayhead(int tick, double fraction)
+    {
+        if (view_ != nullptr) { view_->setPlayhead(tick, fraction); }
+    }
 
     void StageTimelinePanel::updateCommandEnabled()
     {

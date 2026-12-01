@@ -61,11 +61,31 @@ MODULE_TITLES = {
     "module.screens.title": "Screens & Splash",
     "module.story.title": "Story & Endings",
     "module.character.title": "Characters & Portraits",
+    "module.background.title": "Backgrounds",
     "module.audio.title": "Audio Library",
     "module.fonts.title": "Game Fonts",
     "module.config.title": "Game Config",
     "module.bullet.title": "Bullet Designer",
 }
+
+# Catalog-only keys: short glyph labels for the editor rail. They are looked up
+# dynamically ("module.short." + module id) and intentionally differ from their
+# key in en.json, so they cannot be collected from the sources. Keep them in the
+# generated catalogs (the i18n tests allow dotted catalog-only keys).
+MODULE_SHORT = {
+    "module.short.stage": "STG",
+    "module.short.danmaku": "DAN",
+    "module.short.screens": "UI",
+    "module.short.story": "TXT",
+    "module.short.character": "CHR",
+    "module.short.background": "BG",
+    "module.short.audio": "AUD",
+    "module.short.fonts": "FNT",
+    "module.short.config": "CFG",
+    "module.short.bullet": "BUL",
+}
+
+CATALOG_ONLY = {**MODULE_SHORT}
 
 _CAMEL = re.compile(r"(?<=[a-z0-9])([A-Z])")
 
@@ -127,6 +147,10 @@ def collect() -> set[str]:
         if "resources" in path.parts:
             continue
         source = path.read_text(encoding="utf-8", errors="replace")
+        # C++ concatenates adjacent string literals at compile time, so
+        # tr("first fragment " "second fragment") has one runtime string. Merge
+        # such literals before scanning so the catalog key matches what tr() sees.
+        source = join_adjacent_literals(source)
         # Two-argument tr(key, fallback): the fallback is the English text.
         for match in TR_TWO.finditer(source):
             fallback = unescape(match.group(2))
@@ -182,6 +206,7 @@ def main() -> int:
     I18N.mkdir(parents=True, exist_ok=True)
     strings = collect()
     english = {text: text for text in strings}
+    english.update(CATALOG_ONLY)
     write(I18N / "en.json", english)
     print(f"en: {len(english)} strings -> {I18N / 'en.json'}")
 

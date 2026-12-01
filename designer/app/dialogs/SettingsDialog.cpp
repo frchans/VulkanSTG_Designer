@@ -1,36 +1,12 @@
 #include "app/dialogs/SettingsDialog.hpp"
 
-#include <QApplication>
-#include <QCheckBox>
-#include <QComboBox>
-#include <QCoreApplication>
 #include <QDialogButtonBox>
-#include <QDir>
-#include <QFileDialog>
-#include <QFormLayout>
-#include <QGridLayout>
-#include <QGroupBox>
-#include <QHBoxLayout>
-#include <QJsonObject>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
 #include <QPushButton>
-#include <QSpinBox>
-#include <QStandardPaths>
-#include <QTabWidget>
 #include <QVBoxLayout>
 
-#include <algorithm>
-
 #include "app/dialogs/DialogSupport.hpp"
-#include "app/dialogs/ShortcutEditorDialog.hpp"
-#include "framework/canvas/CanvasManager.hpp"
+#include "app/dialogs/SettingsPanel.hpp"
 #include "framework/i18n/LanguageManager.hpp"
-#include "framework/settings/EditorSettings.hpp"
-#include "framework/shortcuts/ShortcutManager.hpp"
-#include "framework/theme/ThemeManager.hpp"
-#include "framework/widgets/PathActions.hpp"
 
 namespace vstg::designer
 {
@@ -42,34 +18,9 @@ namespace vstg::designer
 
     namespace
     {
+        // Geometry and the remembered tab are stored in the same module state; the
+        // panel owns the "tab" key, the dialog owns the window geometry keys.
         constexpr const char *kGeometryModuleId = "settings";
-
-        constexpr int kAppearanceTab = 0;
-        constexpr int kCanvasTab = 1;
-        constexpr int kBuildTab = 2;
-        constexpr int kShortcutsTab = 3;
-        constexpr int kStartupTab = 4;
-
-        QString scalingSettingFromCode(const QString &code)
-        {
-            if (code == QStringLiteral("stretch")) { return QStringLiteral("stretch"); }
-            if (code == QStringLiteral("integer")) { return QStringLiteral("integer"); }
-            return QStringLiteral("letterbox");
-        }
-
-        vstg::gfx::ContentScaling scalingFromSettingCode(const QString &code)
-        {
-            if (code == QStringLiteral("stretch")) { return vstg::gfx::ContentScaling::Stretch; }
-            if (code == QStringLiteral("integer")) { return vstg::gfx::ContentScaling::IntegerScale; }
-            return vstg::gfx::ContentScaling::Letterbox;
-        }
-
-        QString defaultScreenshotDirectory()
-        {
-            QString directory = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
-            if (directory.isEmpty()) { directory = QStandardPaths::writableLocation(QStandardPaths::HomeLocation); }
-            return directory;
-        }
     } // namespace
 
     SettingsDialog::SettingsDialog(EditorSettings &settings, LanguageManager &i18n,
@@ -77,619 +28,62 @@ namespace vstg::designer
                                    ShortcutManager *shortcuts)
         : QDialog(parent),
           settings_(settings),
-          i18n_(i18n),
-          theme_(theme),
-          canvas_(canvas),
-          shortcuts_(shortcuts)
+          i18n_(i18n)
     {
-        binder_ = std::make_unique<dialogs::TranslationBinder>(i18n_);
-
         setObjectName(QStringLiteral("settingsDialog"));
         setModal(true);
-        buildUi();
+        buildUi(theme, canvas, shortcuts);
         restoreDialogGeometry(*this, &settings_, QString::fromLatin1(kGeometryModuleId));
-        const QJsonObject state = settings_.moduleState(QString::fromLatin1(kGeometryModuleId));
-        if (state.contains(QStringLiteral("tab")))
-        {
-            const int tab = std::clamp(state.value(QStringLiteral("tab")).toInt(kAppearanceTab), 0,
-                                       tabs_->count() - 1);
-            tabs_->setCurrentIndex(tab);
-        }
-        loadFromSettings();
-        retranslateUi();
+        retranslateWindowTitle();
 
-        connect(&i18n_, &LanguageManager::localeChanged, this, [this] { retranslateUi(); });
+        connect(&i18n_, &LanguageManager::localeChanged, this,
+                [this] { retranslateWindowTitle(); });
         connect(this, &QDialog::finished, this, [this] { saveDialogState(); });
     }
 
     SettingsDialog::~SettingsDialog() = default;
 
-    void SettingsDialog::buildUi()
+    void SettingsDialog::buildUi(ThemeManager &theme, CanvasManager *canvas,
+                                 ShortcutManager *shortcuts)
     {
         auto *layout = new QVBoxLayout(this);
         layout->setContentsMargins(14, 12, 14, 12);
         layout->setSpacing(10);
 
-        tabs_ = new QTabWidget(this);
-        tabs_->setObjectName(QStringLiteral("settingsTabs"));
-        tabs_->addTab(buildAppearanceTab(), QString());
-        tabs_->addTab(buildCanvasTab(), QString());
-        tabs_->addTab(buildBuildTab(), QString());
-        tabs_->addTab(buildShortcutsTab(), QString());
-        tabs_->addTab(buildStartupTab(), QString());
-        layout->addWidget(tabs_, 1);
-
-        statusLabel_ = new QLabel(this);
-        statusLabel_->setObjectName(QStringLiteral("settingsStatus"));
-        statusLabel_->setWordWrap(true);
-        statusLabel_->hide();
-        layout->addWidget(statusLabel_);
+        // All tab content and apply/cancel staging lives in the reusable panel; the
+        // dialog only supplies the commit buttons around it.
+        panel_ = new SettingsPanel(settings_, i18n_, theme, canvas, this, shortcuts);
+        layout->addWidget(panel_, 1);
 
         auto *buttonBox = new QDialogButtonBox(
             QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Apply, this);
         connect(buttonBox, &QDialogButtonBox::accepted, this, [this]
         {
-            onApply();
+            panel_->apply();
             accept();
         });
         connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
         if (QPushButton *applyButton = buttonBox->button(QDialogButtonBox::Apply))
         {
-            connect(applyButton, &QPushButton::clicked, this, &SettingsDialog::onApply);
+            connect(applyButton, &QPushButton::clicked, this, [this] { panel_->apply(); });
         }
         layout->addWidget(buttonBox);
 
+        connect(panel_, &SettingsPanel::settingsApplied, this, &SettingsDialog::settingsApplied);
+
+        // The standalone window keeps its historical default size; the panel itself
+        // is sized to fit the launcher's narrower settings tab.
         setMinimumSize(660, 500);
         resize(780, 580);
     }
 
-    QWidget *SettingsDialog::buildAppearanceTab()
+    void SettingsDialog::retranslateWindowTitle()
     {
-        auto *page = new QWidget(this);
-        auto *layout = new QVBoxLayout(page);
-        layout->setContentsMargins(12, 12, 12, 12);
-        layout->setSpacing(12);
-
-        auto *group = new QGroupBox(page);
-        binder_->bindGroupBox(group, "dialog.settings.appearanceGroup", "Appearance");
-        auto *form = new QFormLayout(group);
-        form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-
-        auto *languageLabel = new QLabel(group);
-        binder_->bindLabel(languageLabel, "dialog.settings.language", "Language");
-        languageCombo_ = new QComboBox(group);
-        languageCombo_->setObjectName(QStringLiteral("settingsLanguageCombo"));
-        for (const LanguageInfo &info: LanguageManager::availableLanguages())
-        {
-            languageCombo_->addItem(info.nativeName, info.code);
-        }
-        form->addRow(languageLabel, languageCombo_);
-
-        auto *themeLabel = new QLabel(group);
-        binder_->bindLabel(themeLabel, "dialog.settings.theme", "Theme");
-        themeCombo_ = new QComboBox(group);
-        themeCombo_->setObjectName(QStringLiteral("settingsThemeCombo"));
-        themeCombo_->addItem(QString(), QStringLiteral("dark"));
-        themeCombo_->addItem(QString(), QStringLiteral("light"));
-        form->addRow(themeLabel, themeCombo_);
-        layout->addWidget(group);
-
-        auto *note = new QLabel(page);
-        note->setWordWrap(true);
-        binder_->bindLabel(
-            note, "dialog.settings.appearanceNote",
-            "Language and theme are applied immediately; the other tabs are saved with Apply or OK.");
-        layout->addWidget(note);
-        layout->addStretch(1);
-
-        connect(languageCombo_, QOverload<int>::of(&QComboBox::activated), this,
-                &SettingsDialog::onLanguageActivated);
-        connect(themeCombo_, QOverload<int>::of(&QComboBox::activated), this,
-                &SettingsDialog::onThemeActivated);
-        return page;
-    }
-
-    QWidget *SettingsDialog::buildCanvasTab()
-    {
-        auto *page = new QWidget(this);
-        auto *layout = new QVBoxLayout(page);
-        layout->setContentsMargins(12, 12, 12, 12);
-        layout->setSpacing(12);
-
-        auto *guidesGroup = new QGroupBox(page);
-        binder_->bindGroupBox(guidesGroup, "dialog.settings.canvasGuides", "Guides & performance");
-        auto *guidesGrid = new QGridLayout(guidesGroup);
-        gridCheck_ = new QCheckBox(guidesGroup);
-        gridCheck_->setObjectName(QStringLiteral("settingsCanvasGrid"));
-        binder_->bindButton(gridCheck_, "dialog.settings.canvasGrid", "Show grid");
-        safeAreaCheck_ = new QCheckBox(guidesGroup);
-        safeAreaCheck_->setObjectName(QStringLiteral("settingsCanvasSafeArea"));
-        binder_->bindButton(safeAreaCheck_, "dialog.settings.canvasSafeArea", "Show safe area");
-        fpsCheck_ = new QCheckBox(guidesGroup);
-        fpsCheck_->setObjectName(QStringLiteral("settingsCanvasFps"));
-        binder_->bindButton(fpsCheck_, "dialog.settings.canvasFps", "Show FPS counter");
-        vsyncCheck_ = new QCheckBox(guidesGroup);
-        vsyncCheck_->setObjectName(QStringLiteral("settingsCanvasVsync"));
-        binder_->bindButton(vsyncCheck_, "dialog.settings.canvasVsync", "Enable V-Sync");
-        guidesGrid->addWidget(gridCheck_, 0, 0);
-        guidesGrid->addWidget(safeAreaCheck_, 0, 1);
-        guidesGrid->addWidget(fpsCheck_, 1, 0);
-        guidesGrid->addWidget(vsyncCheck_, 1, 1);
-        layout->addWidget(guidesGroup);
-
-        auto *displayGroup = new QGroupBox(page);
-        binder_->bindGroupBox(displayGroup, "dialog.settings.canvasDisplay", "Resolution simulation");
-        auto *displayForm = new QFormLayout(displayGroup);
-        displayForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-
-        auto *resolutionLabel = new QLabel(displayGroup);
-        binder_->bindLabel(resolutionLabel, "dialog.settings.logicalResolution", "Logical resolution");
-        auto *resolutionRow = new QHBoxLayout();
-        logicalWidthSpin_ = new QSpinBox(displayGroup);
-        logicalWidthSpin_->setObjectName(QStringLiteral("settingsLogicalWidth"));
-        logicalWidthSpin_->setRange(320, 7680);
-        logicalWidthSpin_->setSingleStep(16);
-        logicalWidthSpin_->setSuffix(QStringLiteral(" px"));
-        logicalHeightSpin_ = new QSpinBox(displayGroup);
-        logicalHeightSpin_->setObjectName(QStringLiteral("settingsLogicalHeight"));
-        logicalHeightSpin_->setRange(240, 4320);
-        logicalHeightSpin_->setSingleStep(16);
-        logicalHeightSpin_->setSuffix(QStringLiteral(" px"));
-        auto *timesLabel = new QLabel(QStringLiteral("\u00d7"), displayGroup);
-        resolutionRow->addWidget(logicalWidthSpin_);
-        resolutionRow->addWidget(timesLabel);
-        resolutionRow->addWidget(logicalHeightSpin_);
-        resolutionRow->addStretch(1);
-        displayForm->addRow(resolutionLabel, resolutionRow);
-
-        auto *scalingLabel = new QLabel(displayGroup);
-        binder_->bindLabel(scalingLabel, "dialog.settings.scaling", "Scaling");
-        scalingCombo_ = new QComboBox(displayGroup);
-        scalingCombo_->setObjectName(QStringLiteral("settingsScalingCombo"));
-        scalingCombo_->addItem(QString(), QStringLiteral("letterbox"));
-        scalingCombo_->addItem(QString(), QStringLiteral("stretch"));
-        scalingCombo_->addItem(QString(), QStringLiteral("integer"));
-        displayForm->addRow(scalingLabel, scalingCombo_);
-        layout->addWidget(displayGroup);
-
-        auto *screenshotRow = new QHBoxLayout();
-        screenshotButton_ = new QPushButton(page);
-        screenshotButton_->setObjectName(QStringLiteral("settingsCaptureScreenshot"));
-        binder_->bindButton(screenshotButton_, "dialog.settings.captureScreenshot",
-                            "Capture Screenshot...");
-        screenshotStatusLabel_ = new QLabel(page);
-        screenshotStatusLabel_->setWordWrap(true);
-        screenshotStatusLabel_->hide();
-        screenshotRow->addWidget(screenshotButton_);
-        screenshotRow->addWidget(screenshotStatusLabel_, 1);
-        screenshotRow->addStretch(1);
-        layout->addLayout(screenshotRow);
-
-        canvasStatusLabel_ = new QLabel(page);
-        canvasStatusLabel_->setObjectName(QStringLiteral("settingsCanvasStatus"));
-        canvasStatusLabel_->setWordWrap(true);
-        layout->addWidget(canvasStatusLabel_);
-
-        auto *note = new QLabel(page);
-        note->setWordWrap(true);
-        binder_->bindLabel(
-            note, "dialog.settings.canvasNote",
-            "The logical resolution is the authored playfield size; scaling controls how it is mapped "
-            "onto the canvas. Changes are applied to the open canvas and stored in the editor "
-            "preferences.");
-        layout->addWidget(note);
-        layout->addStretch(1);
-
-        connect(screenshotButton_, &QPushButton::clicked, this, &SettingsDialog::onScreenshot);
-        return page;
-    }
-
-    QWidget *SettingsDialog::buildBuildTab()
-    {
-        auto *page = new QWidget(this);
-        auto *layout = new QVBoxLayout(page);
-        layout->setContentsMargins(12, 12, 12, 12);
-        layout->setSpacing(12);
-
-        auto *group = new QGroupBox(page);
-        binder_->bindGroupBox(group, "dialog.settings.buildGroup", "Build");
-        auto *form = new QFormLayout(group);
-        form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-
-        auto *presetLabel = new QLabel(group);
-        binder_->bindLabel(presetLabel, "dialog.settings.buildPreset", "Build preset");
-        presetCombo_ = new QComboBox(group);
-        presetCombo_->setObjectName(QStringLiteral("settingsBuildPreset"));
-        for (const char *preset: {"Debug", "Release", "RelWithDebInfo", "MinSizeRel"})
-        {
-            presetCombo_->addItem(QString::fromLatin1(preset), QString::fromLatin1(preset));
-        }
-        form->addRow(presetLabel, presetCombo_);
-
-        auto *jobsLabel = new QLabel(group);
-        binder_->bindLabel(jobsLabel, "dialog.settings.buildJobs", "Parallel jobs");
-        jobsSpin_ = new QSpinBox(group);
-        jobsSpin_->setObjectName(QStringLiteral("settingsBuildJobs"));
-        jobsSpin_->setRange(0, 128);
-        jobsSpin_->setValue(0);
-        form->addRow(jobsLabel, jobsSpin_);
-
-        validateCheck_ = new QCheckBox(group);
-        validateCheck_->setObjectName(QStringLiteral("settingsValidateBeforeBuild"));
-        binder_->bindButton(validateCheck_, "dialog.settings.validateBeforeBuild",
-                            "Validate content before building");
-        form->addRow(QString(), validateCheck_);
-
-        auto *engineLabel = new QLabel(group);
-        binder_->bindLabel(engineLabel, "dialog.settings.engineSourceDir", "Engine source directory");
-        auto *engineRow = new QHBoxLayout();
-        engineDirEdit_ = new QLineEdit(group);
-        engineDirEdit_->setObjectName(QStringLiteral("settingsEngineSourceDir"));
-        engineDirBrowseButton_ = new QPushButton(group);
-        engineDirBrowseButton_->setObjectName(QStringLiteral("settingsEngineSourceBrowse"));
-        binder_->bindButton(engineDirBrowseButton_, "dialog.settings.browse", "Browse...");
-        engineDirOpenButton_ = new OpenFolderButton(group, &i18n_);
-        engineDirOpenButton_->setObjectName(QStringLiteral("settingsEngineSourceOpen"));
-        engineRow->addWidget(engineDirEdit_, 1);
-        engineRow->addWidget(engineDirBrowseButton_);
-        engineRow->addWidget(engineDirOpenButton_);
-        form->addRow(engineLabel, engineRow);
-        QObject::connect(engineDirEdit_, &QLineEdit::textChanged, this, [this](const QString &text)
-        {
-            if (engineDirOpenButton_ != nullptr) { engineDirOpenButton_->setPath(text.trimmed()); }
-        });
-        layout->addWidget(group);
-
-        auto *note = new QLabel(page);
-        note->setWordWrap(true);
-        binder_->bindLabel(
-            note, "dialog.settings.buildNote",
-            "The preset and job count are used by the build runner. The engine source directory is "
-            "used when a project is generated or built without a vendored engine.");
-        layout->addWidget(note);
-        layout->addStretch(1);
-
-        connect(engineDirBrowseButton_, &QPushButton::clicked, this,
-                &SettingsDialog::onBrowseEngineDirectory);
-        return page;
-    }
-
-    QWidget *SettingsDialog::buildShortcutsTab()
-    {
-        auto *page = new QWidget(this);
-        auto *layout = new QVBoxLayout(page);
-        layout->setContentsMargins(12, 12, 12, 12);
-        layout->setSpacing(12);
-
-        shortcutsNoteLabel_ = new QLabel(page);
-        shortcutsNoteLabel_->setObjectName(QStringLiteral("settingsShortcutsNote"));
-        shortcutsNoteLabel_->setWordWrap(true);
-        layout->addWidget(shortcutsNoteLabel_);
-
-        auto *row = new QHBoxLayout();
-        customizeShortcutsButton_ = new QPushButton(page);
-        customizeShortcutsButton_->setObjectName(QStringLiteral("settingsCustomizeShortcuts"));
-        binder_->bindButton(customizeShortcutsButton_, "dialog.settings.customizeShortcuts",
-                            "Customize Shortcuts...");
-        restoreShortcutsButton_ = new QPushButton(page);
-        restoreShortcutsButton_->setObjectName(QStringLiteral("settingsRestoreDefaultShortcuts"));
-        binder_->bindButton(restoreShortcutsButton_, "dialog.settings.restoreDefaultShortcuts",
-                            "Restore Default Shortcuts");
-        row->addWidget(customizeShortcutsButton_);
-        row->addWidget(restoreShortcutsButton_);
-        row->addStretch(1);
-        layout->addLayout(row);
-        layout->addStretch(1);
-
-        connect(customizeShortcutsButton_, &QPushButton::clicked, this,
-                &SettingsDialog::onCustomizeShortcuts);
-        connect(restoreShortcutsButton_, &QPushButton::clicked, this,
-                &SettingsDialog::onRestoreDefaultShortcuts);
-        return page;
-    }
-
-    QWidget *SettingsDialog::buildStartupTab()
-    {
-        auto *page = new QWidget(this);
-        auto *layout = new QVBoxLayout(page);
-        layout->setContentsMargins(12, 12, 12, 12);
-        layout->setSpacing(12);
-
-        auto *group = new QGroupBox(page);
-        binder_->bindGroupBox(group, "dialog.settings.startupGroup", "Startup");
-        auto *groupLayout = new QVBoxLayout(group);
-        openLastProjectCheck_ = new QCheckBox(group);
-        openLastProjectCheck_->setObjectName(QStringLiteral("settingsOpenLastProject"));
-        binder_->bindButton(openLastProjectCheck_, "dialog.settings.openLastProject",
-                            "Open the last project on startup");
-        showWelcomeCheck_ = new QCheckBox(group);
-        showWelcomeCheck_->setObjectName(QStringLiteral("settingsShowWelcome"));
-        binder_->bindButton(showWelcomeCheck_, "dialog.settings.showWelcome",
-                            "Show the welcome screen on startup");
-        groupLayout->addWidget(openLastProjectCheck_);
-        groupLayout->addWidget(showWelcomeCheck_);
-        layout->addWidget(group);
-
-        auto *note = new QLabel(page);
-        note->setWordWrap(true);
-        binder_->bindLabel(note, "dialog.settings.startupNote",
-                           "Startup behavior is applied the next time the Designer launches.");
-        layout->addWidget(note);
-        layout->addStretch(1);
-        return page;
-    }
-
-    void SettingsDialog::loadFromSettings()
-    {
-        loading_ = true;
-
-        const int languageIndex =
-                std::max(0, languageCombo_->findData(settings_.language()));
-        languageCombo_->setCurrentIndex(languageIndex);
-
-        int themeIndex = themeCombo_->findData(settings_.theme());
-        if (themeIndex < 0) { themeIndex = themeCombo_->findData(theme_.theme()); }
-        themeCombo_->setCurrentIndex(std::max(0, themeIndex));
-
-        gridCheck_->setChecked(settings_.canvasGrid());
-        safeAreaCheck_->setChecked(settings_.canvasSafeArea());
-        fpsCheck_->setChecked(settings_.canvasFps());
-        vsyncCheck_->setChecked(settings_.canvasVsync());
-        logicalWidthSpin_->setValue(settings_.canvasLogicalWidth());
-        logicalHeightSpin_->setValue(settings_.canvasLogicalHeight());
-        const int scalingIndex = scalingCombo_->findData(settings_.canvasScaling());
-        scalingCombo_->setCurrentIndex(std::max(0, scalingIndex));
-
-        int presetIndex = presetCombo_->findData(settings_.buildPreset());
-        if (presetIndex < 0) { presetIndex = presetCombo_->findData(QStringLiteral("RelWithDebInfo")); }
-        presetCombo_->setCurrentIndex(std::max(0, presetIndex));
-        jobsSpin_->setValue(std::clamp(settings_.buildJobs(), jobsSpin_->minimum(),
-                                       jobsSpin_->maximum()));
-        validateCheck_->setChecked(settings_.autoValidateBeforeBuild());
-        engineDirEdit_->setText(settings_.engineSourceDir());
-        if (engineDirOpenButton_ != nullptr) { engineDirOpenButton_->setPath(settings_.engineSourceDir()); }
-
-        openLastProjectCheck_->setChecked(settings_.openLastProject());
-        showWelcomeCheck_->setChecked(settings_.showWelcomeOnStartup());
-
-        loading_ = false;
-    }
-
-    void SettingsDialog::retranslateUi()
-    {
-        binder_->retranslate();
         setWindowTitle(translatedText(i18n_, "dialog.settings.title", "Settings"));
-        tabs_->setTabText(kAppearanceTab,
-                          translatedText(i18n_, "dialog.settings.tab.appearance", "Appearance"));
-        tabs_->setTabText(kCanvasTab,
-                          translatedText(i18n_, "dialog.settings.tab.canvas", "Canvas"));
-        tabs_->setTabText(kBuildTab, translatedText(i18n_, "dialog.settings.tab.build", "Build"));
-        tabs_->setTabText(kShortcutsTab,
-                          translatedText(i18n_, "dialog.settings.tab.shortcuts", "Shortcuts"));
-        tabs_->setTabText(kStartupTab,
-                          translatedText(i18n_, "dialog.settings.tab.startup", "Startup"));
-
-        themeCombo_->setItemText(0, translatedText(i18n_, "dialog.settings.themeDark", "Dark"));
-        themeCombo_->setItemText(1, translatedText(i18n_, "dialog.settings.themeLight", "Light"));
-
-        scalingCombo_->setItemText(
-            0, translatedText(i18n_, "dialog.settings.scalingLetterbox",
-                              "Letterbox (preserve aspect)"));
-        scalingCombo_->setItemText(
-            1, translatedText(i18n_, "dialog.settings.scalingStretch", "Stretch (fill the canvas)"));
-        scalingCombo_->setItemText(
-            2, translatedText(i18n_, "dialog.settings.scalingInteger",
-                              "Integer scale (pixel-perfect)"));
-
-        jobsSpin_->setSpecialValueText(
-            translatedText(i18n_, "dialog.settings.buildJobsAuto", "Auto (all cores)"));
-
-        if (shortcuts_ != nullptr)
-        {
-            shortcutsNoteLabel_->setText(translatedText(
-                i18n_, "dialog.settings.shortcutsNote",
-                "Customize the key binding of every command in the Shortcut Editor. Changes are "
-                "applied immediately and saved; conflicting assignments are refused."));
-        } else
-        {
-            shortcutsNoteLabel_->setText(translatedText(
-                i18n_, "dialog.settings.shortcutsUnavailable",
-                "Shortcut management is not available in this session."));
-        }
-        customizeShortcutsButton_->setEnabled(shortcuts_ != nullptr);
-        restoreShortcutsButton_->setEnabled(shortcuts_ != nullptr);
-        if (engineDirOpenButton_ != nullptr) { engineDirOpenButton_->retranslate(); }
-
-        updateCanvasStatus();
-    }
-
-    void SettingsDialog::onApply()
-    {
-        settings_.setCanvasGrid(gridCheck_->isChecked());
-        settings_.setCanvasSafeArea(safeAreaCheck_->isChecked());
-        settings_.setCanvasFps(fpsCheck_->isChecked());
-        settings_.setCanvasVsync(vsyncCheck_->isChecked());
-        settings_.setCanvasLogicalSize(logicalWidthSpin_->value(), logicalHeightSpin_->value());
-        settings_.setCanvasScaling(scalingSetting());
-
-        settings_.setBuildPreset(presetCombo_->currentData().toString());
-        settings_.setBuildJobs(jobsSpin_->value());
-        settings_.setAutoValidateBeforeBuild(validateCheck_->isChecked());
-        settings_.setEngineSourceDir(engineDirEdit_->text().trimmed());
-
-        settings_.setOpenLastProject(openLastProjectCheck_->isChecked());
-        settings_.setShowWelcomeOnStartup(showWelcomeCheck_->isChecked());
-        settings_.save();
-
-        applyCanvasSettingsToManager();
-        updateCanvasStatus();
-        showFeedback(translatedText(i18n_, "dialog.settings.saved", "Settings saved."), false);
-        emit settingsApplied();
-    }
-
-    void SettingsDialog::onLanguageActivated(int index)
-    {
-        if (loading_) { return; }
-        const QString code = languageCombo_->itemData(index).toString();
-        if (code.isEmpty()) { return; }
-        i18n_.setLocale(code);
-        settings_.setLanguage(code);
-        settings_.save();
-        showFeedback(translatedText(i18n_, "dialog.settings.languageApplied", "Language applied."),
-                     false);
-        emit settingsApplied();
-    }
-
-    void SettingsDialog::onThemeActivated(int index)
-    {
-        if (loading_) { return; }
-        const QString name = themeCombo_->itemData(index).toString();
-        if (name.isEmpty()) { return; }
-        if (auto *app = qobject_cast<QApplication *>(QCoreApplication::instance())) { theme_.apply(*app, name); }
-        settings_.setTheme(name);
-        settings_.save();
-        showFeedback(translatedText(i18n_, "dialog.settings.themeApplied", "Theme applied."), false);
-        emit settingsApplied();
-    }
-
-    void SettingsDialog::onScreenshot()
-    {
-        if (canvas_ == nullptr)
-        {
-            showFeedback(translatedText(i18n_, "dialog.settings.canvasNotAvailable",
-                                        "The canvas is not available in this session."),
-                         true);
-            return;
-        }
-        if (!canvas_->vulkanAvailable())
-        {
-            showFeedback(translatedText(i18n_, "dialog.settings.vulkanUnavailable",
-                                        "Vulkan is unavailable: %1")
-                         .arg(canvas_->errorString()),
-                         true);
-            return;
-        }
-        const QString suggested =
-                QDir(defaultScreenshotDirectory()).filePath(QStringLiteral("vstg-canvas.png"));
-        const QString path = QFileDialog::getSaveFileName(
-            this, translatedText(i18n_, "dialog.settings.captureScreenshot",
-                                 "Capture Screenshot..."),
-            suggested, QStringLiteral("PNG (*.png)"));
-        if (path.isEmpty()) { return; }
-        const bool ok = canvas_->captureScreenshot(path);
-        screenshotStatusLabel_->setText(
-            ok
-                ? translatedText(i18n_, "dialog.settings.screenshotSaved",
-                                 "Screenshot saved to %1.")
-                .arg(path)
-                : translatedText(i18n_, "dialog.settings.screenshotFailed",
-                                 "Could not capture a screenshot."));
-        screenshotStatusLabel_->setStyleSheet(
-            QStringLiteral("color: %1;")
-            .arg((ok ? dialogs::dialogSuccessColor(*this) : dialogs::dialogErrorColor(*this))
-                .name()));
-        screenshotStatusLabel_->show();
-    }
-
-    void SettingsDialog::onBrowseEngineDirectory()
-    {
-        const QString directory = QFileDialog::getExistingDirectory(
-            this,
-            translatedText(i18n_, "dialog.settings.engineSourceDir", "Engine source directory"),
-            engineDirEdit_->text(), QFileDialog::ShowDirsOnly);
-        if (!directory.isEmpty()) { engineDirEdit_->setText(directory); }
-    }
-
-    void SettingsDialog::onCustomizeShortcuts()
-    {
-        if (shortcuts_ == nullptr) { return; }
-        ShortcutEditorDialog dialog(*shortcuts_, i18n_, settings_, this);
-        dialog.exec();
-        showFeedback(translatedText(i18n_, "dialog.settings.shortcutsUpdated",
-                                    "Shortcut changes are applied immediately and saved."),
-                     false);
-        emit settingsApplied();
-    }
-
-    void SettingsDialog::onRestoreDefaultShortcuts()
-    {
-        if (shortcuts_ == nullptr) { return; }
-        const QMessageBox::StandardButton answer = QMessageBox::question(
-            this,
-            translatedText(i18n_, "dialog.settings.restoreDefaultShortcuts",
-                           "Restore Default Shortcuts"),
-            translatedText(i18n_, "dialog.settings.restoreDefaultShortcutsQuestion",
-                           "All custom shortcuts will be replaced by the built-in defaults. Continue?"),
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        if (answer != QMessageBox::Yes) { return; }
-        shortcuts_->resetAll();
-        showFeedback(
-            translatedText(i18n_, "dialog.settings.shortcutsRestored", "Default shortcuts restored."),
-            false);
-        emit settingsApplied();
-    }
-
-    void SettingsDialog::updateCanvasStatus()
-    {
-        if (canvasStatusLabel_ == nullptr) { return; }
-        QString text;
-        QColor colour;
-        if (canvas_ == nullptr)
-        {
-            text = translatedText(i18n_, "dialog.settings.canvasNotAvailable",
-                                  "The canvas is not available in this session.");
-            colour = dialogs::dialogWarningColor(*this);
-        } else if (!canvas_->vulkanAvailable())
-        {
-            text = translatedText(i18n_, "dialog.settings.vulkanUnavailable",
-                                  "Vulkan is unavailable: %1")
-                    .arg(canvas_->errorString());
-            colour = dialogs::dialogErrorColor(*this);
-        } else
-        {
-            text = translatedText(i18n_, "dialog.settings.canvasReady", "Vulkan canvas is ready.");
-            colour = dialogs::dialogSuccessColor(*this);
-        }
-        canvasStatusLabel_->setText(text);
-        canvasStatusLabel_->setStyleSheet(QStringLiteral("color: %1;").arg(colour.name()));
-        screenshotButton_->setEnabled(canvas_ != nullptr);
-    }
-
-    void SettingsDialog::applyCanvasSettingsToManager()
-    {
-        if (canvas_ == nullptr) { return; }
-        CanvasDisplaySettings display = canvas_->displaySettings();
-        display.logicalWidth = logicalWidthSpin_->value();
-        display.logicalHeight = logicalHeightSpin_->value();
-        display.scaling = scalingFromSettingCode(scalingSetting());
-        display.showGrid = gridCheck_->isChecked();
-        display.showSafeArea = safeAreaCheck_->isChecked();
-        display.showFps = fpsCheck_->isChecked();
-        display.vsync = vsyncCheck_->isChecked();
-        canvas_->setDisplaySettings(display);
-    }
-
-    void SettingsDialog::showFeedback(const QString &message, bool error)
-    {
-        if (statusLabel_ == nullptr) { return; }
-        statusLabel_->setStyleSheet(
-            QStringLiteral("color: %1;")
-            .arg((error ? dialogs::dialogErrorColor(*this) : dialogs::dialogSuccessColor(*this))
-                .name()));
-        statusLabel_->setText(message);
-        statusLabel_->show();
-    }
-
-    QString SettingsDialog::scalingSetting() const
-    {
-        return scalingSettingFromCode(scalingCombo_->currentData().toString());
     }
 
     void SettingsDialog::saveDialogState()
     {
-        QJsonObject state = settings_.moduleState(QString::fromLatin1(kGeometryModuleId));
-        state.insert(QStringLiteral("tab"), tabs_->currentIndex());
-        settings_.setModuleState(QString::fromLatin1(kGeometryModuleId), state);
         saveDialogGeometry(*this, &settings_, QString::fromLatin1(kGeometryModuleId));
     }
 } // namespace vstg::designer

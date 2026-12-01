@@ -30,6 +30,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
+#include <QShowEvent>
 #include <QSize>
 #include <QStackedWidget>
 #include <QStatusBar>
@@ -43,8 +44,10 @@
 
 #include <algorithm>
 
+#include "app/CanvasGlyphs.hpp"
 #include "app/DesignerApplication.hpp"
 #include "app/dialogs/AboutDialog.hpp"
+#include "app/dialogs/ManualDialog.hpp"
 #include "app/dialogs/NewProjectDialog.hpp"
 #include "app/dialogs/ResolutionTestDialog.hpp"
 #include "app/dialogs/SettingsDialog.hpp"
@@ -91,6 +94,18 @@ namespace vstg::designer
             QKeyEvent release(QEvent::KeyRelease, primary[0].key(), primary[0].keyboardModifiers());
             QApplication::sendEvent(focus, &release);
             delete event;
+        }
+
+        // Slim glyph button shared by the canvas header and the transport footer.
+        QToolButton *createCanvasBarButton(QWidget *parent, const QString &glyph, const char *name)
+        {
+            auto *button = new QToolButton(parent);
+            button->setObjectName(QString::fromLatin1(name));
+            button->setText(glyph);
+            button->setAutoRaise(true);
+            button->setCursor(Qt::PointingHandCursor);
+            button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+            return button;
         }
     } // namespace
 
@@ -153,17 +168,28 @@ namespace vstg::designer
         // owns its quick controls); restoring a previously saved QMainWindow state
         // must not bring it back.
         if (canvasToolbar_ != nullptr) { canvasToolbar_->hide(); }
-        // The editor rail used to be a vertical left toolbar. A QMainWindow state
-        // saved by an older build would restore it there (or float it); re-dock it
-        // deterministically as a horizontal top row after restoring the state.
-        if (editorRail_ != nullptr)
+        // The editor rail used to be a full-width top toolbar. A QMainWindow state saved
+        // by an older build must not float it or move it back up: keep it inside its
+        // right-hand dock, above the inspector tabs.
+        if (moduleDock_ != nullptr && editorRail_ != nullptr &&
+            editorRail_->parentWidget() != moduleDock_)
         {
             removeToolBar(editorRail_);
-            addToolBar(Qt::TopToolBarArea, editorRail_);
             editorRail_->setOrientation(Qt::Horizontal);
-            editorRail_->setVisible(true);
-            editorRail_->raise();
+            editorRail_->setMovable(false);
+            moduleDock_->setWidget(editorRail_);
+            editorRail_->show();
         }
+        if (moduleDock_ != nullptr)
+        {
+            moduleDock_->setFloating(false);
+            moduleDock_->show();
+        }
+        // The switcher belongs at the very top of the right-hand column, above the
+        // inspector tabs. Restoring a dock layout saved before the switcher existed
+        // cannot describe it, so place it once the shell is shown and the restored
+        // geometry has been applied.
+        QTimer::singleShot(0, this, [this]() { placeModuleDock(); });
         updateWindowTitle();
         updateDockVisibility();
         updateCanvasHeader();
@@ -309,6 +335,13 @@ namespace vstg::designer
         projectMenu_->addSeparator();
         projectMenu_->addAction(app_.shortcuts().action(QStringLiteral("project.revealFolder")));
         projectMenu_->addSeparator();
+        // Game branding: writes Content/game_icon.png (window icon, used at runtime) and
+        // Source/game_icon.ico (Windows executable icon, embedded on the next build).
+        QAction *gameIconAction = projectMenu_->addAction(tr("Set game icon..."));
+        gameIconAction->setObjectName(QStringLiteral("project.gameIcon"));
+        gameIconAction->setStatusTip(tr("Choose the icon shown by the built game (window and .exe)"));
+        QObject::connect(gameIconAction, &QAction::triggered, this, &MainWindow::setGameIcon);
+        projectMenu_->addSeparator();
         projectMenu_->addAction(app_.shortcuts().action(QStringLiteral("project.importTexture")));
         projectMenu_->addAction(app_.shortcuts().action(QStringLiteral("project.importAudio")));
         projectMenu_->addAction(app_.shortcuts().action(QStringLiteral("project.importFont")));
@@ -355,22 +388,46 @@ namespace vstg::designer
 
     void MainWindow::createEditorRail()
     {
-        // Compact horizontal editor rail, above the central area. One checkable
-        // glyph button per module (EditorModule::iconText()), exclusive group,
-        // localized tooltip; the selected button gets a subtle accent edge from QSS.
-        editorRail_ = new QToolBar(app_.i18n().translate("Editors", "Editors"), this);
+        LanguageManager &i18n = app_.i18n();
+        // Compact module switcher (one glyph button per editor, EditorModule::iconText()).
+        // It is docked at the top of the right-hand tab column so it reads as part of the
+        // inspector area instead of a full-width strip above the canvas.
+        editorRail_ = new QToolBar(i18n.translate("Editors", "Editors"), this);
         editorRail_->setObjectName(QStringLiteral("editorRail"));
         editorRail_->setMovable(false);
         editorRail_->setFloatable(false);
-        editorRail_->setAllowedAreas(Qt::TopToolBarArea);
         editorRail_->setOrientation(Qt::Horizontal);
         editorRail_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         editorRail_->setIconSize(QSize(16, 16));
-        editorRail_->setFixedHeight(34);
-        addToolBar(Qt::TopToolBarArea, editorRail_);
+        editorRail_->setFixedHeight(32);
+
+        moduleDock_ = new QDockWidget(i18n.translate("Editors", "Editors"), this);
+        moduleDock_->setObjectName(QStringLiteral("moduleDock"));
+        moduleDock_->setFeatures(QDockWidget::NoDockWidgetFeatures);
+        moduleDock_->setAllowedAreas(Qt::RightDockWidgetArea);
+        // No caption: the rail itself is the header of the column.
+        moduleDock_->setTitleBarWidget(new QWidget(moduleDock_));
+        moduleDock_->setWidget(editorRail_);
+        addDockWidget(Qt::RightDockWidgetArea, moduleDock_);
 
         moduleGroup_ = new QActionGroup(this);
         moduleGroup_->setExclusive(true);
+    }
+
+    void MainWindow::placeModuleDock()
+    {
+        if (moduleDock_ == nullptr || moduleDock_->isFloating()) { return; }
+        if (inspectorDock_ == nullptr) { return; }
+        addDockWidget(Qt::RightDockWidgetArea, moduleDock_);
+        // First in the column: the inspector tabs (and the module panel tabified with
+        // them) stack underneath.
+        splitDockWidget(moduleDock_, inspectorDock_, Qt::Vertical);
+        moduleDock_->show();
+        // A state blob written before the switcher existed cannot describe the new
+        // dock, and Qt then collapses the column to its minimum width, clipping the
+        // inspector. Repair that (and only that, so a column the user narrowed on
+        // purpose keeps its width).
+        if (inspectorDock_->width() < 240) { resizeDocks({inspectorDock_}, {380}, Qt::Horizontal); }
     }
 
     void MainWindow::createDocks()
@@ -464,7 +521,8 @@ namespace vstg::designer
         app_.canvas().initialize(this);
         canvasWidget_ = app_.canvas().widget();
 
-        // Central area = slim canvas header/tab strip + the single Vulkan canvas.
+        // Central area = slim canvas header/tab strip + the single Vulkan canvas +
+        // the playback transport footer directly below the canvas.
         canvasContainer_ = new QWidget(this);
         canvasContainer_->setObjectName(QStringLiteral("canvasContainer"));
         auto *centralLayout = new QVBoxLayout(canvasContainer_);
@@ -473,6 +531,8 @@ namespace vstg::designer
         canvasHeader_ = createCanvasHeader(canvasContainer_);
         centralLayout->addWidget(canvasHeader_);
         centralLayout->addWidget(canvasWidget_, 1);
+        canvasFooter_ = createCanvasFooter(canvasContainer_);
+        centralLayout->addWidget(canvasFooter_);
         setCentralWidget(canvasContainer_);
 
         QObject::connect(&app_.canvas(), &CanvasManager::statusMessage, this,
@@ -488,6 +548,7 @@ namespace vstg::designer
         settings.vsync = app_.settings().canvasVsync();
         settings.logicalWidth = app_.settings().canvasLogicalWidth();
         settings.logicalHeight = app_.settings().canvasLogicalHeight();
+        const bool pinnedResolution = app_.settings().canvasResolutionOverride();
         const QString scaling = app_.settings().canvasScaling();
         settings.scaling = scaling == QStringLiteral("stretch")
                                ? vstg::gfx::ContentScaling::Stretch
@@ -495,6 +556,15 @@ namespace vstg::designer
                                      ? vstg::gfx::ContentScaling::IntegerScale
                                      : vstg::gfx::ContentScaling::Letterbox;
         app_.canvas().setDisplaySettings(settings);
+        // Restore the pinned simulated resolution, or let the frame follow the first
+        // scene's authored size (the default: nothing is stretched or shrunk).
+        if (pinnedResolution)
+        {
+            app_.canvas().setSimulatedResolution(settings.logicalWidth, settings.logicalHeight);
+        } else
+        {
+            app_.canvas().clearSimulatedResolution();
+        }
         app_.canvas().setPaused(true);
         if (!app_.canvas().vulkanAvailable())
         {
@@ -534,55 +604,8 @@ namespace vstg::designer
         canvasDocumentLabel_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         row->addWidget(canvasDocumentLabel_, 1);
 
-        const auto headerButton = [header](const QString &glyph, const char *name)
-        {
-            auto *button = new QToolButton(header);
-            button->setObjectName(QString::fromLatin1(name));
-            button->setText(glyph);
-            button->setAutoRaise(true);
-            button->setCursor(Qt::PointingHandCursor);
-            button->setToolButtonStyle(Qt::ToolButtonTextOnly);
-            return button;
-        };
-        const auto actionToolTip = [this](const char *id)
-        {
-            if (QAction *action = app_.shortcuts().action(QString::fromLatin1(id))) { return action->toolTip(); }
-            return QString();
-        };
-
-        restartButton_ = headerButton(QStringLiteral("\u21BA"), "canvasRestart");
-        restartButton_->setToolTip(actionToolTip("playback.restart"));
-        QObject::connect(restartButton_, &QToolButton::clicked, this, [this]()
-        {
-            if (QAction *action = app_.shortcuts().action(QStringLiteral("playback.restart")))
-            {
-                action->trigger();
-            }
-        });
-        row->addWidget(restartButton_);
-
-        playPauseButton_ = headerButton(QStringLiteral("\u25B6"), "canvasPlayPause");
-        playPauseButton_->setToolTip(actionToolTip("playback.playPause"));
-        QObject::connect(playPauseButton_, &QToolButton::clicked, this, [this]()
-        {
-            if (QAction *action = app_.shortcuts().action(QStringLiteral("playback.playPause")))
-            {
-                action->trigger();
-            }
-        });
-        row->addWidget(playPauseButton_);
-
-        stepButton_ = headerButton(QStringLiteral("\u23ED"), "canvasStep");
-        stepButton_->setToolTip(actionToolTip("playback.step"));
-        QObject::connect(stepButton_, &QToolButton::clicked, this, [this]()
-        {
-            if (QAction *action = app_.shortcuts().action(QStringLiteral("playback.step")))
-            {
-                action->trigger();
-            }
-        });
-        row->addWidget(stepButton_);
-
+        // The playback transport now lives in the footer under the canvas; the header
+        // keeps only the view settings (resolution simulation, fullscreen).
         resolutionQuickCombo_ = new QComboBox(header);
         resolutionQuickCombo_->setObjectName(QStringLiteral("canvasResolutionCombo"));
         resolutionQuickCombo_->setToolTip(
@@ -606,7 +629,8 @@ namespace vstg::designer
                          &MainWindow::onResolutionQuickActivated);
         row->addWidget(resolutionQuickCombo_);
 
-        fullscreenButton_ = headerButton(QStringLiteral("\u26F6"), "canvasFullscreen");
+        fullscreenButton_ = createCanvasBarButton(header, QStringLiteral("\u26F6"),
+                                                  "canvasFullscreen");
         QObject::connect(fullscreenButton_, &QToolButton::clicked, this, [this]()
         {
             if (QAction *action = app_.shortcuts().action(QStringLiteral("view.fullscreen")))
@@ -619,12 +643,68 @@ namespace vstg::designer
         return header;
     }
 
+    QWidget *MainWindow::createCanvasFooter(QWidget *parent)
+    {
+        // Video-player style transport: directly under the canvas so restart, play and
+        // step sit where the eye already is while watching the preview.
+        auto *footer = new QWidget(parent);
+        footer->setObjectName(QStringLiteral("canvasFooter"));
+        footer->setFixedHeight(32);
+
+        auto *row = new QHBoxLayout(footer);
+        row->setContentsMargins(10, 0, 8, 0);
+        row->setSpacing(6);
+
+        const auto bindToAction = [this](QToolButton *button, const char *actionId)
+        {
+            if (button == nullptr) { return; }
+            QAction *action = app_.shortcuts().action(QString::fromLatin1(actionId));
+            if (action != nullptr) { button->setToolTip(action->toolTip()); }
+            QObject::connect(button, &QToolButton::clicked, this, [this, actionId]()
+            {
+                if (QAction *target = app_.shortcuts().action(QString::fromLatin1(actionId)))
+                {
+                    target->trigger();
+                }
+            });
+        };
+
+        restartButton_ = createCanvasBarButton(footer, QString::fromUtf8(glyphs::kRewindGlyph), "canvasRestart");
+        bindToAction(restartButton_, "playback.restart");
+        row->addWidget(restartButton_);
+
+        playPauseButton_ = createCanvasBarButton(footer, QString::fromUtf8(glyphs::kPlayGlyph), "canvasPlayPause");
+        bindToAction(playPauseButton_, "playback.playPause");
+        row->addWidget(playPauseButton_);
+
+        stepButton_ = createCanvasBarButton(footer, QString::fromUtf8(glyphs::kStepGlyph), "canvasStep");
+        bindToAction(stepButton_, "playback.step");
+        row->addWidget(stepButton_);
+
+        auto *separator = new QWidget(footer);
+        separator->setObjectName(QStringLiteral("canvasFooterSeparator"));
+        separator->setFixedWidth(1);
+        separator->setFixedHeight(16);
+        row->addWidget(separator);
+
+        canvasPreviewLabel_ = new QLabel(footer);
+        canvasPreviewLabel_->setObjectName(QStringLiteral("canvasPreviewName"));
+        canvasPreviewLabel_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        row->addWidget(canvasPreviewLabel_, 1);
+
+        return footer;
+    }
+
     void MainWindow::updateCanvasHeader()
     {
         if (canvasHeader_ == nullptr) { return; }
         LanguageManager &i18n = app_.i18n();
         EditorModule *active = app_.modules().activeModule();
-        canvasGlyphLabel_->setText(active == nullptr ? QString() : active->iconText());
+        // Same localized short label as the module switcher (see refreshModuleSwitcher).
+        canvasGlyphLabel_->setText(
+            active == nullptr
+                ? QString()
+                : i18n.translate(QStringLiteral("module.short.") + active->id(), active->iconText()));
         canvasEditorLabel_->setText(active == nullptr
                                         ? i18n.translate("No editor")
                                         : localizedModuleTitle(active));
@@ -646,16 +726,16 @@ namespace vstg::designer
             QString glyph = fallbackGlyph;
             if (QLatin1String(actionId) == QLatin1String("playback.playPause"))
             {
-                glyph = action->isChecked() ? QStringLiteral("\u275A\u275A") : QStringLiteral("\u25B6");
+                glyph = action->isChecked() ? QString::fromUtf8(glyphs::kPauseGlyph) : QString::fromUtf8(glyphs::kPlayGlyph);
             }
             button->setText(glyph);
             button->setToolTip(action->toolTip());
             button->setAccessibleName(action->text());
             button->setEnabled(action->isEnabled());
         };
-        syncButton(playPauseButton_, "playback.playPause", QStringLiteral("\u25B6"));
-        syncButton(stepButton_, "playback.step", QStringLiteral("\u23ED"));
-        syncButton(restartButton_, "playback.restart", QStringLiteral("\u21BA"));
+        syncButton(playPauseButton_, "playback.playPause", QString::fromUtf8(glyphs::kPlayGlyph));
+        syncButton(stepButton_, "playback.step", QString::fromUtf8(glyphs::kStepGlyph));
+        syncButton(restartButton_, "playback.restart", QString::fromUtf8(glyphs::kRewindGlyph));
 
         if (fullscreenButton_ != nullptr)
         {
@@ -666,15 +746,24 @@ namespace vstg::designer
             }
         }
 
+        if (canvasPreviewLabel_ != nullptr)
+        {
+            const PreviewScene *scene = app_.canvas().previewScene();
+            const QString name = scene != nullptr ? scene->previewName() : QString();
+            canvasPreviewLabel_->setText(name);
+        }
+
         if (resolutionQuickCombo_ != nullptr)
         {
-            const CanvasDisplaySettings &display = app_.canvas().displaySettings();
+            // The combo shows the simulated frame (which follows the content size while
+            // no explicit resolution is pinned).
+            const QSize frame = app_.canvas().simulatedResolution();
             const QSignalBlocker blocker(resolutionQuickCombo_);
             int current = resolutionQuickCombo_->count() - 1; // "Custom..."
             for (int index = 0; index < resolutionQuickCombo_->count(); ++index)
             {
                 const QSize size = resolutionQuickCombo_->itemData(index).toSize();
-                if (size.width() == display.logicalWidth && size.height() == display.logicalHeight)
+                if (size.width() == frame.width() && size.height() == frame.height())
                 {
                     current = index;
                     break;
@@ -695,11 +784,11 @@ namespace vstg::designer
             updateCanvasHeader();
             return;
         }
-        CanvasDisplaySettings settings = app_.canvas().displaySettings();
-        settings.logicalWidth = size.width();
-        settings.logicalHeight = size.height();
-        app_.canvas().setDisplaySettings(settings);
+        // Pin the simulated resolution: it survives editor switches and layout edits
+        // instead of snapping back to the scene's authored size.
+        app_.canvas().setSimulatedResolution(size.width(), size.height());
         app_.settings().setCanvasLogicalSize(size.width(), size.height());
+        app_.settings().setCanvasResolutionOverride(true);
         app_.settings().save();
         showStatus(tr("Canvas resolution: %1 \u00d7 %2").arg(size.width()).arg(size.height()), 2500);
         updateCanvasHeader();
@@ -988,6 +1077,25 @@ namespace vstg::designer
         if (!app_.modules().modules().isEmpty()) { activateModule(app_.modules().modules().first()->id()); }
     }
 
+    void MainWindow::hideInactiveModulePanels()
+    {
+        if (app_.modules().modules().isEmpty()) { return; }
+        const auto hideIfNotDocked = [](QWidget *widget, QStackedWidget *stack)
+        {
+            if (widget == nullptr || stack == nullptr) { return; }
+            // QStackedWidget::addWidget() reparents the docked widgets; anything still
+            // parented to the main window must stay hidden until its module is
+            // activated (otherwise it paints at the window origin when shown).
+            if (widget->parentWidget() != stack) { widget->hide(); }
+        };
+        for (EditorModule *module: app_.modules().modules())
+        {
+            hideIfNotDocked(module->inspectorWidget(), inspectorStack_);
+            hideIfNotDocked(module->timelineWidget(), timelineStack_);
+            hideIfNotDocked(module->extraPanelWidget(), extraStack_);
+        }
+    }
+
     void MainWindow::refreshModuleSwitcher()
     {
         if (editorRail_ == nullptr || moduleGroup_ == nullptr) return;
@@ -1005,6 +1113,9 @@ namespace vstg::designer
             // to an acronym of the localized title when a module supplies none.
             QString glyph = module->iconText().trimmed();
             if (glyph.isEmpty()) { glyph = moduleTitleFallback(module->id()).left(3).toUpper(); }
+            // The short labels are localized (Chinese/Japanese use CJK glyphs that read
+            // far better than the Latin acronym); unlisted locales keep the acronym.
+            glyph = app_.i18n().translate(QStringLiteral("module.short.") + module->id(), glyph);
             auto *action = new QAction(glyph, this);
             action->setCheckable(true);
             action->setData(module->id());
@@ -1127,64 +1238,11 @@ namespace vstg::designer
         }
     }
 
-    void MainWindow::newProject()
-    {
-        if (!confirmDiscardChanges()) return;
-        NewProjectDialog dialog(app_.i18n(), this, &app_.settings());
-        if (dialog.exec() != QDialog::Accepted) return;
-        const QString parent = dialog.projectDirectory();
-        const QString name = dialog.projectName();
-        if (parent.isEmpty() || name.isEmpty()) return;
-        QString directory = dialog.projectPath();
-        if (directory.isEmpty()) { directory = QDir(parent).filePath(sanitizeId(name)); }
-        if (QDir(directory).exists() && !QDir(directory).isEmpty())
-        {
-            const auto answer = QMessageBox::question(
-                this, tr("Project exists"),
-                tr("The folder already exists:\n%1\n\nCreate the project inside it anyway?").arg(directory));
-            if (answer != QMessageBox::Yes) return;
-        }
-        logDock_->raise();
-        appendLog(tr("Creating project: %1\n").arg(directory));
-        QString error;
-        if (!app_.project().create(directory, name, dialog.vendorEngine(), &error))
-        {
-            showError(tr("Project creation failed"), error);
-            return;
-        }
-        app_.settings().addRecentProject(directory);
-        app_.settings().save();
-        updateRecentMenu();
-        showStatus(tr("Project created: %1").arg(directory), 5000);
-        onProjectOpened();
-    }
+    void MainWindow::newProject() { app_.newProject(this); }
 
-    bool MainWindow::openProjectDialog()
-    {
-        const QString start = projectRootForDialogs().isEmpty()
-                                  ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)
-                                  : projectRootForDialogs();
-        const QString directory = QFileDialog::getExistingDirectory(
-            this, tr("Open VulkanSTG project"), start);
-        if (directory.isEmpty()) return false;
-        return openProjectPath(directory);
-    }
+    bool MainWindow::openProjectDialog() { return app_.openProjectDialog(this); }
 
-    bool MainWindow::openProjectPath(const QString &path)
-    {
-        if (!confirmDiscardChanges()) return false;
-        QString error;
-        if (!app_.project().open(path, &error))
-        {
-            showError(tr("Could not open project"), error);
-            return false;
-        }
-        app_.settings().addRecentProject(app_.project().rootPath());
-        app_.settings().save();
-        updateRecentMenu();
-        onProjectOpened();
-        return true;
-    }
+    bool MainWindow::openProjectPath(const QString &path) { return app_.openProject(path, this); }
 
     void MainWindow::openRecentProject(const QString &path)
     {
@@ -1239,7 +1297,6 @@ namespace vstg::designer
         updateRecentMenu();
         updateProjectActionStates();
         projectStatus_->setPath(project.rootPath());
-        showStatus(tr("Project opened: %1").arg(project.name()), 4000);
         refreshModuleSwitcher();
         // Select the first stage (or the first document) so the canvas shows content.
         const QList<AssetEntry> stages =
@@ -1249,6 +1306,11 @@ namespace vstg::designer
             const QList<EditorModule *> modules = app_.modules().modules();
             if (!modules.isEmpty()) activateModule(modules.first()->id());
         }
+        // Other modules create their (still undocked) panels while the project opens:
+        // keep them hidden until their editor is activated.
+        hideInactiveModulePanels();
+        // "Project opened" is reported by DesignerApplication after the main window
+        // is on screen (the window may still be hidden during a launcher startup).
     }
 
     void MainWindow::onProjectClosed()
@@ -1259,6 +1321,7 @@ namespace vstg::designer
         projectPanel_->refresh();
         validationPanel_->clear();
         updateWindowTitle();
+        updateRecentMenu();
         updateProjectActionStates();
         projectStatus_->setPath(QString());
         showStatus(tr("Project closed."), 2500);
@@ -1290,18 +1353,18 @@ namespace vstg::designer
 
     void MainWindow::closeProject()
     {
-        if (!confirmDiscardChanges()) return;
-        app_.project().close();
+        // Closing the project returns to the launcher (the main window hides).
+        app_.closeProjectToLauncher();
     }
 
-    bool MainWindow::confirmDiscardChanges()
+    bool MainWindow::confirmDiscardChanges(QWidget *dialogParent)
     {
-        if (closingAfterPrompt_) return true;
+        QWidget *parent = dialogParent != nullptr ? dialogParent : static_cast<QWidget *>(this);
         const bool dirtyDocuments = app_.documents().hasUnsavedChanges();
         const bool dirtyModules = app_.modules().hasUnsavedChanges();
         if (!dirtyDocuments && !dirtyModules) return true;
         const auto answer = QMessageBox::warning(
-            this, tr("Unsaved changes"),
+            parent, tr("Unsaved changes"),
             tr("There are unsaved changes in the open project.\n\nSave them before continuing?"),
             QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
         if (answer == QMessageBox::Cancel) return false;
@@ -1464,28 +1527,15 @@ namespace vstg::designer
 
     void MainWindow::showManual()
     {
-        const QString path = DesignerApplication::manualPath();
-        QFile file(path);
-        QString markdown;
-        if (file.open(QIODevice::ReadOnly)) { markdown = QString::fromUtf8(file.readAll()); } else
-        {
-            markdown = tr("# Operation Manual\n\nThe manual was not found at:\n\n`%1`\n\n"
-                        "Build the project from a full checkout to include `docs/OPERATION_MANUAL.md`.")
-                    .arg(path);
-        }
-        auto *dialog = new QDialog(this);
+        // The manual is a Markdown file on disk (docs/OPERATION_MANUAL.md): the
+        // dialog renders it with a generated table of contents, resolves images
+        // relative to the docs folder and reloads it on demand, so editing the
+        // help pages never needs a rebuilt binary.
+        auto *dialog = new ManualDialog(app_.i18n(), DesignerApplication::manualPath(), this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
-        dialog->setWindowTitle(tr("VulkanSTG Designer — Operation Manual"));
-        dialog->resize(1000, 760);
-        auto *layout = new QVBoxLayout(dialog);
-        auto *browser = new QTextBrowser(dialog);
-        browser->setOpenExternalLinks(true);
-        browser->setMarkdown(markdown);
-        layout->addWidget(browser, 1);
-        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
-        layout->addWidget(buttons);
-        QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::close);
         dialog->show();
+        dialog->raise();
+        dialog->activateWindow();
     }
 
     void MainWindow::showQuickSwitch()
@@ -1596,6 +1646,57 @@ namespace vstg::designer
         dialog.exec();
     }
 
+    void MainWindow::setGameIcon()
+    {
+        if (!app_.project().isOpen())
+        {
+            showError(tr("Set game icon"), tr("Open a project first."));
+            return;
+        }
+        const QString path = QFileDialog::getOpenFileName(
+            this, tr("Choose the game icon"),
+            projectRootForDialogs().isEmpty() ? QDir::homePath() : projectRootForDialogs(),
+            tr("Images (*.png *.ico *.jpg *.jpeg *.bmp *.svg);;All files (*)"));
+        if (path.isEmpty()) { return; }
+        QImage image(path);
+        if (image.isNull())
+        {
+            showError(tr("Set game icon"), tr("The file could not be read as an image:\n%1").arg(path));
+            return;
+        }
+        // Square, 256 px: large enough for a Windows .ico and for the taskbar; the
+        // aspect ratio is preserved so logos are not squashed.
+        image = image.convertToFormat(QImage::Format_ARGB32);
+        image = image.scaled(256, 256, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+
+        QStringList written;
+        const QString contentIcon =
+                QDir(app_.project().contentRootPath()).filePath(QStringLiteral("game_icon.png"));
+        if (!image.save(contentIcon, "PNG"))
+        {
+            showError(tr("Set game icon"), tr("Could not write:\n%1").arg(contentIcon));
+            return;
+        }
+        written << QDir(app_.project().rootPath()).relativeFilePath(contentIcon);
+
+        // Windows executable icon: only meaningful when the project has generated
+        // sources (the generated CMakeLists embeds it when the file exists).
+        const QString sourceRoot = app_.project().sourcePath();
+        if (!sourceRoot.isEmpty() && QDir(sourceRoot).exists())
+        {
+            const QString icoPath = QDir(sourceRoot).filePath(QStringLiteral("game_icon.ico"));
+            if (image.save(icoPath, "ICO"))
+            {
+                written << QDir(app_.project().rootPath()).relativeFilePath(icoPath);
+            } else
+            {
+                appendLog(tr("Could not write the Windows icon: %1\n").arg(icoPath));
+            }
+        }
+        showStatus(tr("Game icon updated: %1 (rebuild the game to update the .exe icon)")
+                       .arg(written.join(QStringLiteral(", "))), 7000);
+    }
+
     QString MainWindow::projectRootForDialogs() const { return app_.project().rootPath(); }
 
     QString MainWindow::sanitizeId(const QString &text) const
@@ -1625,6 +1726,7 @@ namespace vstg::designer
             {QStringLiteral("screens"), QStringLiteral("Screens & Splash")},
             {QStringLiteral("story"), QStringLiteral("Story & Endings")},
             {QStringLiteral("character"), QStringLiteral("Characters & Portraits")},
+            {QStringLiteral("background"), QStringLiteral("Backgrounds")},
             {QStringLiteral("audio"), QStringLiteral("Audio Library")},
             {QStringLiteral("fonts"), QStringLiteral("Game Fonts")},
             {QStringLiteral("config"), QStringLiteral("Game Config")},
@@ -1709,6 +1811,12 @@ namespace vstg::designer
         updateCanvasHeader();
     }
 
+    void MainWindow::saveShellState()
+    {
+        saveWindowState();
+        app_.settings().save();
+    }
+
     void MainWindow::restoreWindowState()
     {
         QSettings settings;
@@ -1780,6 +1888,7 @@ namespace vstg::designer
             if (menuBar() != nullptr) menuBar()->hide();
             if (statusBar() != nullptr) statusBar()->hide();
             if (canvasHeader_ != nullptr) canvasHeader_->hide();
+            if (canvasFooter_ != nullptr) canvasFooter_->hide();
             showFullScreen();
             if (canvasWidget_ != nullptr) canvasWidget_->setFocus(Qt::OtherFocusReason);
         } else
@@ -1797,6 +1906,7 @@ namespace vstg::designer
             if (menuBar() != nullptr) menuBar()->setVisible(menuBarVisibleBeforeFullscreen_);
             if (statusBar() != nullptr) statusBar()->setVisible(statusBarVisibleBeforeFullscreen_);
             if (canvasHeader_ != nullptr) canvasHeader_->show();
+            if (canvasFooter_ != nullptr) canvasFooter_->show();
             leavingFullscreen_ = false;
             if (fullscreenAction != nullptr)
             {
@@ -1824,18 +1934,30 @@ namespace vstg::designer
         }
     }
 
+    void MainWindow::showEvent(QShowEvent *event)
+    {
+        QMainWindow::showEvent(event);
+        // A status message posted while the window was hidden (project opened from
+        // the launcher) would otherwise paint on top of the project path widget the
+        // first time the window appears. The launching flow reports its own status
+        // after showing the window.
+        if (statusBar() != nullptr) { statusBar()->clearMessage(); }
+        // Project panels built while the window was hidden must not appear at the
+        // window origin: hide every module panel that is not docked yet.
+        hideInactiveModulePanels();
+    }
+
     void MainWindow::closeEvent(QCloseEvent *event)
     {
-        if (!confirmDiscardChanges())
+        // Closing the editor window quits the application (the launcher uses its
+        // own window). The application asks for unsaved changes and persists the
+        // session so the next launch restores this project.
+        if (!app_.requestQuit(this))
         {
             event->ignore();
             return;
         }
-        closingAfterPrompt_ = true;
         if (fullscreenPreview_) { setFullscreenPreview(false); }
-        saveWindowState();
-        app_.settings().save();
-        app_.shutdown();
         event->accept();
     }
 } // namespace vstg::designer

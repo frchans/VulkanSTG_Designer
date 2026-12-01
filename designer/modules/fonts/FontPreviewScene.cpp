@@ -157,10 +157,11 @@ namespace vstg::designer
                                 double interpolation)
     {
         (void) interpolation;
-        const int width = renderer.logicalWidth() > 0 ? renderer.logicalWidth() : 960;
-        const int height = renderer.logicalHeight() > 0 ? renderer.logicalHeight() : 720;
-        const float w = static_cast<float>(width);
-        const float h = static_cast<float>(height);
+        // Author in the scene's own logical size: the canvas scales the scene into
+        // the simulated frame, so reading the frame size here would scale twice.
+        const QSize logical = logicalSize();
+        const float w = static_cast<float>(logical.width());
+        const float h = static_cast<float>(logical.height());
 
         drawBackground(renderer);
         if (!hasFont_)
@@ -181,19 +182,20 @@ namespace vstg::designer
 
     void FontPreviewScene::drawBackground(vstg::gfx::Renderer2D &renderer) const
     {
-        const int width = renderer.logicalWidth() > 0 ? renderer.logicalWidth() : 960;
-        const int height = renderer.logicalHeight() > 0 ? renderer.logicalHeight() : 720;
-        renderer.drawGradient(Rect{0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height)},
-                              Color{0.025f, 0.03f, 0.06f, 1.0f}, Color{0.07f, 0.05f, 0.13f, 1.0f});
+        const QSize logical = logicalSize();
+        const float width = static_cast<float>(logical.width());
+        const float height = static_cast<float>(logical.height());
+        renderer.drawGradient(Rect{0.0f, 0.0f, width, height}, Color{0.025f, 0.03f, 0.06f, 1.0f},
+                              Color{0.07f, 0.05f, 0.13f, 1.0f});
         // Faint metric grid so glyph heights are easy to judge.
         const Color grid{0.5f, 0.55f, 0.85f, 0.06f};
-        for (float x = 0.0f; x < static_cast<float>(width); x += 48.0f)
+        for (float x = 0.0f; x < width; x += 48.0f)
         {
-            renderer.drawLine(Vec2f{x, 0.0f}, Vec2f{x, static_cast<float>(height)}, 1.0f, grid);
+            renderer.drawLine(Vec2f{x, 0.0f}, Vec2f{x, height}, 1.0f, grid);
         }
-        for (float y = 0.0f; y < static_cast<float>(height); y += 48.0f)
+        for (float y = 0.0f; y < height; y += 48.0f)
         {
-            renderer.drawLine(Vec2f{0.0f, y}, Vec2f{static_cast<float>(width), y}, 1.0f, grid);
+            renderer.drawLine(Vec2f{0.0f, y}, Vec2f{width, y}, 1.0f, grid);
         }
     }
 

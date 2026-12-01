@@ -127,6 +127,10 @@ namespace vstg::gfx
         bool overflowWarned{false};
         bool growPending{false};
         Vec2f drawOffset{};
+        // Presentation transform (see Renderer2D::setContentTransform). Identity by
+        // default: geometry is pushed unchanged unless a host opts in.
+        Vec2f contentScale{1.0f, 1.0f};
+        Vec2f contentOffset{};
         TextureHandle batchTexture{kInvalidTexture};
         std::uint32_t drawCalls{0};
         std::uint32_t vertexCount{0};
@@ -889,8 +893,8 @@ namespace vstg::gfx
         for (int i = 0; i < 4; ++i)
         {
             Vertex vertex{};
-            vertex.x = corners[i].x + drawOffset.x;
-            vertex.y = corners[i].y + drawOffset.y;
+            vertex.x = (corners[i].x + drawOffset.x) * contentScale.x + contentOffset.x;
+            vertex.y = (corners[i].y + drawOffset.y) * contentScale.y + contentOffset.y;
             vertex.u = uvs[i].x;
             vertex.v = uvs[i].y;
             vertex.r = colors[i].r;
@@ -1381,9 +1385,16 @@ namespace vstg::gfx
         const Vec2f offset = impl_->context->contentOffset();
         logical->x = (pixelX - offset.x) / scale;
         logical->y = (pixelY - offset.y) / scale;
+        // Undo the optional content transform so scenes hit-test the coordinates they
+        // actually draw in (their authored logical size), not the simulated frame.
+        const Vec2f contentScale = impl_->contentScale;
+        if (!(contentScale.x > 0.0f) || !(contentScale.y > 0.0f)) { return false; }
+        logical->x = (logical->x - impl_->contentOffset.x) / contentScale.x;
+        logical->y = (logical->y - impl_->contentOffset.y) / contentScale.y;
+        const float contentWidth = static_cast<float>(impl_->logicalWidth) / contentScale.x;
+        const float contentHeight = static_cast<float>(impl_->logicalHeight) / contentScale.y;
         return logical->x >= 0.0f && logical->y >= 0.0f &&
-               logical->x <= static_cast<float>(impl_->logicalWidth) &&
-               logical->y <= static_cast<float>(impl_->logicalHeight);
+               logical->x <= contentWidth && logical->y <= contentHeight;
     }
 
     void Renderer2D::setContentScaling(ContentScaling mode)
@@ -1511,6 +1522,26 @@ namespace vstg::gfx
     void Renderer2D::setDrawOffset(Vec2f offset) { impl_->drawOffset = offset; }
 
     Vec2f Renderer2D::drawOffset() const noexcept { return impl_->drawOffset; }
+
+    void Renderer2D::setContentTransform(Vec2f scale, Vec2f offset)
+    {
+        // A degenerate scale would collapse every quad; fall back to identity.
+        impl_->contentScale = Vec2f{
+            scale.x > 0.0f ? scale.x : 1.0f,
+            scale.y > 0.0f ? scale.y : 1.0f
+        };
+        impl_->contentOffset = offset;
+    }
+
+    void Renderer2D::resetContentTransform()
+    {
+        impl_->contentScale = Vec2f{1.0f, 1.0f};
+        impl_->contentOffset = Vec2f{0.0f, 0.0f};
+    }
+
+    Vec2f Renderer2D::contentScale() const noexcept { return impl_->contentScale; }
+
+    Vec2f Renderer2D::contentOffset() const noexcept { return impl_->contentOffset; }
 
     void Renderer2D::drawGradient(Rect rect, Color top, Color bottom)
     {

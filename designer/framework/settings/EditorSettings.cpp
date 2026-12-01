@@ -23,7 +23,6 @@ namespace vstg::designer
             QJsonObject general;
             general["language"] = QStringLiteral("en");
             general["theme"] = QStringLiteral("dark");
-            general["showWelcome"] = true;
             general["openLastProject"] = true;
             designer["general"] = general;
 
@@ -34,6 +33,10 @@ namespace vstg::designer
             canvas["vsync"] = true;
             canvas["logicalWidth"] = 960;
             canvas["logicalHeight"] = 720;
+            // `resolutionOverride` is intentionally not seeded here: the key only
+            // exists once the user pins a resolution (see canvasResolutionOverride()),
+            // so settings written by older builds keep their explicit size. Seeding it
+            // in the defaults would silently overwrite that choice on the next save.
             canvas["scaling"] = QStringLiteral("letterbox");
             designer["canvas"] = canvas;
 
@@ -47,6 +50,8 @@ namespace vstg::designer
             QJsonObject files;
             files["recent"] = QJsonArray();
             files["lastProject"] = QString();
+            // False until a project is opened: a fresh install starts in the launcher.
+            files["lastProjectWasOpen"] = false;
             designer["files"] = files;
 
             designer["shortcuts"] = QJsonObject();
@@ -198,6 +203,18 @@ namespace vstg::designer
         setValue(QStringLiteral("files"), QStringLiteral("lastProject"), path);
     }
 
+    bool EditorSettings::lastProjectWasOpen() const
+    {
+        return groupValue(QStringLiteral("files"))
+                .value(QStringLiteral("lastProjectWasOpen"))
+                .toBool(false);
+    }
+
+    void EditorSettings::setLastProjectWasOpen(bool wasOpen)
+    {
+        setValue(QStringLiteral("files"), QStringLiteral("lastProjectWasOpen"), wasOpen);
+    }
+
     bool EditorSettings::openLastProject() const
     {
         return groupValue(QStringLiteral("general")).value(QStringLiteral("openLastProject")).toBool(true);
@@ -264,6 +281,24 @@ namespace vstg::designer
         setValue(QStringLiteral("canvas"), QStringLiteral("logicalHeight"), height);
     }
 
+    bool EditorSettings::canvasResolutionOverride() const
+    {
+        const QJsonObject canvas = groupValue(QStringLiteral("canvas"));
+        if (canvas.contains(QStringLiteral("resolutionOverride")))
+        {
+            return canvas.value(QStringLiteral("resolutionOverride")).toBool(false);
+        }
+        // Settings written before the flag existed recorded the simulated resolution
+        // directly. A non-default size there is an explicit choice, so keep honouring
+        // it instead of silently dropping the user's resolution on the first start.
+        return canvasLogicalWidth() != 960 || canvasLogicalHeight() != 720;
+    }
+
+    void EditorSettings::setCanvasResolutionOverride(bool enabled)
+    {
+        setValue(QStringLiteral("canvas"), QStringLiteral("resolutionOverride"), enabled);
+    }
+
     QString EditorSettings::canvasScaling() const
     {
         return groupValue(QStringLiteral("canvas"))
@@ -274,16 +309,6 @@ namespace vstg::designer
     void EditorSettings::setCanvasScaling(const QString &scaling)
     {
         setValue(QStringLiteral("canvas"), QStringLiteral("scaling"), scaling);
-    }
-
-    bool EditorSettings::showWelcomeOnStartup() const
-    {
-        return groupValue(QStringLiteral("general")).value(QStringLiteral("showWelcome")).toBool(true);
-    }
-
-    void EditorSettings::setShowWelcomeOnStartup(bool enabled)
-    {
-        setValue(QStringLiteral("general"), QStringLiteral("showWelcome"), enabled);
     }
 
     QString EditorSettings::buildPreset() const

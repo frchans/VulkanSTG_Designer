@@ -1,0 +1,7 @@
+// Windows executable icon for the Designer.
+//
+// Configured by designer/CMakeLists.txt from resources/icons/app.ico; the absolute
+// path is substituted so the resource compiler finds the icon regardless of its
+// working directory. Replace resources/icons/app.ico (see scripts/make_app_icon.py)
+// to ship your own artwork - no CMake change is needed.
+IDI_APPICON ICON "@VSTG_DESIGNER_APP_ICON_ICO@"

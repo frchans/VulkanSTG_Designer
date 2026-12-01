@@ -21,6 +21,10 @@ Each feature editor is one `EditorModule` subclass:
   selection per node, portrait expression per line, live story preview.
 - **Character** (`character`) — characters, portraits and portrait animation (expression → texture/frames), name
   localization, shot/bomb, HUD name colour.
+- **Background** (`background`) — scrolling backgrounds: library, localized name,
+  sky gradient, star field and the ordered scroll-layer list (texture, scroll,
+  repeat, alpha, tint, scale, offset), usage list and a runtime-accurate canvas
+  preview.
 - **Audio** (`audio`) — music/SFX/voice library: import, metadata, loop/fade,
   BGM style tags; BGM style-switching rules live in the Config module.
 - **Fonts** (`fonts`) — in-game fonts: import TTF/OTF, pixel size, line height,

@@ -49,7 +49,15 @@ namespace vstg::designer
         [[nodiscard]] vstg::gfx::Renderer2D *renderer() noexcept { return &renderer_; }
         [[nodiscard]] vstg::gfx::FontLibrary *fontLibrary() noexcept { return fonts_.get(); }
         [[nodiscard]] vstg::gfx::AssetManager *assetManager() noexcept { return assets_.get(); }
-        [[nodiscard]] bool isRenderable() const noexcept { return rendererReady_; }
+        [[nodiscard]] bool isRenderable() const noexcept { return rendererReady_ && !shuttingDown_; }
+
+        // Stops the render clock for good. Called before the editor modules (which
+        // own the preview scenes) are destroyed at application shutdown: a frame
+        // rendered after that point would dereference a destroyed scene while the
+        // window is being torn down (the 0xC0000005 crash on exit).
+        void shutdownRendering();
+
+        [[nodiscard]] bool shuttingDown() const noexcept { return shuttingDown_; }
 
         // Scene attachment (CanvasManager owns the lifetime of the scene).
         void setScene(PreviewScene *scene, const PreviewServices &services);
@@ -92,6 +100,11 @@ namespace vstg::designer
 
         void frameStats(double fps, int tick, quint32 drawCalls);
 
+        // Emitted once per rendered frame with the sub-tick fraction so the playhead
+        // can move as smoothly as a video player's progress bar (frameStats stays on
+        // its 0.5 s cadence for the FPS readout).
+        void playbackTick(int tick, double fraction);
+
         void initialized(bool ok, const QString &error);
 
     protected:
@@ -120,6 +133,10 @@ namespace vstg::designer
 
         void drawOverlays(vstg::gfx::Renderer2D &renderer);
 
+        // Pushes CanvasManager's content transform into the renderer for the scene
+        // pass (identity when the frame matches the scene's authored size).
+        void applyContentTransform();
+
         [[nodiscard]] QSize surfacePixelSize() const;
 
         // Maps a window position into logical playfield space and forwards a pointer
@@ -140,6 +157,7 @@ namespace vstg::designer
         QString contentRoot_{};
         QString lastError_{};
         bool rendererReady_{false};
+        bool shuttingDown_{false};
         bool initAttempted_{false};
         bool paused_{false};
         bool exposeSeen_{false};

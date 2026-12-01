@@ -20,6 +20,9 @@ namespace vstg
     {
         std::string title{"Vulkan STG"};
         std::filesystem::path contentRoot{}; // the folder containing game.json
+        // Window/taskbar icon (PNG). Relative paths resolve against contentRoot, so
+        // the game icon travels with the content folder ("game_icon.png").
+        std::filesystem::path iconPath{};
         int windowWidth{1280};
         int windowHeight{960};
         int logicalWidth{960};

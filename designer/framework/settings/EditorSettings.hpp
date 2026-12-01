@@ -48,6 +48,15 @@ namespace vstg::designer
 
         void setLastProject(const QString &path);
 
+        // True when a project was still open when the Designer last exited. The
+        // launcher/main-window decision at startup reads this flag: a project that
+        // was closed before exiting means the next launch shows the launcher.
+        [[nodiscard]] bool lastProjectWasOpen() const;
+
+        void setLastProjectWasOpen(bool wasOpen);
+
+        // Re-open the project that was open when the Designer exited (the launcher
+        // is shown instead when it is disabled or when no project was open).
         [[nodiscard]] bool openLastProject() const;
 
         void setOpenLastProject(bool enabled);
@@ -75,13 +84,15 @@ namespace vstg::designer
 
         void setCanvasLogicalSize(int width, int height);
 
+        // True when the user pinned the simulated canvas resolution. While it is
+        // false the canvas frame follows the active preview scene's authored size.
+        [[nodiscard]] bool canvasResolutionOverride() const;
+
+        void setCanvasResolutionOverride(bool enabled);
+
         [[nodiscard]] QString canvasScaling() const;
 
         void setCanvasScaling(const QString &scaling);
-
-        [[nodiscard]] bool showWelcomeOnStartup() const;
-
-        void setShowWelcomeOnStartup(bool enabled);
 
         // Build / project
         [[nodiscard]] QString buildPreset() const;
