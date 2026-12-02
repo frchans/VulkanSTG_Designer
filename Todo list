@@ -1,0 +1,6 @@
+1. Cross platform build toolchains
+  A series of tools to ensure developers building ARM applications on X86 or besides. What's more, we are trying to make our tools can build Linux(including Desktop and Andriod), macOS and Windows everytime.
+2. Vulkan STG Engine
+  To make mistake is human. Our Vulkan STG Engine needs to be improved.
+3. Fix the fonts display
+  The fonts display blured in the canvas.
