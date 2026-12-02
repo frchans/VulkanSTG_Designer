@@ -27,9 +27,9 @@ cmake_minimum_required(VERSION 3.24)
 # ---- Version ----------------------------------------------------------------
 # 版本号只改这一行：可以带阶段词和空格，会原样显示在启动器、窗口标题和
 # “关于”对话框里。
-#     set(VSTG_DESIGNER_VERSION_STRING "Alpha 26.12.101")
-#     set(VSTG_DESIGNER_VERSION_STRING "Beta 26.12.101")
-#     set(VSTG_DESIGNER_VERSION_STRING "Released 26.12.101")
+#     set(VSTG_DESIGNER_VERSION_STRING "Release 26.12.100")
+#     set(VSTG_DESIGNER_VERSION_STRING "Beta 26.12.100")
+#     set(VSTG_DESIGNER_VERSION_STRING "Alpha 26.12.100")
 # CMake 的 project(VERSION ...) 只接受纯数字（x.y.z），不能直接把上面这种
 # 字符串写进 project()；数字部分由下面的正则从显示串里提取。这里刻意不使用
 # CACHE 变量：改完本文件重新配置即生效，旧的构建目录不会用旧版本号覆盖它。
@@ -38,7 +38,7 @@ cmake_minimum_required(VERSION 3.24)
 if (DEFINED CACHE{VSTG_DESIGNER_VERSION_STRING})
     unset(VSTG_DESIGNER_VERSION_STRING CACHE)
 endif ()
-set(VSTG_DESIGNER_VERSION_STRING "Alpha 26.12.101")
+set(VSTG_DESIGNER_VERSION_STRING "Release 26.12.100")
 
 # 可选：打包/CI 时用 -DVSTG_DESIGNER_VERSION_OVERRIDE="Beta 26.12.101" 覆盖。
 if (DEFINED VSTG_DESIGNER_VERSION_OVERRIDE)
@@ -52,7 +52,7 @@ string(REGEX MATCH "[0-9]+\\.[0-9]+(\\.[0-9]+)?" VSTG_DESIGNER_VERSION_NUMERIC
 if (NOT VSTG_DESIGNER_VERSION_NUMERIC)
     message(FATAL_ERROR
             "VSTG_DESIGNER_VERSION_STRING 里没有数字版本号：'${VSTG_DESIGNER_VERSION_STRING}'\n"
-            "请写成 \"Alpha 26.12.101\" 这样的形式（至少 major.minor），例如 26.12.101。")
+            "请写成 \"Release 26.12.100\" 这样的形式（至少 major.minor），例如 26.12.100。")
 endif ()
 
 project(VulkanSTG_Designer VERSION ${VSTG_DESIGNER_VERSION_NUMERIC} LANGUAGES CXX)
@@ -82,11 +82,9 @@ option(VSTG_BUILD_VSTG_CLI "Build the standalone `vstg` command line tool" ON)
 option(VSTG_ENGINE_SHARED
         "Build engine/core as shared libraries so several executables share them" ON)
 
-# Versions of the embedded components (also surfaced in Help > About). These are
-# display-only strings and independent of VSTG_DESIGNER_VERSION_STRING above; the
-# engine keeps its numeric 2.0.0 for the shared-library VERSION/SOVERSION.
-set(VSTG_ENGINE_VERSION "2.0.0")
-set(VSTG_TOOLCHAIN_VERSION "2.0.0")
+# Versions of the embedded components are exported by their own CMakeLists
+# (VSTG_ENGINE_VERSION in engine/, VSTG_TOOLCHAIN_VERSION in toolchain/) and
+# surfaced in Help > About; edit the string in each submodule to change them.
 
 if (VSTG_DESIGNER_BUILD_TESTS)
     enable_testing()
@@ -150,6 +148,6 @@ endif ()
 
 message(STATUS "VulkanSTG_Designer ${VSTG_DESIGNER_VERSION_STRING} (numeric ${PROJECT_VERSION})")
 message(STATUS "  engine     : VulkanSTGEngine ${VSTG_ENGINE_VERSION}")
-message(STATUS "  toolchain  : embedded vstg_toolchains")
+message(STATUS "  toolchain  : embedded vstg_toolchains ${VSTG_TOOLCHAIN_VERSION}")
 message(STATUS "  designer   : ${VSTG_DESIGNER_BUILD_APP} (Qt ${Qt6_VERSION})")
 message(STATUS "  build type : ${CMAKE_BUILD_TYPE}")
