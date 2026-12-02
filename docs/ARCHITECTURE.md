@@ -278,8 +278,9 @@ Rules:
 | `ModuleRegistry`                 | static module registration, activation, document routing                                                                  |
 | `CanvasManager` / `PreviewScene` | single Canvas ownership, scene switching, playback, display settings                                                      |
 | `DesignerApplication`            | launcher/main-window session: restore-vs-launcher decision, project open/close, ordered shutdown                          |
-| `LauncherWindow`                 | launcher: Projects/Settings/About pages, recent-project list, search, context menu, embedded settings + help center       |
+| `LauncherWindow`                 | launcher: Projects/Settings/About pages, recent-project list, search, context menu (incl. delete project), embedded settings + help center |
 | `Project`                        | project folder lifecycle (`project.vstg.json`), content database, imports, save                                           |
+| `ProjectFolder`                  | project-folder filesystem helper: recursive deletion with safety guards behind the launcher's *Delete Project*           |
 | `AssetDatabase`                  | categorized asset index, localized display names, reference/usage queries, binary asset scan                              |
 | `DocumentManager`                | open documents, active document, dirty tracking, Save / Save All                                                          |
 | `ShortcutManager`                | commands registry: modern defaults, user overrides, conflict detection, reset per action/category/all, shortcut display   |
@@ -330,9 +331,16 @@ decides which window a run starts with:
   it, reveals the folder in the file manager, copies the path, renames the project
   or removes it from the recents. Rename writes the display name into
   `project.vstg.json` for every authored locale and keeps the folder name
-  unchanged. Project work is delegated to `DesignerApplication` (unsaved-changes
-  prompts, switching to the main window); closing either window quits the
-  application, while *Close Project* returns to the launcher.
+  unchanged. *Delete Project…* permanently removes the whole project folder from
+  disk — after a confirmation that names the project and its full path — through
+  `ProjectFolder`'s recursive delete helper, which refuses anything that is not a
+  real project root (no `project.vstg.json`), symbolic-link roots, the home /
+  filesystem-root / executable / working directories and their ancestors. The
+  command is also bound to ⌘⌫ (macOS) / Ctrl+D (Windows, Linux) while the Projects
+  page has focus, and the deleted folder is dropped from the recents and the
+  restore-last-project session. Project work is delegated to `DesignerApplication`
+  (unsaved-changes prompts, switching to the main window); closing either window
+  quits the application, while *Close Project* returns to the launcher.
 * **Shared settings** — `SettingsPanel` is the settings content extracted from
   `SettingsDialog`. The main window still opens the modal dialog
   (*Tools → Settings*), while the launcher embeds the same panel as its Settings

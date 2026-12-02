@@ -9,6 +9,8 @@
 #include <QDateTime>
 #include <QDir>
 #include <QEnterEvent>
+#include <QFileInfo>
+#include <QFocusEvent>
 #include <QFontMetrics>
 #include <QFrame>
 #include <QGuiApplication>
@@ -17,6 +19,7 @@
 #include <QIcon>
 #include <QInputDialog>
 #include <QKeyEvent>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLayoutItem>
 #include <QLineEdit>
@@ -46,6 +49,7 @@
 #include "app/MainWindow.hpp"
 #include "framework/i18n/LanguageManager.hpp"
 #include "framework/project/Project.hpp"
+#include "framework/project/ProjectFolder.hpp"
 #include "framework/settings/EditorSettings.hpp"
 #include "framework/theme/ThemeManager.hpp"
 #include "framework/widgets/PathActions.hpp"
@@ -69,6 +73,18 @@ namespace vstg::designer
         constexpr const char *kNewProjectIcon = ":/icons/launcher-new.svg";
         constexpr const char *kOpenProjectIcon = ":/icons/launcher-open.svg";
         constexpr const char *kMoreIcon = ":/icons/launcher-more.svg";
+
+        // "Delete Project" shortcut: Command+Delete on macOS (the main Delete key
+        // reports Qt::Key_Backspace) and Ctrl+D on Windows and Linux. Qt maps
+        // Qt::CTRL to the Command key on macOS, so one modifier covers both.
+        QKeySequence projectDeleteShortcut()
+        {
+#ifdef Q_OS_MACOS
+            return QKeySequence(Qt::CTRL | Qt::Key_Backspace);
+#else
+            return QKeySequence(Qt::CTRL | Qt::Key_D);
+#endif
+        }
 
         // Renders one SVG resource into a monochrome QIcon (line icons are tinted
         // with a source-in composition so a single resource works for both themes
@@ -324,6 +340,14 @@ namespace vstg::designer
                 QWidget::keyPressEvent(event);
             }
 
+            void focusInEvent(QFocusEvent *event) override
+            {
+                // Tab focus follows the highlighted row, so the Delete Project
+                // shortcut always acts on the row the user is looking at.
+                if (selectRequested != nullptr) { selectRequested(); }
+                QWidget::focusInEvent(event);
+            }
+
         private:
             QString path_{};
             QString name_{};
@@ -364,6 +388,16 @@ namespace vstg::designer
         auto *openShortcut = new QShortcut(QKeySequence::Open, this);
         QObject::connect(openShortcut, &QShortcut::activated, this,
                          [this]() { app_.openProjectDialog(this); });
+        // Delete the selected project from disk (confirmation follows). The
+        // shortcut is kept disabled while a text input has focus so the platform
+        // text-editing shortcut in the search field keeps working.
+        deleteShortcut_ = new QShortcut(projectDeleteShortcut(), this);
+        deleteShortcut_->setContext(Qt::WindowShortcut);
+        QObject::connect(deleteShortcut_, &QShortcut::activated, this,
+                         [this]() { deleteProject(selectedPath_); });
+        QObject::connect(qApp, &QApplication::focusChanged, this,
+                         [this](QWidget *, QWidget *) { updateDeleteShortcutState(); });
+        updateDeleteShortcutState();
 
         QObject::connect(&app_.theme(), &ThemeManager::themeChanged, this, [this]()
         {
@@ -619,6 +653,7 @@ namespace vstg::designer
         }
         // The checked navigation entry uses the accent colour for its line icon.
         updateNavIcons();
+        updateDeleteShortcutState();
     }
 
     void LauncherWindow::retranslate()
@@ -815,6 +850,12 @@ namespace vstg::designer
 
     void LauncherWindow::showProjectMenu(const QString &path, const QPoint &globalPos)
     {
+        // The context menu acts on the row it was opened from; keep the row
+        // selection in sync so the launcher-wide Delete Project shortcut targets
+        // the same project.
+        selectedPath_ = path;
+        updateRowSelection();
+
         QMenu menu(this);
         QAction *openAction = menu.addAction(tr("Open Project"));
         QAction *revealAction = menu.addAction(tr("Show in File Manager"));
@@ -823,6 +864,14 @@ namespace vstg::designer
         QAction *renameAction = menu.addAction(tr("Rename..."));
         menu.addSeparator();
         QAction *removeAction = menu.addAction(tr("Remove from Recent Projects"));
+        menu.addSeparator();
+        QAction *deleteAction = menu.addAction(tr("Delete Project..."));
+        // Shown next to the menu entry; the launcher QShortcut handles the key
+        // when no menu is open.
+        deleteAction->setShortcut(projectDeleteShortcut());
+        // macOS hides action shortcuts in context menus by default; the menu is the
+        // primary place where users discover this destructive command, so show it.
+        deleteAction->setShortcutVisibleInContextMenu(true);
         QAction *chosen = menu.exec(globalPos);
         if (chosen == nullptr) { return; }
         if (chosen == openAction) { openProject(path); } else if (chosen == revealAction)
@@ -832,7 +881,11 @@ namespace vstg::designer
             chosen == renameAction)
         {
             renameProject(path);
-        } else if (chosen == removeAction) { removeProject(path); }
+        } else if (chosen == removeAction) { removeProject(path); } else if (
+            chosen == deleteAction)
+        {
+            deleteProject(path);
+        }
     }
 
     void LauncherWindow::renameProject(const QString &path)
@@ -876,6 +929,87 @@ namespace vstg::designer
         refreshProjects();
     }
 
+    void LauncherWindow::deleteProject(const QString &path)
+    {
+        const QString target = path.trimmed().isEmpty() ? selectedPath_ : path.trimmed();
+        if (target.isEmpty()) { return; }
+
+        // The launcher is only visible while no project session is open, but a
+        // destructive command must never delete the folder the editor is using.
+        if (app_.project().isOpen())
+        {
+            const QString openRoot = QFileInfo(app_.project().rootPath()).canonicalFilePath();
+            const QString targetRoot = QFileInfo(target).canonicalFilePath();
+            if (!openRoot.isEmpty() && openRoot == targetRoot)
+            {
+                QMessageBox::warning(this, tr("Delete project"),
+                                     tr("Close the project before deleting it."));
+                return;
+            }
+        }
+
+        const ProjectSummary summary = Project::summarize(target, app_.i18n().locale());
+        const QString displayName = summary.valid ? summary.name : QFileInfo(target).fileName();
+        const QString folder =
+                summary.valid ? summary.rootPath : QFileInfo(target).absoluteFilePath();
+
+        QMessageBox box(this);
+        box.setWindowTitle(tr("Delete project"));
+        box.setIcon(QMessageBox::Warning);
+        box.setText(tr("Delete the project \"%1\"?").arg(displayName));
+        box.setInformativeText(
+                tr("This permanently deletes the project folder and everything inside it:\n%1\n\n"
+                   "This cannot be undone.").arg(QDir::toNativeSeparators(folder)));
+        box.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+        box.setDefaultButton(QMessageBox::No);
+        // Clearer than Yes/No for an irreversible command; the roles stay the
+        // standard ones (No is the safe default and reacts to Escape).
+        if (QAbstractButton *deleteButton = box.button(QMessageBox::Yes))
+        {
+            deleteButton->setText(tr("Delete"));
+        }
+        if (QAbstractButton *cancelButton = box.button(QMessageBox::No))
+        {
+            cancelButton->setText(tr("Cancel"));
+        }
+        if (box.exec() != QMessageBox::Yes) { return; }
+
+        QString error;
+        if (!deleteProjectFolder(folder, &error))
+        {
+            QMessageBox::warning(this, tr("Delete failed"),
+                                 error.isEmpty() ? tr("Unknown error.") : error);
+            return;
+        }
+
+        // Forget the deleted folder: recent list, restore-last-project session and
+        // the selection used by the launcher shortcut.
+        app_.settings().removeRecentProject(folder);
+        app_.settings().removeRecentProject(target);
+        const QString lastProject = app_.settings().lastProject();
+        if (!lastProject.isEmpty() &&
+            (QDir::cleanPath(lastProject) == QDir::cleanPath(folder) ||
+             QDir::cleanPath(lastProject) == QDir::cleanPath(target)))
+        {
+            app_.settings().setLastProject(QString());
+            app_.settings().setLastProjectWasOpen(false);
+        }
+        app_.settings().save();
+        if (selectedPath_ == folder || selectedPath_ == target) { selectedPath_.clear(); }
+        refreshProjects();
+    }
+
+    void LauncherWindow::updateDeleteShortcutState()
+    {
+        if (deleteShortcut_ == nullptr || pages_ == nullptr) { return; }
+        // Cmd+Delete is "delete to the beginning of the line" in a text field on
+        // macOS; do not steal it from the project search box. The shortcut only
+        // exists on the Projects page anyway.
+        QWidget *focus = QApplication::focusWidget();
+        const bool textEditing = qobject_cast<QLineEdit *>(focus) != nullptr;
+        deleteShortcut_->setEnabled(pages_->currentIndex() == ProjectsPage && !textEditing);
+    }
+
     void LauncherWindow::present()
     {
         if (!centered_) { centerOnScreen(); }
@@ -899,6 +1033,7 @@ namespace vstg::designer
         if (!centered_) { centerOnScreen(); }
         refreshProjects();
         updateNavIcons();
+        updateDeleteShortcutState();
     }
 
     void LauncherWindow::closeEvent(QCloseEvent *event)

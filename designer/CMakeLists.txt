@@ -167,7 +167,7 @@ if (WIN32)
 endif ()
 
 target_compile_definitions(vstg_designer PRIVATE
-        VSTG_DESIGNER_VERSION="${PROJECT_VERSION}"
+        VSTG_DESIGNER_VERSION="${VSTG_DESIGNER_VERSION_STRING}"
         VSTG_ENGINE_VERSION_STRING="${VSTG_ENGINE_VERSION}"
         VSTG_TOOLCHAIN_VERSION="${VSTG_TOOLCHAIN_VERSION}"
         VSTG_ENGINE_SOURCE_DIR="${CMAKE_SOURCE_DIR}/engine"
@@ -201,6 +201,8 @@ if (VSTG_DESIGNER_BUILD_TESTS)
         qt_add_executable(vstg_designer_tests ${VSTG_DESIGNER_TEST_SOURCES}
                 framework/mathexpr/Expression.cpp
                 framework/i18n/LanguageManager.cpp
+                # Launcher Delete Project helper (recursive folder removal + safety).
+                framework/project/ProjectFolder.cpp
                 framework/settings/EditorSettings.cpp
                 framework/shortcuts/ShortcutManager.cpp
                 framework/theme/ThemeManager.cpp

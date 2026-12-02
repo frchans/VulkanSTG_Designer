@@ -21,7 +21,11 @@
 //     active theme) plus a label; the pages share one QStackedWidget.
 //   * Each recent-project entry shows the project's display name, its folder and
 //     metadata, and a three-dot context menu (open, reveal in file manager, copy
-//     path, rename, remove from recent projects). Double-click opens.
+//     path, rename, remove from recent projects, delete project from disk).
+//     Double-click opens.
+//   * Delete Project permanently removes the project folder (including the folder
+//     itself) after a confirmation; the command is also bound to Cmd+Delete on
+//     macOS and Ctrl+D elsewhere while the Projects page is active.
 //   * Project work is delegated to DesignerApplication (it owns the project,
 //     unsaved-changes prompts and the switch to the main window). Closing the
 //     launcher quits the application.
@@ -37,6 +41,7 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 class QScrollArea;
+class QShortcut;
 class QStackedWidget;
 class QToolButton;
 class QVBoxLayout;
@@ -117,6 +122,17 @@ namespace vstg::designer
 
         void removeProject(const QString &path);
 
+        // Deletes a project folder from disk after the confirmation prompt. The
+        // project is also forgotten by the recent-projects list and the session
+        // settings, and the launcher is refreshed.
+        void deleteProject(const QString &path);
+
+        // The launcher-wide shortcut deletes the selected project; it must not
+        // steal the platform text-editing shortcut (Cmd+Delete) from the search
+        // field, so it is disabled while a text input has focus and off the
+        // Projects page.
+        void updateDeleteShortcutState();
+
         void centerOnScreen();
 
         DesignerApplication &app_;
@@ -145,6 +161,7 @@ namespace vstg::designer
         QLabel *emptyLabel_{nullptr};
         QList<QWidget *> rows_{};
         QString selectedPath_{};
+        QShortcut *deleteShortcut_{nullptr};
 
         // Settings page
         QWidget *settingsPage_{nullptr};

@@ -29,15 +29,3 @@ created by the VulkanSTG project.
 Built with Qt 6, Vulkan (MoltenVK on macOS), `stb_truetype`, `nlohmann/json` and
 `miniaudio`. Thanks to everyone who reported bugs and contributed content.
 
-## Editing this page
-
-This page is `docs/ABOUT.md` (or `docs/ABOUT.<locale>.md` for a localized
-version). It is rendered by **Help → About** and by the launcher's **About**
-page:
-
-* write normal Markdown — headings, lists, tables, links and images all work;
-* the placeholders `%DESIGNER_VERSION%`, `%ENGINE_VERSION%`,
-  `%TOOLCHAIN_VERSION%`, `%QT_VERSION%`, `%PLATFORM%` and `%VULKAN%` are replaced
-  with live values;
-* images are relative to `docs/`, e.g. `![icon](images/app-icon.png)`;
-* delete the file to fall back to the built-in text.

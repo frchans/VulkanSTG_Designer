@@ -169,10 +169,19 @@ QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 - **双击**项目（或选中后按 `Enter`）直接打开；
 - 每一项右侧的 **三点菜单**（在项目行上右键同样打开）：打开项目（Open Project）、
   在文件管理器中显示（Show in File Manager）、复制路径（Copy Path）、
-  重命名…（Rename...）、从最近项目中移除（Remove from Recent Projects）；
+  重命名…（Rename...）、从最近项目中移除（Remove from Recent Projects）、
+  删除项目…（Delete Project...）；
     - **重命名…** 修改 `project.vstg.json` 中的项目显示名称（对所有语言生效），
       项目文件夹名保持不变；
-    - **从最近项目中移除** 只把路径移出最近列表，不会删除磁盘上的项目。
+    - **从最近项目中移除** 只把路径移出最近列表，不会删除磁盘上的项目；
+    - **删除项目…** 永久删除磁盘上的**整个项目文件夹**（`project.vstg.json`、
+      `Content/`、`Source/`、`vendor/`、`Builds/` 及文件夹中的其它全部内容），
+      项目文件夹本身也会被移除，不会留下空文件夹；执行前会弹出确认对话框并显示
+      项目名称与完整路径，默认按钮为「取消」。删除后该项目同时从最近项目列表与
+      「恢复上次项目」记录中移除。**此操作无法撤销**；
+- **删除项目** 的快捷键：macOS 为 `Command+Delete`，Windows / Linux 为 `Ctrl+D`
+  （在项目页选中项目后按下即可，焦点位于搜索框时不会触发，以免影响文本编辑）；
+  三点菜单中同样会显示该快捷键。
 
 ![启动器：设置页](images/launcher-settings.png)
 
@@ -364,7 +373,8 @@ QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 
 - **启动器的项目页**（见 [3.3 启动器](#33-启动器launcher)）：最近项目列表支持搜索，
   双击项目（或按 `Enter`）打开；三点菜单提供打开项目、在文件管理器中显示、复制路径、
-  重命名…、从最近项目中移除。
+  重命名…、从最近项目中移除，以及**删除项目**（永久删除整个项目文件夹，快捷键
+  `Command+Delete` / `Ctrl+D`）。
 - `文件 → 打开项目…`（`Ctrl+Shift+O`）：选择包含 `project.vstg.json` 的项目
   文件夹即可直接打开；项目树、预览与配置全部就绪。
 - `文件 → 打开最近`：最近 12 个项目，自动清理不存在的路径。
@@ -702,8 +712,11 @@ Game Over、结局画面、自定义画面。
 | 项目 | 校验 / 构建 / 运行                                      | `Ctrl+Shift+V` / `Ctrl+B` / `Ctrl+Shift+R`                                      |
 | 工具 | 设置 / 快捷键编辑 / 快速切换 / 分辨率测试               | `Ctrl+,` / `Ctrl+K Ctrl+S` / `Ctrl+P` / `Ctrl+Shift+D`                          |
 | 帮助 | 操作手册 / 快捷键速查 / 关于                            | `F1` / `Ctrl+/`                                                                 |
+| 启动器 | 删除所选项目                                         | `Command+Delete`（macOS）/ `Ctrl+D`（Windows、Linux），项目页有效                |
 
 > `Ctrl+K Ctrl+S` 为双段快捷键；`Ctrl+1..4` 等面板快捷键在菜单中同样显示。
+> 启动器中的 `Command+Delete` / `Ctrl+D` 也与三点菜单里的「删除项目…」等价，
+> 仅在项目页且焦点不在搜索框时生效。
 
 ### 9.2 自定义快捷键
 

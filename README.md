@@ -94,7 +94,7 @@ editor exactly.*
 | **Resolution simulation**  | Test the game at authored resolutions and aspect modes (letterbox/stretch/pixel-perfect integer), DPI-aware framebuffer readout, PNG capture                                                                                                        |
 | **Fullscreen preview**     | One-key canvas-only fullscreen (F11), Escape restores the exact window, docks and chrome                                                                                                                                                            |
 | **Modern shell**           | JetBrains-style launcher + editor window with session restore; neutral dark-gray theme with soft low-contrast borders, top editor rail, canvas header with playback controls, SVG checkmarks, "open folder" next to paths, sidebar Edit/Rename      |
-| **Launcher**               | Launcher (768×640): Projects/Settings/About sidebar; recent projects with search, badge, path, engine version, last modified and a three-dot menu (open, reveal, copy path, rename, remove); embedded settings + help center; Close Project returns here |
+| **Launcher**               | Launcher (768×640): Projects/Settings/About sidebar; recent projects with search, badge, path, engine version, last modified and a three-dot menu (open, reveal, copy path, rename, remove, delete project folder from disk — ⌘⌫ / Ctrl+D); embedded settings + help center; Close Project returns here |
 | **Shortcuts**              | Modern defaults for every command, fully customizable bindings with conflict detection, shortcut display in menus/tooltips, cheat sheet, restore defaults per action/category/all                                                                   |
 | **Settings**               | Language, theme, canvas, build and startup preferences (Restore the last project / Always show the launcher), shortcut restore, persisted per user; the same panel is embedded as a page inside the launcher                                        |
 | **Validation**             | Toolchain-backed content validation (schema, ranges, duplicate ids, cross-file references) in a dock with severity filter                                                                                                                           |
@@ -225,8 +225,10 @@ directly in the main editor window. **Tools → Settings… → Startup** contro
    builds itself because it carries (or points at) the embedded engine.
 5. **Close Project** (`Ctrl+W`) returns to the launcher. Reopen a recent project
    with a double-click (or `Enter`), use its three-dot menu (*Rename...*, *Show in
-   File Manager*, *Remove from Recent Projects*, …), or **File → Open Project…**
-   for any project folder that contains `project.vstg.json`.
+   File Manager*, *Remove from Recent Projects*, *Delete Project...*, …), or
+   **File → Open Project…** for any project folder that contains
+   `project.vstg.json`. *Delete Project...* permanently removes the whole project
+   folder from disk (confirmation required; ⌘⌫ on macOS, Ctrl+D on Windows/Linux).
 
 ## Documentation
 
