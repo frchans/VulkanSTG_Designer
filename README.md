@@ -12,7 +12,7 @@ the same project folder.
   generation)
 - **Output:** self-building game projects that open directly in the Designer
 
-![Launcher — Projects page](docs/images/launcher-projects.png)
+![Launcher — Projects page](docs/images/launcher.png)
 
 *The launcher (Projects page): recent projects with monogram badges, folder path,
 engine version and last-modified metadata, plus a three-dot menu (open, show in

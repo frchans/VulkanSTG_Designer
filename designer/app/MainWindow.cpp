@@ -418,7 +418,15 @@ namespace vstg::designer
     {
         if (moduleDock_ == nullptr || moduleDock_->isFloating()) { return; }
         if (inspectorDock_ == nullptr) { return; }
-        addDockWidget(Qt::RightDockWidgetArea, moduleDock_);
+        // QTBUG-149918: addDockWidget() on a dock that the restored layout already
+        // contains deletes that dock's layout item, but a deferred QMainWindowLayout
+        // state (restoredState) can still alias it. splitDockWidget() below then
+        // promotes the stale copy and crashes in QLayout::addChildWidget(). Only add
+        // the dock when it has no main-window layout item yet.
+        if (dockWidgetArea(moduleDock_) == Qt::NoDockWidgetArea)
+        {
+            addDockWidget(Qt::RightDockWidgetArea, moduleDock_);
+        }
         // First in the column: the inspector tabs (and the module panel tabified with
         // them) stack underneath.
         splitDockWidget(moduleDock_, inspectorDock_, Qt::Vertical);
@@ -1824,8 +1832,26 @@ namespace vstg::designer
         const QByteArray geometry = settings.value(QStringLiteral("geometry")).toByteArray();
         if (!geometry.isEmpty()) restoreGeometry(geometry);
         const QByteArray state = settings.value(QStringLiteral("state")).toByteArray();
-        if (!state.isEmpty()) restoreState(state);
         settings.endGroup();
+        if (state.isEmpty()) { return; }
+
+        // QTBUG-149918 (fixed in Qt 6.12.2 / 6.8.10): restoring a layout into a
+        // hidden and maximized/fullscreen window whose saved layout does not fit
+        // makes QMainWindowLayout keep a shallow copy of the layout
+        // (restoredState). A later layout mutation frees items in the live layout
+        // and leaves that copy dangling, so the splitDockWidget() in
+        // placeModuleDock() dereferences freed memory. Restoring with those window
+        // state flags cleared applies the saved layout eagerly instead of deferring
+        // it; the flags are put back before the window is shown.
+        const Qt::WindowStates savedWindowState = windowState();
+        const bool mayDeferRestore = !isVisible() &&
+                                     (savedWindowState & (Qt::WindowMaximized | Qt::WindowFullScreen));
+        if (mayDeferRestore)
+        {
+            setWindowState(savedWindowState & ~(Qt::WindowMaximized | Qt::WindowFullScreen));
+        }
+        restoreState(state);
+        if (mayDeferRestore) { setWindowState(savedWindowState); }
     }
 
     void MainWindow::saveWindowState()
