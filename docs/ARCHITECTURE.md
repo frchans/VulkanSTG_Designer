@@ -25,12 +25,12 @@ VulkanSTG_Designer/
 │   ├── ARCHITECTURE.md         this document
 │   ├── OPERATION_MANUAL.md     user manual (each locale section + workflow)
 │   └── PROJECT_FORMAT.md       project/content file reference
-├── engine/                     embedded VulkanSTG_Engine 2.0
+├── engine/                     VulkanSTG_Engine 2.0 (git submodule)
 │   ├── include/vstg/           public headers (no Qt, no raw Vulkan)
 │   ├── src/{core,data,stg,replay,gfx,render,preview,app,platform,audio}
 │   ├── third_party/{nlohmann,stb,miniaudio,font}
 │   └── shaders/                GLSL sources; SPIR-V embedded in the library
-├── toolchain/                  embedded VulkanSTG_BuildToolchains
+├── toolchain/                  VulkanSTG_BuildToolchains (git submodule)
 │   ├── include/vstg/toolchains/
 │   └── src/                    validate · pack · replay · shader · generate
 ├── designer/                   Qt 6 application

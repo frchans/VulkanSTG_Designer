@@ -124,12 +124,19 @@ aqt install-qt windows desktop 6.8.3 win64_mingw -O E:\Software\Qt
 ## Build
 
 ```sh
+git clone --recurse-submodules https://github.com/frchans/VulkanSTG_Designer.git
 cd VulkanSTG_Designer
 cmake -S . -B build/dev -G Ninja \
       -DCMAKE_PREFIX_PATH=/opt/homebrew/opt/qt \
       -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build/dev -j 8
 ```
+
+`engine/` and `toolchain/` are git submodules
+([VulkanSTG_Engine](https://github.com/frchans/VulkanSTG_Engine) and
+[VulkanSTG_BuildToolchains](https://github.com/frchans/VulkanSTG_BuildToolchains)).
+In an existing checkout that was cloned without them, run
+`git submodule update --init --recursive` before configuring.
 
 On Windows point `CMAKE_PREFIX_PATH` at the Qt MinGW kit and build with the
 MinGW toolchain (CLion's bundled one works):
@@ -240,8 +247,8 @@ The manual is also available inside the application: **Help → Operation Manual
 
 ```
 VulkanSTG_Designer/
-├── engine/      embedded game engine (Vulkan renderer, simulation, content, audio)
-├── toolchain/   embedded build toolchain (validation, packing, project generation)
+├── engine/      game engine — git submodule, VulkanSTG_Engine
+├── toolchain/   build toolchain — git submodule, VulkanSTG_BuildToolchains
 ├── designer/    Qt 6 editor application (framework + feature modules)
 ├── docs/        architecture, operation manual, project format
 ├── scripts/     i18n extraction/validation, helper scripts

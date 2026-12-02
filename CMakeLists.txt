@@ -1,9 +1,9 @@
 # =============================================================================
 # VulkanSTG_Designer — unified STG creation suite (Qt 6 + Vulkan + C++17)
 #
-# This superproject embeds the game engine and the build toolchain so a fresh
-# checkout builds the complete editor, and generated game projects can build
-# themselves against the same embedded engine.
+# This superproject pulls in the game engine and the build toolchain as git
+# submodules, so a fresh clone builds the complete editor and generated game
+# projects can build themselves against the same engine.
 #
 #   VulkanSTG_Designer/
 #   ├── engine/      VulkanSTG_Engine 2.0      (runtime, renderer, content, audio)
@@ -12,6 +12,8 @@
 #   ├── docs/        architecture + operation manual
 #   ├── templates/   generated-game templates (self-build projects)
 #   └── examples/    sample projects
+#
+# engine/ and toolchain/ are git submodules; clone with --recurse-submodules.
 #
 # Quick start (macOS, Homebrew):
 #   brew install qt ninja cmake vulkan-loader vulkan-headers molten-vk
@@ -55,6 +57,18 @@ set(VSTG_TOOLCHAIN_VERSION "2.0.0")
 if (VSTG_DESIGNER_BUILD_TESTS)
     enable_testing()
 endif ()
+
+# ---- Submodules -------------------------------------------------------------
+# engine/ and toolchain/ are git submodules. Check them here so a clone made
+# without --recurse-submodules fails with an actionable message instead of
+# add_subdirectory()'s "does not contain a CMakeLists.txt file".
+foreach (_vstg_submodule engine toolchain)
+    if (NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_vstg_submodule}/CMakeLists.txt")
+        message(FATAL_ERROR
+                "${_vstg_submodule}/ is empty: the git submodule is not checked out.\n"
+                "Run: git submodule update --init --recursive")
+    endif ()
+endforeach ()
 
 # ---- Embedded engine --------------------------------------------------------
 set(VSTG_BUILD_TESTS ${VSTG_DESIGNER_BUILD_TESTS} CACHE BOOL "" FORCE)

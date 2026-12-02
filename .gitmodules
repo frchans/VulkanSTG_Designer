@@ -1,0 +1,8 @@
+[submodule "engine"]
+	path = engine
+	url = https://github.com/frchans/VulkanSTG_Engine.git
+	branch = main
+[submodule "toolchain"]
+	path = toolchain
+	url = https://github.com/frchans/VulkanSTG_BuildToolchains.git
+	branch = main
