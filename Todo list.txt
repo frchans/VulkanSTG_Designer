@@ -4,3 +4,4 @@
   To make mistake is human. Our Vulkan STG Engine needs to be improved.
 3. Fix the fonts display
   The fonts display blured in the canvas.
+4. Complete developer docs and user docs
