@@ -58,9 +58,18 @@ namespace vstg::designer
 {
     namespace
     {
-        // The launcher window size requested by the product design.
-        constexpr int kWindowWidth = 768;
+        // The launcher window size requested by the product design: a 3:2
+        // window (960x640), wide enough to show project paths and their metadata
+        // without heavy eliding at the default font size.
+        constexpr int kWindowWidth = 960;
         constexpr int kWindowHeight = 640;
+        static_assert(kWindowWidth * 2 == kWindowHeight * 3, "launcher window must be 3:2");
+
+        // The window grew from the original 768-px-wide launcher. Its left edge
+        // keeps the position that 768-wide window had when centered, so the
+        // widened window grows to the right and every existing element (sidebar,
+        // page margins, buttons) keeps its place on screen.
+        constexpr int kWindowAnchorWidth = 768;
         constexpr int kSidebarWidth = 200;
         constexpr int kRowHeight = 66;
         constexpr int kLogoSize = 38;
@@ -1012,25 +1021,34 @@ namespace vstg::designer
 
     void LauncherWindow::present()
     {
-        if (!centered_) { centerOnScreen(); }
+        if (!placed_) { placeOnScreen(); }
         if (!isVisible()) { show(); }
         raise();
         activateWindow();
     }
 
-    void LauncherWindow::centerOnScreen()
+    void LauncherWindow::placeOnScreen()
     {
         QScreen *screen = QGuiApplication::primaryScreen();
         if (screen == nullptr) { return; }
         const QRect available = screen->availableGeometry();
-        move(available.center() - rect().center());
-        centered_ = true;
+        // Keep the left edge where the 768-wide launcher design sits when
+        // centered: the 960-wide window then extends to the right and never
+        // pushes the sidebar or page chrome sideways. Only a screen too narrow
+        // for the full width pulls the window back into view.
+        const int anchoredX = available.center().x() - kWindowAnchorWidth / 2;
+        const int x = std::clamp(anchoredX, available.left(),
+                                 std::max(available.left(), available.right() - width() + 1));
+        // The height is unchanged, so the vertical placement stays centered.
+        const int y = available.center().y() - rect().center().y();
+        move(x, y);
+        placed_ = true;
     }
 
     void LauncherWindow::showEvent(QShowEvent *event)
     {
         QWidget::showEvent(event);
-        if (!centered_) { centerOnScreen(); }
+        if (!placed_) { placeOnScreen(); }
         refreshProjects();
         updateNavIcons();
         updateDeleteShortcutState();

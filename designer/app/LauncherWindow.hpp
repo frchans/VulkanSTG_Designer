@@ -4,7 +4,7 @@
 // LauncherWindow — the project welcome screen shown when no project session is
 // open (JetBrains-IDE style: launcher + main editor window).
 //
-// Layout (768x640, like a modern IDE welcome screen):
+// Layout (960x640, 3:2, like a modern IDE welcome screen):
 //
 //   ┌────────────┬───────────────────────────────────────────────────────────┐
 //   │ brand      │  Projects:  [New Project] [Open Project]                  │
@@ -72,7 +72,8 @@ namespace vstg::designer
         // startup restore). Unknown ids are ignored.
         void showPage(const QString &pageId);
 
-        // Shows, raises and focuses the launcher (first centered on the screen).
+        // Shows, raises and focuses the launcher. On first show it keeps the left
+        // edge of the original 768-wide design and extends to the right (960x640).
         void present();
 
     protected:
@@ -133,7 +134,10 @@ namespace vstg::designer
         // Projects page.
         void updateDeleteShortcutState();
 
-        void centerOnScreen();
+        // Places the window on the primary screen: the left edge takes the spot
+        // the 768-wide launcher would occupy when centered, so widening only ever
+        // grows the window to the right.
+        void placeOnScreen();
 
         DesignerApplication &app_;
 
@@ -173,6 +177,6 @@ namespace vstg::designer
         QWidget *aboutPage_{nullptr};
         HelpCenter *helpCenter_{nullptr};
 
-        bool centered_{false};
+        bool placed_{false};
     };
 } // namespace vstg::designer

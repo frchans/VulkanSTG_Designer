@@ -324,8 +324,11 @@ decides which window a run starts with:
   persists it before the project is destroyed, so a project left open is restored
   on the next launch. A moved/deleted project silently falls back to the launcher
   (no startup error dialog).
-* **Launcher pages** — `LauncherWindow` (768×640) is a sidebar of line-art icons
-  (*Projects*, *Settings*, *About*) plus one `QStackedWidget`. The Projects page
+* **Launcher pages** — `LauncherWindow` (960×640, 3:2) is a sidebar of line-art icons
+  (*Projects*, *Settings*, *About*) plus one `QStackedWidget`. The fixed-size window
+  keeps the left edge of the original 768-wide design and grows to the right, so the
+  sidebar and page chrome never shift when the width changes; the extra width only
+  widens the page content. The Projects page
   lists the recent-project settings with a search field, a monogram badge and
   folder/engine-version/last-modified metadata; each row's three-dot menu opens
   it, reveals the folder in the file manager, copies the path, renames the project

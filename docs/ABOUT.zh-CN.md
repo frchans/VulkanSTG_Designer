@@ -7,9 +7,11 @@ Vulkan 预览、内容校验，以及可生成独立可执行游戏的构建工�
 本软件由Franks Chan开发并完全开源免费，旨在实现让开发者零代码制作STG游戏。您可以以闭源和商业目的
 使用本工具。如果您付费获得了此软件，您可能遭遇了欺诈行为。
 
-官方网站：https://www.frchans.com/<br>
-软件发布页：https://www.frchans.com/vsd<br>
-软件源码：https://github.com/frchans/VulkanSTG_Designer
+**官方网站**：https://www.frchans.com/
+
+**软件发布页**：https://www.frchans.com/vsd
+
+**软件源码**：https://github.com/frchans/VulkanSTG_Designer
 
 ## 版本信息
 

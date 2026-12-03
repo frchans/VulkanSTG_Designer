@@ -94,7 +94,7 @@ editor exactly.*
 | **Resolution simulation**  | Test the game at authored resolutions and aspect modes (letterbox/stretch/pixel-perfect integer), DPI-aware framebuffer readout, PNG capture                                                                                                        |
 | **Fullscreen preview**     | One-key canvas-only fullscreen (F11), Escape restores the exact window, docks and chrome                                                                                                                                                            |
 | **Modern shell**           | JetBrains-style launcher + editor window with session restore; neutral dark-gray theme with soft low-contrast borders, top editor rail, canvas header with playback controls, SVG checkmarks, "open folder" next to paths, sidebar Edit/Rename      |
-| **Launcher**               | Launcher (768×640): Projects/Settings/About sidebar; recent projects with search, badge, path, engine version, last modified and a three-dot menu (open, reveal, copy path, rename, remove, delete project folder from disk — ⌘⌫ / Ctrl+D); embedded settings + help center; Close Project returns here |
+| **Launcher**               | Launcher (960×640, 3:2): Projects/Settings/About sidebar; recent projects with search, badge, path, engine version, last modified and a three-dot menu (open, reveal, copy path, rename, remove, delete project folder from disk — ⌘⌫ / Ctrl+D); embedded settings + help center; Close Project returns here |
 | **Shortcuts**              | Modern defaults for every command, fully customizable bindings with conflict detection, shortcut display in menus/tooltips, cheat sheet, restore defaults per action/category/all                                                                   |
 | **Settings**               | Language, theme, canvas, build and startup preferences (Restore the last project / Always show the launcher), shortcut restore, persisted per user; the same panel is embedded as a page inside the launcher                                        |
 | **Validation**             | Toolchain-backed content validation (schema, ranges, duplicate ids, cross-file references) in a dock with severity filter                                                                                                                           |
@@ -232,6 +232,12 @@ directly in the main editor window. **Tools → Settings… → Startup** contro
 
 ## Documentation
 
+- [docs/CODE_GUIDE.zh-CN.md](docs/CODE_GUIDE.zh-CN.md) — **中文源码导读（零基础）**：
+  从项目全景、环境搭建到逐目录逐文件讲解整个 Designer 的代码，并附端到端流程、
+  学习路线、常见问题与术语表。
+- [docs/CODE_GUIDE.en.md](docs/CODE_GUIDE.en.md) — **English code guide for
+  complete beginners**: the same from-scratch, file-by-file walkthrough of the
+  Designer codebase, with end-to-end flows, a study path, FAQ and glossary.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — layering, Vulkan canvas
   ownership, launcher/session shell, content model, module framework, project
   system, shutdown invariants.

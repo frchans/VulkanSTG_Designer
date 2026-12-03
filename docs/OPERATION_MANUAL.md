@@ -154,11 +154,11 @@ QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
 
 ### 3.3 启动器（Launcher）
 
-启动器是类似 JetBrains IDE 的欢迎窗口（768×640），在没有打开项目时显示。左侧为线稿
+启动器是类似 JetBrains IDE 的欢迎窗口（960×640，3:2），在没有打开项目时显示。左侧为线稿
 图标导航栏：**项目（Projects）**、**设置（Settings）**、**关于（About）**；侧栏顶部显示
 产品名称与版本号。
 
-![启动器：项目页](images/launcher-projects.png)
+![启动器：项目页](images/launcher.png)
 
 **项目页（Projects）**
 
@@ -191,16 +191,6 @@ QT_VULKAN_LIB=/opt/homebrew/lib/libvulkan.1.dylib ./build/dev/bin/vstg_designer
   `工具 → 设置…` 的模态设置对话框相同；
 - 修改后点击右下角的 **应用** 提交修改，状态提示会显示提交结果；
 - 界面语言（「外观」页）与主题仍然**即时生效**，无需点击「应用」。
-
-![启动器：关于页与帮助中心](images/launcher-help.png)
-
-**关于页（About）**
-
-- 内嵌帮助中心：左侧是带搜索框的导航树，**操作手册** 可展开为手册的标题目录（由
-  `docs/OPERATION_MANUAL.md` 的标题自动生成），其下方是 **关于** 页；
-- 右侧显示渲染后的 Markdown 正文，点击手册标题可跳转到对应章节；
-- 「关于」页来自 `docs/ABOUT.md` / `docs/ABOUT.zh-CN.md`，重新打开 `帮助 → 关于`
-  （或重启应用）即可看到修改；手册可用「重新加载」即时刷新。
 
 **启动规则（会话）**
 
