@@ -4,23 +4,27 @@
 
 VulkanSTG Designer is an integrated STG creation suite: content editors, a live Vulkan preview,
 validation, and a build toolchain that produces standalone games.
-This software was developed by Franks Chan. It's free for use and every user needn't purchase 
+This software was developed by Franks Chan. It's free for use and every user needn't purchase
 anything for this software.
 
-Offical Website: https://www.frchans.com/<br>
-Release Page: https://www.frchans.com/vsd<br>
-Source Code: https://github.com/frchans/VulkanSTG_Designer
+Offical Website: <https://www.frchans.com/>
+
+Release Page: <https://www.frchans.com/vsd>
+
+Source Code: <https://github.com/frchans/VulkanSTG_Designer>
+
+Contact us: <frchans@icloud.com>
 
 ## Versions
 
-| Item | Value |
-|------|-------|
-| Designer | %DESIGNER_VERSION% |
-| Engine | %ENGINE_VERSION% |
-| Toolchain | %TOOLCHAIN_VERSION% |
-| Qt | %QT_VERSION% |
-| Platform | %PLATFORM% |
-| Vulkan canvas | %VULKAN% |
+| Item          | Value                                                                       |
+|---------------|-----------------------------------------------------------------------------|
+| Designer      | [%DESIGNER_VERSION%](https://github.com/frchans/VulkanSTG_Designer)         |
+| Engine        | [%ENGINE_VERSION%](https://github.com/frchans/VulkanSTG_Engine)             |
+| Toolchain     | [%TOOLCHAIN_VERSION%](https://github.com/frchans/VulkanSTG_BuildToolchains) |
+| Qt            | %QT_VERSION%                                                                |
+| Platform      | %PLATFORM%                                                                  |
+| Vulkan canvas | %VULKAN%                                                                    |
 
 ## License
 
